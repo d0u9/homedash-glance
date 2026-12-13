@@ -14,7 +14,7 @@ type snapshotDTO struct {
 	ServerTime time.Time            `json:"server_time"`
 	BuildID    string               `json:"build_id"`
 	Heartbeat  int                  `json:"heartbeat"` // seconds
-	Config     struct{}             `json:"config"`    // client and dashboard arrive later
+	Config     any                  `json:"config"`    // public configuration, built by config
 	Sources    map[string]sourceDTO `json:"sources"`
 }
 

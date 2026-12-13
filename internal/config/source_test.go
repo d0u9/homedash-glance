@@ -16,6 +16,7 @@ func TestSources(t *testing.T) {
 		{"short lease", "sources:\n  m:\n    contract: homedash.quote\n    websub: {connection: producer, hub: /hub, topic: /t, lease: 5s}\n", "lease: at least"},
 		{"unknown connection", "sources:\n  w:\n    contract: homedash.weather\n    pull: {connection: nope, path: /w, interval: 1m}\n", `unknown connection "nope"`},
 		{"short interval", "sources:\n  w:\n    contract: homedash.weather\n    pull: {connection: producer, path: /w, interval: 10ms}\n", "interval: at least"},
+		{"bad locale", "client:\n  locale: Chinese\n", "client.locale"},
 		{"missing contract", "sources:\n  w:\n    pull: {connection: producer, path: /w, interval: 1m}\n", "contract: required"},
 		{"removed ttl", "sources:\n  w:\n    contract: homedash.weather\n    pull: {connection: producer, path: /w, interval: 1m}\n    ttl: 1h\n", "field ttl not found"},
 		{"bad id", "sources:\n  Weather:\n    contract: homedash.weather\n    pull: {connection: producer, path: /w, interval: 1m}\n", "id must match"},

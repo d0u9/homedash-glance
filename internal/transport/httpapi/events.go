@@ -30,6 +30,7 @@ func (a *api) events(w http.ResponseWriter, r *http.Request) {
 		Revision:   snap.Revision,
 		ServerTime: time.Now().UTC(),
 		BuildID:    a.opts.BuildID,
+		Config:     a.opts.PublicConfig,
 		Heartbeat:  int(a.opts.Heartbeat / time.Second),
 		Sources:    sourcesDTO(snap.Sources),
 	}) != nil {

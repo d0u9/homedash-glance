@@ -158,6 +158,21 @@
               }
             ]
           }
+        },
+        "client": {
+          "type": "object",
+          "properties": {
+            "locale": {
+              "type": "string"
+            },
+            "hidden_disconnect": {
+              "type": "string",
+              "minLength": 1,
+              "description": "How long a hidden page stays connected; default 5m."
+            }
+          },
+          "required": [],
+          "additionalProperties": false
         }
       },
       "required": [

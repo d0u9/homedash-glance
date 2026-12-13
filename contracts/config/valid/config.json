@@ -38,5 +38,9 @@
         "resync": "1h"
       }
     }
+  },
+  "client": {
+    "locale": "en",
+    "hidden_disconnect": "5m"
   }
 }

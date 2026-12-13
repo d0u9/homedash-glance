@@ -5,6 +5,7 @@ package app
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 	"os"
 	"runtime/debug"
@@ -19,25 +20,44 @@ import (
 
 const shutdownTimeout = 10 * time.Second
 
-// Run serves until ctx is cancelled or the server fails.
-func Run(ctx context.Context, configPath string) error {
+// Service is a checked configuration with everything it needs built, not yet
+// running.
+type Service struct {
+	cfg   config.Config
+	built builtSources
+	log   *slog.Logger
+}
+
+// prepare loads and checks the configuration and builds its sources. It
+// makes no request.
+func prepare(configPath string) (Service, error) {
 	cfg, err := config.Load(configPath)
 	if err != nil {
-		return err
+		return Service{}, err
 	}
-	log := newLogger(cfg.Log, os.Stderr)
 	conns, err := resolveConnections(cfg)
 	if err != nil {
-		return err
+		return Service{}, err
 	}
 	reg, err := contracts.NewRegistry(contracts.Files)
 	if err != nil {
-		return err
+		return Service{}, err
 	}
+	log := newLogger(cfg.Log, os.Stderr)
 	built, err := buildSources(cfg, conns, reg, log)
+	if err != nil {
+		return Service{}, err
+	}
+	return Service{cfg: cfg, built: built, log: log}, nil
+}
+
+// Run serves until ctx is cancelled or the server fails.
+func Run(ctx context.Context, configPath string) error {
+	p, err := prepare(configPath)
 	if err != nil {
 		return err
 	}
+	cfg, built, log := p.cfg, p.built, p.log
 	svc := data.NewService(built.specs, log)
 	runCtx, stopRun := context.WithCancel(ctx)
 	defer stopRun()
@@ -48,6 +68,7 @@ func Run(ctx context.Context, configPath string) error {
 		AllowedHosts: cfg.Server.AllowedHosts,
 		Heartbeat:    cfg.Server.HeartbeatInterval(),
 		BuildID:      buildID(),
+		PublicConfig: cfg.Public(),
 		Static:       web.Files(),
 		WebSub:       built.callbacks,
 		Log:          log,
