@@ -1,115 +1,189 @@
 # AGENTS.md
 
-homedash-glance is a glanceable live home dashboard for any screen. A single
-Go binary subscribes to n8n, keeps summary data in memory and pushes it to
-browsers over SSE. Read the [architecture](docs/architecture.md) before
-changing behaviour. It describes the target design, not finished
-functionality.
+homedash-glance is a public, glanceable live dashboard for any screen. A
+single Go binary reads data from any producer that speaks its contracts,
+keeps summary data in memory and pushes it to browsers over SSE. Read the
+[architecture](docs/architecture.md) before changing behaviour. It
+describes the target design, not finished functionality.
 
 The global rules apply here. This file adds only what is specific to this
 repository.
 
+## Product, not deployment — mandatory
+
+homedash-glance is used by people other than its author. The product knows
+no particular producer, host or home.
+
+- The core names no producer. n8n, Home Assistant or a weather API are
+  producers like any other; which ones a deployment uses is its
+  configuration.
+- Customisation is configuration, a mapping or a plugin, never a change to
+  the product's code.
+- Deployment data (configuration, mappings, layouts, images, plugins) lives
+  outside the repository and reaches the program through configured paths.
+  The program reads it and never writes it.
+
 ## Data in the repository — mandatory
 
-The repository holds code only. Deployment facts (hosts, n8n URLs, topics,
-instruments, secrets) belong to the configuration repository.
+The repository holds code, contracts and invented examples only.
 
 - Secrets reach the program only through `*_env` settings. No file in the
   repository holds a secret, a token or a real address.
 - Use invented data in tests, examples and docs: sources `example_weather`,
   `example_quotes`; instruments `AAA`, `BBB`; hosts `dash.example.test`,
   `n8n.example.test`.
-- Never copy real topic payloads, instruments, hostnames or IPs from a
-  running n8n or Home Assistant.
+- Never copy real payloads, instruments, hostnames or IPs from a running
+  producer.
+
+## External interfaces — mandatory
+
+- **Every exchange with another program goes through a contract.** A
+  contract is a machine-checkable definition: a JSON Schema 2020-12 for
+  each message or document, rule vectors for behaviour, and valid and
+  invalid samples. Prose may explain a contract; it never defines one.
+  Unformatted agreements are ambiguous and are not allowed. This covers
+  producers, the configuration file, plugins and layouts.
+- **No code is written against prose.** Code that reads or writes another
+  program's data names the contract and version it implements, and its
+  tests run that contract's samples. When the contract does not exist yet,
+  write it first.
+- **A contract has one owner.** The program that defines the data owns its
+  contract; others read it. Owner, producer and consumer are stated in the
+  contract's `contract.yaml`.
+- **Contracts owned here live in `contracts/`**, one directory each: its
+  `contract.yaml`, schema, rules and vectors, `valid/` and `invalid/`
+  samples. The directory is the list; there is no second index. Shared
+  types (times, dates, time zones, `Series`, availability) live once in
+  the common schema and are referenced, never repeated.
+- **Field rules.** Every field is required; `null` means unknown or
+  unavailable. Fields a consumer can compute are not sent. Extra fields
+  are allowed and ignored. Times are RFC 3339 UTC, dates `YYYY-MM-DD`,
+  time zones IANA names, ids `[a-z0-9-]+` and stable. A quantity's unit is
+  fixed in its contract; display units are the frontend's choice.
+- **Versions.** Each contract has one integer version, bumped only when a
+  field is removed, renamed, retyped or changes meaning. The program
+  supports exactly one version of each contract, with no compatibility
+  code; a deployment bridges an old producer with a mapping. A version
+  mismatch fails only the affected source, with an error that names both
+  versions and the possible fixes.
+- **Releases are git tags.** Other programs take contracts at a tag, or
+  from `homedash-glance contracts export` when offline.
 
 ## Data model — mandatory
 
-- **n8n is the only data source.** HomeDash never talks to Home Assistant
-  and holds no HA credentials. MQTT is reserved for future device control;
-  no data is read from MQTT.
+- **Every sample is a kind.** A kind is a contract for one domain of data
+  (`homedash.weather`, `homedash.calendar`, `homedash.quote`,
+  `homedash.sensor`, later `switch`, `layout`), or a plugin's own kind
+  named `<plugin>.<kind>`. A kind's data is collection metadata plus an
+  `items` array; each item has a unique `id`, and array order is display
+  order. Nothing that is not a kind enters the cache.
+- **The envelope.** Every sample carries `contract`, `contract_version`,
+  `data_version`, `observed_at`, `max_silence_seconds` and `data`.
+  Expiry is `observed_at` plus `max_silence_seconds`, as the producer
+  promises; no deployment copies that promise into a TTL.
+- **Three ways in.** A producer speaks a kind natively (the default, no
+  mapping); a source's jq mapping turns another format into one; or an
+  external adapter does. There are no backend plugins.
 - **HomeDash writes nothing upstream.** It subscribes and reads. The only
-  outbound writes are WebSub subscribe requests.
+  outbound writes are WebSub subscribe requests. Control actions, when
+  they come, get their own contract and are separate from data.
 - **Subscriber first.** Nothing is fetched or subscribed until a browser is
   connected. `active = clients > 0`, with no grace period. Leases are
   renewed only while active and expire naturally; HomeDash never
   unsubscribes.
-- **One path into the cache.** Every sample, pulled or pushed, goes through
-  `Sink.Accept`: size limit, JSON check, `observed_at`, `fields`, version or
-  generation check, commit. Nothing else writes the cache.
-- **One accept rule.** With versions, the larger version wins; without,
-  request ID plus data generation. One function owns it.
+- **One path into the cache.** Every sample, pulled, pushed or read from a
+  file, goes through `Sink.Accept`: size limit, JSON check, mapping,
+  contract validation, version check, commit. Nothing else writes the
+  cache. Detail responses are validated the same way.
+- **One accept rule.** The larger `data_version` wins; an equal one
+  confirms the current sample without replacing it. One function owns it.
 - **Derived over stored.** Freshness, expiry and `active` are computed
-  from stored facts, never stored. `ExpiresAt` is computed once, at accept,
-  from `observed_at` (else received time) plus TTL.
-- **The cache holds only adapted data.** `fields` is the only public
-  filter; raw payloads never leave the accept path.
+  from stored facts, never stored.
 - **Full replacement.** A sample replaces the source's data; there are no
   partial merges.
 - **Summary and detail are separate paths.** Summary data is cached and
   pushed over SSE. Detail data is fetched on request into a byte-bounded
   LRU and never pushed.
-- **Display computation is frontend pure functions.** Indicators (EMA,
-  MACD, Elder Impulse) and weekly bars are computed in the browser from
-  daily bars. The backend never computes them.
-- **Configuration is YAML `version: 1`.** Formats change in place, with no
-  aliases or compatibility shims. A breaking change bumps the version.
+- **Display computation is frontend pure functions.** Indicators, weekly
+  bars, labels and anything else computable from a kind's data are
+  computed in the browser. The backend never computes them.
+- **Configuration is YAML `version: 1`** with a JSON Schema in
+  `contracts/`. The schema owns structure; `config.Validate` owns
+  references and meaning. Formats change in place, with no aliases or
+  compatibility shims. A breaking change bumps the version.
 
 ## Code structure — mandatory
 
 - **Backend layers.** `cmd/homedash-glance` calls `internal/app`, the only
   composition root. `internal/data` is the core: it imports only the
-  standard library and `internal/jsonptr`, never HTTP, SSE, YAML or a
-  provider.
+  standard library and `internal/jsonptr`, never HTTP, SSE, YAML, a schema
+  validator, jq or a provider. Contract validation and mapping are
+  interfaces in the core, implemented in adapters and injected by the app.
   `internal/provider/*` and `internal/transport/*` import `internal/data`,
   never each other. `internal/config` parses and validates; it never does
   network I/O or holds runtime state.
 - **One lock for summary state.** `internal/data` guards summary state with
-  one lock. No network I/O, JSON parsing or blocking send happens while it
-  is held.
+  one lock. No network I/O, JSON parsing, validation, mapping or blocking
+  send happens while it is held.
 - **Adapters do not reconnect.** A Watcher reports failure only by
   returning from `Run`; the core owns backoff and restarts.
 - **State belongs to a value.** Runtime state lives in `Service` and the
   values it builds. Package-level values are constants or registries only.
-- **Kinds go behind a registry.** Widgets, Views and Chart Renderers each
-  have one interface and one registry. Generic code iterates the registry
-  and never switches on a kind. A Fetcher has one implementation and no
-  registry until a second exists.
+- **Kinds go behind a registry.** Widgets, Views, Chart Renderers and data
+  kinds each have one interface and one registry. Generic code iterates the
+  registry and never switches on a kind. A Fetcher has one implementation
+  and no registry until a second exists.
+- **Mappings are sandboxed.** jq runs with no environment access and a
+  time limit. Mappings never reach the browser.
 - **Frontend is React + TypeScript**, built with Vite. Client state lives
   in one `Store` (`web/src/data/store.ts`); components read it through
   `useDash`. Only `web/src/data/client.ts` opens an `EventSource`.
 - **Frontend layers.** `web/src/data/` owns the protocol, connection and
-  store; `binding/` turns source fields into widget input; `widgets/`,
+  store; `binding/` turns source data into widget input; `widgets/`,
   `views/` and `chart/` render. Widgets, views and renderers never fetch,
   subscribe or read the store directly; their host passes input in.
-- **Widgets declare inputs and parse options.** A widget kind is one file
-  with `defineWidget` (its binding names, a hand-written `parseOptions` and
-  its component) plus one entry in `web/src/widgets/registry.ts`. Values
-  reach widgets only through `resolveBinding`; widgets never test raw
-  source data.
+- **Widgets declare their kinds.** A widget is one file with
+  `defineWidget` (the kind each input accepts, a hand-written
+  `parseOptions` and its component) plus one entry in
+  `web/src/widgets/registry.ts`. The host refuses a binding whose source
+  declares another kind. Kind types are generated from the schemas, never
+  written by hand.
+- **Plugins are ES modules from `plugins_dir`.** A plugin declares its id,
+  version and plugin API version, and may bring widgets, kinds and mapping
+  recipes. Plugins share the host's React through an import map, follow
+  the same rules as built-in widgets, and are never loaded from a remote
+  URL. The plugin API is a contract.
+- **Text is in catalogs.** User-visible text, including tables such as
+  weather code names, lives in locale catalogs (`en`, `zh-CN`) and is
+  chosen by `client.locale`. Components never hold display strings.
 - **Hosts fetch, widgets render.** A widget that throws or gets invalid
   input shows an error in its own place and leaves the page working.
 - **Chart libraries stay behind renderers.** Only files under
   `web/src/chart/renderers/<lib>/` import a chart library, and they are
   loaded with dynamic `import()`.
 - **Shared test vectors.** Behaviour that both Go and TypeScript implement
-  (JSON Pointer, freshness, protocol, weekly bars) is tested from the same
-  files in `testdata/`.
+  inside this repository (JSON Pointer, freshness, weekly bars) is tested
+  from the same files in `testdata/`. Behaviour shared with other programs
+  is a contract.
 
 ## Ownership
 
 Look here before writing a helper, a loop or a type. A second caller of
 something without a row adds the row and its owner in the same change.
 
-| To do                         | Use                                         | Do not write                              |
-| ----------------------------- | ------------------------------------------- | ----------------------------------------- |
-| Write summary state           | `Sink.Accept`                               | direct cache writes from a provider       |
-| Decide whether a sample wins  | the accept rule in `internal/data`          | version or generation checks elsewhere    |
-| Compute expiry and freshness  | `internal/data` constructors and methods    | a stored freshness flag                   |
-| Project payload fields        | the `fields` adapter in `internal/data`     | per-source field picking                  |
-| Outbound HTTP                 | the shared `http.Client` per Connection     | a new client or `http.DefaultClient`      |
-| Compare secrets and signatures | `crypto/subtle`, `crypto/hmac`             | `==` on secrets                           |
-| Logging                       | `log/slog`                                  | `log` or `fmt` to stderr                  |
-| Tests that use time           | `testing/synctest`                          | `time.Sleep` in tests                     |
+| To do                             | Use                                      | Do not write                         |
+| --------------------------------- | ---------------------------------------- | ------------------------------------ |
+| Write summary state               | `Sink.Accept`                            | direct cache writes from a provider  |
+| Decide whether a sample wins      | the accept rule in `internal/data`       | version checks elsewhere             |
+| Compute expiry and freshness      | `internal/data` constructors and methods | a stored freshness flag              |
+| Check data against a contract     | the injected contract validator          | hand-written shape checks            |
+| Turn a foreign format into a kind | the source's jq mapping                  | per-source code                      |
+| Type a kind in TypeScript         | types generated from `contracts/`        | hand-written interfaces              |
+| Show text to a user               | the locale catalog                       | string literals in components        |
+| Outbound HTTP                     | the shared `http.Client` per Connection  | a new client or `http.DefaultClient` |
+| Compare secrets and signatures    | `crypto/subtle`, `crypto/hmac`           | `==` on secrets                      |
+| Logging                           | `log/slog`                               | `log` or `fmt` to stderr             |
+| Tests that use time               | `testing/synctest`                       | `time.Sleep` in tests                |
 
 ## Changing code
 
@@ -118,7 +192,9 @@ something without a row adds the row and its owner in the same change.
   `net/http.ResponseController`, `container/list`, `log/slog`. In
   TypeScript: `Array.prototype` methods, `structuredClone`, `URL`, `Intl`.
 - A new dependency is the user's decision, presented with its maintenance
-  state and what breaks without it.
+  state and what breaks without it. Agreed: `santhosh-tekuri/jsonschema`
+  (Go validation), `itchyny/gojq` (mappings), `json-schema-to-typescript`
+  (dev, type generation).
 - A function stays within 60 lines, unless it is one flat table.
 - Run `make check` before every commit: `go vet`, `gofmt`, `go test -race`
   and, in `web/`, `npm run check` (Biome, Vitest, type check, build).
@@ -140,22 +216,39 @@ Guarded now:
 Each rule below gets its test with the first code it applies to; until then
 it is kept by review.
 
-| Rule                                         | Planned guard          | Why none yet  |
-| -------------------------------------------- | ---------------------- | ------------- |
-| Only `Sink.Accept` writes the cache          | source scan test       | no code yet   |
+| Rule | Planned guard | Why none yet |
+| ---- | ------------- | ------------ |
+| Every contract directory is complete; valid samples pass, invalid ones fail where declared | contract suite test | no contracts yet |
+| Examples, demo data and recipes pass their contracts | contract suite test | no contracts yet |
+| Every source declares a kind | config schema | no config schema yet |
+| Widgets accept only declared kinds | registry test | kinds not declared yet |
+| Generated kind types are current | generation check | no generation yet |
+| No display strings in components | source scan test | no catalogs yet |
+| Only `Sink.Accept` writes the cache | source scan test | not written yet |
 | No `http.DefaultClient`, no real `time.Sleep` in tests | source scan test | not written yet |
-| Only chart renderers import a chart library  | import boundary test   | no frontend yet |
-| Ownership table matches the code             | table check            | no code yet   |
+| Only chart renderers import a chart library | import boundary test | no chart code yet |
+| Ownership table matches the code | table check | not written yet |
 
 Rules no test can see, kept by review:
 
-- No network I/O while the lock is held: a call graph property, not a
-  source pattern.
+- No network I/O, validation or mapping while the lock is held: a call
+  graph property, not a source pattern.
 - No deployment data in the repository: invented data is not detectable by
   pattern.
+- No code written against prose: intent, not a pattern.
 
 ## Known violations
 
-A change that cannot keep a rule adds its line here.
+A change that cannot keep a rule adds its line here; the change that fixes
+it removes the line.
 
-None at present.
+- Widgets `calendar`, `weather`, `markets` and `sensors` read shapes from
+  `docs/topics.md`, a prose definition, with hand-written types; there are
+  no contracts yet.
+- Widgets hold display strings and the WMO code table in code.
+- Sources take raw JSON with `fields` projection and no kind; the accept
+  path has no contract validation or mapping.
+- An equal version is dropped without confirming the sample, so
+  `LastError` and failures stay after a successful refetch
+  (`internal/data/accept.go`).
+- `examples/demo` topics follow `docs/topics.md`, not contracts.
