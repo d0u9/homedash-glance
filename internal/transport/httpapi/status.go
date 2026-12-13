@@ -51,7 +51,17 @@ func (a *api) status(w http.ResponseWriter, _ *http.Request) {
 			Failures:        s.Failures,
 		}
 	}
-	w.Header().Set("Content-Type", "application/json")
+	a.writeStatus(w, out)
+}
+
+func (a *api) writeStatus(w http.ResponseWriter, out statusDTO) {
 	w.Header().Set("Cache-Control", "no-store")
-	a.delivered(json.NewEncoder(w).Encode(out))
+	body, err := json.Marshal(out)
+	if err != nil {
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_, err = w.Write(body)
+	a.delivered(err)
 }

@@ -50,12 +50,16 @@ func (src *source) prepare(sample Sample, now time.Time) (*CachedSample, *Acquis
 	if aerr != nil {
 		return nil, aerr
 	}
+	expires, aerr := env.expiresAt(now)
+	if aerr != nil {
+		return nil, aerr
+	}
 	return &CachedSample{
 		Data:        env.Data,
 		DataVersion: env.DataVersion,
 		ObservedAt:  env.ObservedAt,
 		ReceivedAt:  now,
-		ExpiresAt:   env.expiresAt(now),
+		ExpiresAt:   expires,
 	}, nil
 }
 
@@ -94,6 +98,10 @@ func (s *Service) acceptLocked(src *source, cached *CachedSample, aerr *Acquisit
 		case -1:
 			return healthChange{}
 		case 0:
+			// Concurrent pushes can finish validation in reverse receipt order.
+			if cached.ReceivedAt.Before(cur.ReceivedAt) {
+				return healthChange{}
+			}
 			if cached.ReceivedAt.Equal(cur.ReceivedAt) && sameInstant(cached.ObservedAt, cur.ObservedAt) &&
 				sameInstant(cached.ExpiresAt, cur.ExpiresAt) {
 				cached = cur

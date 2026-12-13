@@ -5,6 +5,7 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"fmt"
+	"math"
 	"time"
 )
 
@@ -61,24 +62,32 @@ func (src *source) openEnvelope(raw []byte, now time.Time) (envelope, *Acquisiti
 // expiresAt is observed_at plus max_silence_seconds, as the producer
 // promises. Without observed_at it counts from receipt; without a promise
 // the data never expires.
-func (env envelope) expiresAt(received time.Time) *time.Time {
+func (env envelope) expiresAt(received time.Time) (*time.Time, *AcquisitionError) {
 	if env.MaxSilenceSeconds == nil {
-		return nil
+		return nil, nil
+	}
+	if *env.MaxSilenceSeconds > math.MaxInt64/int64(time.Second) {
+		return nil, rejected(received, "max_silence_seconds exceeds the supported duration")
 	}
 	base := received
 	if env.ObservedAt != nil {
 		base = *env.ObservedAt
 	}
 	t := base.Add(time.Duration(*env.MaxSilenceSeconds) * time.Second)
-	return &t
+	if _, err := t.UTC().MarshalJSON(); err != nil {
+		return nil, rejected(received, "expiry is outside the RFC 3339 range")
+	}
+	return &t, nil
+}
+
+func rejected(now time.Time, format string, args ...any) *AcquisitionError {
+	return &AcquisitionError{Code: CodeRejected, Message: fmt.Sprintf(format, args...), At: now}
 }
 
 // invalidDocument tells browsers only which contract was broken; the log gets
 // the place and the rule.
 func invalidDocument(now time.Time, contract string, err error) *AcquisitionError {
-	return &AcquisitionError{
-		Code: CodeRejected, At: now,
-		Message: fmt.Sprintf("invalid %s document; the server log has the details", contract),
-		cause:   fmt.Errorf("invalid %s document: %w", contract, err),
-	}
+	aerr := rejected(now, "invalid %s document; the server log has the details", contract)
+	aerr.cause = fmt.Errorf("invalid %s document: %w", contract, err)
+	return aerr
 }
