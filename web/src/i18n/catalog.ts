@@ -54,6 +54,12 @@ export interface Catalog {
   };
   quote: { trading: string };
   sensor: { offline: string };
+  floorplan: {
+    alt: string;
+    noReading: string;
+    unmatched: string; // {refs}
+    sizeMismatch: string; // {file}
+  };
 }
 
 // The only list of catalogs. Adding a locale is one file plus one entry.

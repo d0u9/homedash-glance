@@ -46,4 +46,10 @@ export const en: Catalog = {
   },
   quote: { trading: "trading" },
   sensor: { offline: "offline" },
+  floorplan: {
+    alt: "Floor plan",
+    noReading: "no data",
+    unmatched: "no reading for {refs}",
+    sizeMismatch: "{file} does not have the size the layout gives; export the layout again",
+  },
 };

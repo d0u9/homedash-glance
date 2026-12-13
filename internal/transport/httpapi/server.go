@@ -29,7 +29,7 @@ type Options struct {
 	BuildID      string
 	PublicConfig any // sent in every snapshot; holds no secrets
 	Static       fs.FS
-	Assets       fs.FS                     // assets_dir, served read-only at /assets/; nil when none
+	Assets       fs.FS                     // assets_dir, served read-only at /files/; nil when none
 	WebSub       map[string]WebSubCallback // by source ID
 }
 
@@ -49,7 +49,7 @@ func New(svc *data.Service, opts Options) *http.Server {
 	mux.HandleFunc("POST "+webSubPrefix+"{source}", a.webSub)
 	mux.HandleFunc("/api/", notFoundJSON)
 	if opts.Assets != nil {
-		mux.Handle("GET /assets/", noListing(http.StripPrefix("/assets", http.FileServerFS(opts.Assets))))
+		mux.Handle("GET /files/", noListing(http.StripPrefix("/files", http.FileServerFS(opts.Assets))))
 	}
 	return &http.Server{
 		Addr:              opts.Listen,
@@ -61,7 +61,7 @@ func New(svc *data.Service, opts Options) *http.Server {
 	}
 }
 
-// noListing refuses directory paths, so /assets/ serves files and never
+// noListing refuses directory paths, so /files/ serves files and never
 // lists what the directory holds.
 func noListing(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

@@ -1,4 +1,5 @@
 import { calendar } from "./calendar";
+import { floorplan } from "./floorplan";
 import { json } from "./json";
 import { markets } from "./markets";
 import { metric } from "./metric";
@@ -14,6 +15,7 @@ export const widgetKinds: readonly RegisteredWidget[] = [
   weather,
   markets,
   sensors,
+  floorplan,
 ];
 
 export const widgetRegistry: ReadonlyMap<string, RegisteredWidget> = new Map(

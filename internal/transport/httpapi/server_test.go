@@ -48,15 +48,16 @@ func TestAssets(t *testing.T) {
 	h := New(data.NewService(nil), Options{
 		AllowedHosts: []string{"dash.example.test"},
 		Heartbeat:    time.Second,
-		Static:       fstest.MapFS{},
+		Static:       fstest.MapFS{"assets/index.js": {Data: []byte("bundle")}},
 		Assets:       fstest.MapFS{"floorplan.svg": {Data: []byte("<svg/>")}, "sub/x.svg": {Data: []byte("x")}},
 	}).Handler
 	for path, want := range map[string]int{
-		"/assets/floorplan.svg": http.StatusOK,
-		"/assets/":              http.StatusNotFound,
-		"/assets/sub/":          http.StatusNotFound,
-		"/assets/none.svg":      http.StatusNotFound,
-		"/assets/../index.html": http.StatusNotFound,
+		"/files/floorplan.svg": http.StatusOK,
+		"/assets/index.js":     http.StatusOK, // the frontend bundle stays reachable
+		"/files/":              http.StatusNotFound,
+		"/files/sub/":          http.StatusNotFound,
+		"/files/none.svg":      http.StatusNotFound,
+		"/files/../index.html": http.StatusNotFound,
 	} {
 		req := httptest.NewRequest(http.MethodGet, path, nil)
 		req.Host = "dash.example.test"

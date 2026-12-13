@@ -223,6 +223,9 @@ Guarded now:
   ones fail where declared: `TestContractSuite` in `contracts`.
 - Example samples pass their contracts: `TestExamplesPassContracts` in
   `contracts`.
+- Floor plan placement follows `contracts/layout/vectors.json`:
+  `floorplan.test.ts` in `web/src/widgets`. ha-panel runs the same
+  vectors.
 - Mapping recipes pass their contracts: `TestRecipesPassContracts` in
   `contracts` runs each `examples/recipes/*/*.jq` on its `input.json`.
 - Mappings are sandboxed (no environment, no `input`, a time limit, one
