@@ -1,4 +1,7 @@
 // Command homedash-glance serves the live home dashboard.
+//
+//	homedash-glance -config FILE         serve
+//	homedash-glance check -config FILE   check the configuration and exit
 package main
 
 import (
@@ -14,12 +17,27 @@ import (
 )
 
 func main() {
-	configPath := flag.String("config", "", "path to the YAML configuration file (required)")
-	flag.Parse()
+	args := os.Args[1:]
+	check := len(args) > 0 && args[0] == "check"
+	if check {
+		args = args[1:]
+	}
+	fs := flag.NewFlagSet("homedash-glance", flag.ExitOnError)
+	configPath := fs.String("config", "", "path to the YAML configuration file (required)")
+	_ = fs.Parse(args)
 	if *configPath == "" {
 		fmt.Fprintln(os.Stderr, "homedash-glance: -config is required")
-		flag.Usage()
+		fs.Usage()
 		os.Exit(2)
+	}
+	if check {
+		n, err := app.Check(*configPath)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "homedash-glance:", err)
+			os.Exit(1)
+		}
+		fmt.Printf("ok: %d sources\n", n)
+		return
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

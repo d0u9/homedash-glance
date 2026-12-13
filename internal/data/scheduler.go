@@ -70,7 +70,7 @@ func (s *Service) plan(ctx context.Context, now time.Time) schedule {
 	if s.closed {
 		return p
 	}
-	active := len(s.subs) > 0
+	active := s.activeLocked()
 	for _, src := range s.sources {
 		if src.spec.Watcher != nil {
 			s.planWatchLocked(ctx, src, active, now, &p)

@@ -19,24 +19,52 @@ import (
 
 const shutdownTimeout = 10 * time.Second
 
-// Run serves until ctx is cancelled or the server fails.
-func Run(ctx context.Context, configPath string) error {
+// prepared is everything startup builds before it serves.
+type prepared struct {
+	cfg   config.Config
+	built builtSources
+}
+
+// prepare loads and checks the configuration and builds the sources. It
+// does no network I/O. Run and Check both go through it, so check refuses
+// exactly what startup refuses.
+func prepare(configPath string) (prepared, error) {
 	cfg, err := config.Load(configPath)
 	if err != nil {
-		return err
+		return prepared{}, err
 	}
 	conns, err := resolveConnections(cfg)
 	if err != nil {
-		return err
+		return prepared{}, err
 	}
 	reg, err := contracts.NewRegistry(contracts.Files)
 	if err != nil {
-		return err
+		return prepared{}, err
 	}
 	built, err := buildSources(cfg, conns, reg)
 	if err != nil {
+		return prepared{}, err
+	}
+	return prepared{cfg: cfg, built: built}, nil
+}
+
+// Check reports whether the configuration would start, and how many
+// sources it declares, without serving.
+func Check(configPath string) (int, error) {
+	p, err := prepare(configPath)
+	if err != nil {
+		return 0, err
+	}
+	return len(p.built.specs), nil
+}
+
+// Run serves until ctx is cancelled or the server fails.
+func Run(ctx context.Context, configPath string) error {
+	p, err := prepare(configPath)
+	if err != nil {
 		return err
 	}
+	cfg, built := p.cfg, p.built
 	svc := data.NewService(built.specs)
 	runCtx, stopRun := context.WithCancel(ctx)
 	defer stopRun()
