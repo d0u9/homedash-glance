@@ -5,9 +5,6 @@ package guard
 
 // pendingModules are modules of the backend module table.
 var pendingModules = []string{
-	"contracts",
-	"internal/app",
-	"internal/config",
 	"internal/data",
 	"internal/jsonptr",
 	"internal/mapping/jq",
@@ -16,20 +13,20 @@ var pendingModules = []string{
 	"internal/provider/httpfetch",
 	"internal/provider/websub",
 	"internal/regular",
-	"internal/transport/httpapi",
-	"web",
 }
 
 // pendingImports are imports of that table, by module.
 var pendingImports = map[string][]string{
-	"cmd/homedash-glance": {"contracts", "internal/app"},
+	"cmd/homedash-glance":        {"contracts"},
+	"internal/app":               {"contracts", "internal/data", "internal/mapping/jq", "internal/plugin", "internal/provider/file", "internal/provider/httpfetch", "internal/provider/websub", "internal/regular"},
+	"internal/config":            {"internal/jsonptr"},
+	"internal/transport/httpapi": {"internal/data", "internal/plugin", "internal/regular"},
 }
 
 // pendingGuards are tests and files docs/guards.md names.
 var pendingGuards = []string{
 	"TestCombineDropsWhatIsNotAccepted",
 	"TestCombineKeepsBodies",
-	"TestContractSuite",
 	"TestDecodeErrorDoesNotQuoteData",
 	"TestDetailMapping",
 	"TestDetailRejects",
@@ -39,7 +36,6 @@ var pendingGuards = []string{
 	"TestExport",
 	"TestJoinedVersionVectors",
 	"TestLeaseVectors",
-	"TestLogger",
 	"TestLogsChangesOnly",
 	"TestManifestVectors",
 	"TestMappedRejectionDoesNotQuoteData",
@@ -63,13 +59,10 @@ var pendingGuards = []string{
 	"contracts/websub/vectors.json",
 	"floorplan.test.ts",
 	"indicators.test.ts",
-	"internal/app",
-	"internal/config",
 	"internal/data",
 	"internal/mapping/jq",
 	"internal/plugin",
 	"internal/provider/websub",
-	"internal/transport/httpapi",
 	"registry.test.ts",
 	"testdata/indicators/vectors.json",
 	"testdata/page-fit/vectors.json",
@@ -87,7 +80,6 @@ var pendingGuards = []string{
 
 // pendingOwners are names of the ownership table's "Use" column.
 var pendingOwners = []string{
-	"*slog.Logger",
 	"/files/",
 	"CallbackPath",
 	"Chart",
@@ -105,10 +97,7 @@ var pendingOwners = []string{
 	"config.ResolveURL",
 	"contracts.WebSubLease",
 	"contracts.WidgetSizes",
-	"contracts/",
 	"data.Envelope",
-	"ema",
-	"file",
 	"formatChange",
 	"formatPrice",
 	"hmac.Equal",
@@ -119,9 +108,7 @@ var pendingOwners = []string{
 	"internal/regular.Tree",
 	"invert",
 	"macd",
-	"newLogger",
 	"plugin.Catalog.Recipe",
-	"quotes",
 	"rangeCloses",
 	"ranges",
 	"testing/synctest",

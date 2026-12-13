@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "server": {
+    "listen": "127.0.0.1:8080",
+    "allowed_hosts": [
+      "dash.example.test"
+    ]
+  },
+  "log": {
+    "format": "xml"
+  }
+}

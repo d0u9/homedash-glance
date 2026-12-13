@@ -1,0 +1,117 @@
+package contracts
+
+import (
+	"io/fs"
+	"path"
+	"slices"
+	"strings"
+	"testing"
+)
+
+// TestContractSuite is the contract guard (AGENTS.md, Guards): every
+// contract directory is complete, valid samples pass and invalid samples
+// fail where contract.yaml says.
+func TestContractSuite(t *testing.T) {
+	all, err := Load(Files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ids := map[string]bool{}
+	for _, c := range all {
+		t.Run(c.Dir, func(t *testing.T) {
+			checkIdentity(t, c, ids)
+			valid := samples(t, c.Dir+"/valid")
+			invalid := samples(t, c.Dir+"/invalid")
+			if c.Spec.Kind == "types" {
+				if len(valid)+len(invalid) > 0 {
+					t.Error("a types contract has no samples")
+				}
+				return
+			}
+			if len(valid) == 0 || len(invalid) == 0 {
+				t.Error("a message contract needs valid and invalid samples")
+			}
+			for _, f := range valid {
+				checkValid(t, c, f)
+			}
+			checkInvalid(t, c, invalid)
+		})
+	}
+}
+
+func checkIdentity(t *testing.T, c Contract, ids map[string]bool) {
+	t.Helper()
+	if want := "homedash." + c.Dir; c.Spec.ID != want {
+		t.Errorf("id %q, want %q", c.Spec.ID, want)
+	}
+	if ids[c.Spec.ID] {
+		t.Errorf("id %q is used twice", c.Spec.ID)
+	}
+	ids[c.Spec.ID] = true
+	if c.Spec.Version < 1 || !slices.Contains([]string{"message", "types"}, c.Spec.Kind) {
+		t.Errorf("version %d, kind %q", c.Spec.Version, c.Spec.Kind)
+	}
+	for _, f := range []string{c.Spec.Owner, c.Spec.Producer, c.Spec.Consumer, c.Spec.Schema} {
+		if f == "" {
+			t.Error("owner, producer, consumer and schema are required")
+		}
+	}
+}
+
+func samples(t *testing.T, dir string) []string {
+	t.Helper()
+	names, err := fs.Glob(Files, dir+"/*.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return names
+}
+
+func checkValid(t *testing.T, c Contract, name string) {
+	t.Helper()
+	vs, err := c.Check(read(t, name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, v := range vs {
+		t.Errorf("%s: %s: %s", path.Base(name), v.At, firstLine(v.Message))
+	}
+}
+
+func checkInvalid(t *testing.T, c Contract, files []string) {
+	t.Helper()
+	for _, name := range files {
+		base := path.Base(name)
+		want, listed := c.Spec.Invalid[base]
+		if !listed {
+			t.Errorf("%s is not listed under invalid", base)
+			continue
+		}
+		vs, err := c.Check(read(t, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !slices.ContainsFunc(vs, func(v Violation) bool { return v.At == want }) {
+			t.Errorf("%s: want a violation at %q, got %v", base, want, vs)
+		}
+	}
+	for base := range c.Spec.Invalid {
+		if !slices.Contains(files, c.Dir+"/invalid/"+base) {
+			t.Errorf("invalid lists %s, which does not exist", base)
+		}
+	}
+}
+
+func read(t *testing.T, name string) []byte {
+	t.Helper()
+	b, err := fs.ReadFile(Files, name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
+}
+
+func firstLine(s string) string {
+	first, _, _ := strings.Cut(s, "\n")
+	return first
+}

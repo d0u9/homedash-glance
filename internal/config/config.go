@@ -1,0 +1,100 @@
+// Package config parses and validates the configuration file.
+package config
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net"
+	"os"
+
+	"go.yaml.in/yaml/v4"
+
+	"github.com/d0u9/homedash-glance/contracts"
+)
+
+// Config is what the user wrote. Nothing writes into it after Load.
+type Config struct {
+	Version int    `yaml:"version"`
+	Server  Server `yaml:"server"`
+	Log     Log    `yaml:"log"`
+}
+
+// Server holds the listening and request-check settings.
+type Server struct {
+	Listen       string   `yaml:"listen"`
+	AllowedHosts []string `yaml:"allowed_hosts"`
+}
+
+// LogJSON is the Format that writes one JSON object per line.
+const LogJSON = "json"
+
+// Log is what the program logs to standard error, and how.
+type Log struct {
+	Level  slog.Level `yaml:"level"`  // empty: info
+	Format string     `yaml:"format"` // text or json; empty: text
+}
+
+// Load reads, decodes and validates the file at path. Unknown keys are errors.
+func Load(path string) (Config, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return Config{}, err
+	}
+	dec := yaml.NewDecoder(bytes.NewReader(raw))
+	dec.KnownFields(true)
+	var c Config
+	if err := dec.Decode(&c); err != nil {
+		return Config{}, fmt.Errorf("%s: %w", path, err)
+	}
+	if err := c.Validate(); err != nil {
+		return Config{}, fmt.Errorf("%s: %w", path, err)
+	}
+	if err := checkContract(raw); err != nil {
+		return Config{}, fmt.Errorf("%s: %w", path, err)
+	}
+	return c, nil
+}
+
+// checkContract checks the file against homedash.config, which owns its
+// structure.
+func checkContract(raw []byte) error {
+	reg, err := contracts.NewRegistry(contracts.Files)
+	if err != nil {
+		return err
+	}
+	var doc map[string]any
+	if err := yaml.Unmarshal(raw, &doc); err != nil {
+		return err
+	}
+	value, err := json.Marshal(doc)
+	if err != nil {
+		return err
+	}
+	return reg.Validate("homedash.config", value)
+}
+
+// Validate reports every problem in c. It is the only owner of
+// "what is wrong with this configuration".
+func (c Config) Validate() error {
+	var errs []error
+	if c.Version != 1 {
+		errs = append(errs, fmt.Errorf("version: must be 1, got %d", c.Version))
+	}
+	if c.Server.Listen == "" {
+		errs = append(errs, errors.New("server.listen: required"))
+	} else if _, _, err := net.SplitHostPort(c.Server.Listen); err != nil {
+		errs = append(errs, fmt.Errorf("server.listen: %w", err))
+	}
+	if len(c.Server.AllowedHosts) == 0 {
+		errs = append(errs, errors.New("server.allowed_hosts: required"))
+	}
+	for i, h := range c.Server.AllowedHosts {
+		if h == "" {
+			errs = append(errs, fmt.Errorf("server.allowed_hosts[%d]: empty", i))
+		}
+	}
+	return errors.Join(errs...)
+}
