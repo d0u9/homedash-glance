@@ -1,3 +1,5 @@
+import type { DashboardSpec } from "../config/types";
+
 // Wire types of the browser protocol (architecture §4). Clients ignore
 // unknown fields and unknown events.
 
@@ -21,6 +23,7 @@ export interface SourceDTO {
 
 export interface PublicConfig {
   client?: { hidden_disconnect?: number }; // seconds
+  dashboard?: DashboardSpec;
 }
 
 export interface SnapshotMsg {

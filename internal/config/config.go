@@ -18,6 +18,8 @@ type Config struct {
 	Server      Server                `yaml:"server"`
 	Connections map[string]Connection `yaml:"connections"`
 	Sources     map[string]Source     `yaml:"sources"`
+	Client      Client                `yaml:"client"`
+	Dashboard   Dashboard             `yaml:"dashboard"`
 }
 
 // Server holds the listening and request-check settings.
@@ -88,5 +90,6 @@ func (c Config) Validate() error {
 	}
 	errs = append(errs, c.validateConnections()...)
 	errs = append(errs, c.validateSources()...)
+	errs = append(errs, c.validateDashboard()...)
 	return errors.Join(errs...)
 }

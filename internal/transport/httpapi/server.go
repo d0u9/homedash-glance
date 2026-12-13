@@ -27,6 +27,7 @@ type Options struct {
 	AllowedHosts []string
 	Heartbeat    time.Duration
 	BuildID      string
+	PublicConfig any // sent in every snapshot; holds no secrets
 	Static       fs.FS
 	WebSub       map[string]WebSubCallback // by source ID
 }

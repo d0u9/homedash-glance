@@ -3,30 +3,55 @@
   font-family: system-ui, sans-serif;
 }
 main {
-  max-width: 60rem;
-  margin: 2rem auto;
+  max-width: 80rem;
+  margin: 1.5rem auto;
   padding: 0 1rem;
 }
-.source {
+header {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+}
+.connection {
+  color: #c80;
+}
+.grid {
+  display: grid;
+  gap: 1rem;
+}
+.card {
   border: 1px solid #8884;
   border-radius: 0.5rem;
   padding: 0.5rem 1rem;
-  margin: 1rem 0;
+  min-width: 0;
 }
-.source.stale {
-  opacity: 0.6;
+.card h2 {
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin: 0.25rem 0 0.5rem;
+  opacity: 0.8;
 }
-.source h2 small {
-  font-weight: normal;
-  font-size: 0.8rem;
+.metric .value {
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
 }
-.error {
-  color: #c33;
-}
-.meta {
-  font-size: 0.8rem;
+.metric .unit {
+  font-size: 1rem;
   opacity: 0.7;
+}
+.status {
+  display: block;
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+.status.acquisition,
+.status.invalid,
+.status.missing,
+.config-error {
+  color: #c33;
+  opacity: 1;
 }
 pre {
   overflow-x: auto;
+  margin: 0;
 }

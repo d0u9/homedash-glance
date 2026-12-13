@@ -81,6 +81,11 @@ instruments, secrets) belong to the configuration repository.
   store; `binding/` turns source fields into widget input; `widgets/`,
   `views/` and `chart/` render. Widgets, views and renderers never fetch,
   subscribe or read the store directly; their host passes input in.
+- **Widgets declare inputs and parse options.** A widget kind is one file
+  with `defineWidget` (its binding names, a hand-written `parseOptions` and
+  its component) plus one entry in `web/src/widgets/registry.ts`. Values
+  reach widgets only through `resolveBinding`; widgets never test raw
+  source data.
 - **Hosts fetch, widgets render.** A widget that throws or gets invalid
   input shows an error in its own place and leaves the page working.
 - **Chart libraries stay behind renderers.** Only files under
@@ -127,6 +132,7 @@ Guarded now:
   lines. Never raise the limit.
 - Frontend function length: Biome rule `noExcessiveLinesPerFunction` with
   `maxLines: 60` in `web/biome.json`.
+- Widget types are unique: `registry.test.ts` in `web/src/widgets`.
 - Core imports: `TestCoreImports` in `internal/guard`.
 - Providers and transports never import each other: `TestAdapterImports`
   in `internal/guard`.
@@ -138,7 +144,6 @@ it is kept by review.
 | -------------------------------------------- | ---------------------- | ------------- |
 | Only `Sink.Accept` writes the cache          | source scan test       | no code yet   |
 | No `http.DefaultClient`, no real `time.Sleep` in tests | source scan test | not written yet |
-| Registry IDs are unique                      | registry test          | no registries yet |
 | Only chart renderers import a chart library  | import boundary test   | no frontend yet |
 | Ownership table matches the code             | table check            | no code yet   |
 

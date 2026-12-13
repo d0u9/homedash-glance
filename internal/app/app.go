@@ -42,6 +42,7 @@ func Run(ctx context.Context, configPath string) error {
 		AllowedHosts: cfg.Server.AllowedHosts,
 		Heartbeat:    cfg.Server.HeartbeatInterval(),
 		BuildID:      buildID(),
+		PublicConfig: cfg.Public(),
 		Static:       web.Files(),
 		WebSub:       built.callbacks,
 	})
