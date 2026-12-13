@@ -20,9 +20,9 @@ import (
 
 const shutdownTimeout = 10 * time.Second
 
-// Service is a checked configuration with everything it needs built, not yet
+// prepared is a checked configuration with everything it needs built, not yet
 // running.
-type Service struct {
+type prepared struct {
 	cfg   config.Config
 	built builtSources
 	log   *slog.Logger
@@ -30,25 +30,25 @@ type Service struct {
 
 // prepare loads and checks the configuration and builds its sources. It
 // makes no request.
-func prepare(configPath string) (Service, error) {
+func prepare(configPath string) (prepared, error) {
 	cfg, err := config.Load(configPath)
 	if err != nil {
-		return Service{}, err
+		return prepared{}, err
 	}
 	conns, err := resolveConnections(cfg)
 	if err != nil {
-		return Service{}, err
+		return prepared{}, err
 	}
 	reg, err := contracts.NewRegistry(contracts.Files)
 	if err != nil {
-		return Service{}, err
+		return prepared{}, err
 	}
 	log := newLogger(cfg.Log, os.Stderr)
 	built, err := buildSources(cfg, conns, reg, log)
 	if err != nil {
-		return Service{}, err
+		return prepared{}, err
 	}
-	return Service{cfg: cfg, built: built, log: log}, nil
+	return prepared{cfg: cfg, built: built, log: log}, nil
 }
 
 // Run serves until ctx is cancelled or the server fails.
