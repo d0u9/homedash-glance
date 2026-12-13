@@ -1,0 +1,69 @@
+subscribe:
+  request: POST hub
+  hub.request_id: fresh_32_random_bytes_lowercase_hex_per_attempt
+  request_timeout_seconds: 10
+  sender: homedash-glance
+  authorization: Bearer
+  content_type: application/x-www-form-urlencoded
+  form: "schema.json#/$defs/subscribe"
+  lease_seconds: {clamp: "schema.json#/$defs/grantedSeconds", vectors: "vectors.json#/lease"}
+  validate: [form, exact_configured_topic, allowed_callback_prefix]
+  invalid: {status: 400, verify: false}
+  valid: {status: 202, verify: async_after_response}
+  subscriber_accepts: {range: [200, 299]}
+  verification_timeout_seconds_after_response: 30
+  verification_window: starts_at_response_headers_excludes_deadline
+  failure: {code: subscribe_failed, retry: backoff}
+verify:
+  request: GET callback
+  query: "schema.json#/$defs/verify"
+  topic: subscribed_url
+  challenge: random_nonempty
+  lease_seconds: {decimal: "schema.json#/$defs/grantedSeconds"}
+  hub.request_id: echo_exactly
+  requires: pending_matching_topic_and_request_id
+  mismatch: 404
+  success: {status: 200, body: exact_challenge}
+  on_success_only:
+    catch_up: deliver_current_envelope_to_confirmed_subscription_after_upsert
+    upsert_key: [topic, callback]
+    replace: [secret, expires_at]
+    expires_at: verification_time + granted_lease
+lifecycle:
+  active: clients > 0
+  new_subscription: {secret: random_32_bytes_hex, initial_get: after_verification}
+  topic_get_timeout_seconds: 10
+  renewal: {from: verification_time, fraction_of_granted_lease: 0.8, secret: reuse_while_unexpired}
+  inactive: {renew: false, unsubscribe: false, accept_push_until_expiry: true}
+  active_resync_default_seconds: 3600
+push:
+  request: POST callback
+  headers: "schema.json#/$defs/push"
+  expired_lease_status: 401
+  recipients: unexpired_subscriptions_for_topic
+  body: identical_bytes_to_topic_GET
+  envelope: ../envelope/schema.json
+  webhook-id: unique_per_delivery
+  webhook-timestamp: unix_seconds
+  max_absolute_skew_seconds_inclusive: 300
+  signature:
+    algorithm: HMAC-SHA256
+    key: UTF-8 bytes of hub.secret without hex decoding
+    input: UTF-8(webhook-id + "." + webhook-timestamp + ".") || raw_body
+    prefix: "v1,"
+    digest: standard_padded_base64
+    accept: any_matching_v1_space_separated
+    emit: single_v1_signature
+    ignore_other_tokens: true
+  attempts: 1
+  producer_unaffected: a failed push never fails the workflow that wrote the data
+  timeout_seconds: 5
+  responses_vectors: "vectors.json#/push_responses"
+  responses:
+    204: accepted_or_stale_version
+    400: sample_rejected
+    401: missing_subscription_or_invalid_signature_or_timestamp
+    413: body_too_large
+  delete_subscription_on: [401, expiry]
+  subscriber_logs_rejected_signature: debug
+  other_failures: log_and_keep

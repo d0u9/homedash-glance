@@ -21,14 +21,14 @@ func verifySignature(h http.Header, body []byte, secret string, now time.Time) b
 		return false
 	}
 	sec, err := strconv.ParseInt(ts, 10, 64)
-	if err != nil {
+	if err != nil || strings.HasPrefix(ts, "+") || strings.HasPrefix(ts, "-") {
 		return false
 	}
 	if d := now.Sub(time.Unix(sec, 0)); d > signatureTolerance || d < -signatureTolerance {
 		return false
 	}
 	want := sign(secret, id, ts, body)
-	for _, s := range strings.Fields(sigs) {
+	for s := range strings.SplitSeq(sigs, " ") {
 		v, sig, ok := strings.Cut(s, ",")
 		if !ok || v != "v1" {
 			continue

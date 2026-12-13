@@ -1,4 +1,4 @@
-// Package websub subscribes to n8n topics with WebSub and receives signed
+// Package websub implements homedash.websub v1 subscriptions and signed
 // pushes (architecture §5).
 package websub
 
@@ -16,12 +16,14 @@ import (
 	"sync"
 	"time"
 
+	"github.com/d0u9/homedash-glance/contracts"
 	"github.com/d0u9/homedash-glance/internal/data"
 )
 
 const (
-	verifyTimeout = 30 * time.Second
-	renewFraction = 0.8
+	requestTimeout = 10 * time.Second
+	verifyTimeout  = 30 * time.Second
+	renewFraction  = 0.8
 )
 
 // Config is one resolved WebSub source.
@@ -40,6 +42,7 @@ type Config struct {
 // and a returning client renews instead of re-reading.
 type Watcher struct {
 	cfg           Config
+	bounds        contracts.LeaseBounds
 	verifyTimeout time.Duration
 
 	mu         sync.Mutex
@@ -51,13 +54,21 @@ type Watcher struct {
 }
 
 type pending struct {
-	secret   string
-	verified chan time.Duration // receives the granted lease
+	requestID string
+	deadline  time.Time
+	initial   bool
+	ctx       context.Context
+	secret    string
+	verified  chan time.Time // absolute renewal deadline
 }
 
 // New returns a watcher. It makes no request.
-func New(cfg Config) *Watcher {
-	return &Watcher{cfg: cfg, verifyTimeout: verifyTimeout}
+func New(cfg Config) (*Watcher, error) {
+	bounds, err := contracts.WebSubLease()
+	if err != nil {
+		return nil, err
+	}
+	return &Watcher{cfg: cfg, bounds: bounds, verifyTimeout: verifyTimeout}, nil
 }
 
 // Run subscribes (or renews), reads the topic after a new subscription,
@@ -69,7 +80,7 @@ func (w *Watcher) Run(ctx context.Context, sink data.Sink) error {
 	resync := time.NewTicker(w.cfg.Resync)
 	defer resync.Stop()
 	for {
-		lease, err := w.subscribe(ctx)
+		renewAt, err := w.subscribe(ctx)
 		if err != nil {
 			return err
 		}
@@ -79,7 +90,7 @@ func (w *Watcher) Run(ctx context.Context, sink data.Sink) error {
 				return err
 			}
 		}
-		renew := time.NewTimer(time.Duration(float64(lease) * renewFraction))
+		renew := time.NewTimer(time.Until(renewAt))
 		if done := w.waitRenew(ctx, renew, resync, sink); done {
 			renew.Stop()
 			return nil
@@ -107,42 +118,53 @@ func (w *Watcher) waitRenew(ctx context.Context, renew *time.Timer, resync *time
 // subscribe sends a subscribe request and waits for verification. A
 // still-valid lease keeps its secret (a renewal); otherwise a new secret
 // is made and the initial GET is due.
-func (w *Watcher) subscribe(ctx context.Context) (time.Duration, error) {
-	p := w.startPending()
+func (w *Watcher) subscribe(ctx context.Context) (time.Time, error) {
+	p := w.startPending(ctx)
 	form := url.Values{
+		"hub.request_id":    {p.requestID},
 		"hub.mode":          {"subscribe"},
 		"hub.topic":         {w.cfg.TopicURL},
 		"hub.callback":      {w.cfg.CallbackURL},
 		"hub.lease_seconds": {strconv.Itoa(int(w.cfg.Lease / time.Second))},
 		"hub.secret":        {p.secret},
 	}
-	if err := w.postHub(ctx, form); err != nil {
+	if err := w.postHub(ctx, form, p); err != nil {
 		w.clearPending(p)
-		return 0, err
+		return time.Time{}, err
 	}
-	timer := time.NewTimer(w.verifyTimeout)
+	timer := time.NewTimer(time.Until(p.deadline))
 	defer timer.Stop()
 	select {
-	case lease := <-p.verified:
-		return lease, nil
+	case at := <-p.verified:
+		return at, nil
 	case <-timer.C:
 		w.clearPending(p)
-		return 0, &data.AcquisitionError{Code: data.CodeSubscribeFailed, Message: "hub did not verify the subscription"}
+		// A confirmation committed under the lock before the deadline wins.
+		select {
+		case at := <-p.verified:
+			return at, nil
+		default:
+		}
+		return time.Time{}, &data.AcquisitionError{Code: data.CodeSubscribeFailed, Message: "hub did not verify the subscription"}
 	case <-ctx.Done():
 		w.clearPending(p)
-		return 0, ctx.Err()
+		return time.Time{}, ctx.Err()
 	}
 }
 
-func (w *Watcher) startPending() *pending {
+func (w *Watcher) startPending(ctx context.Context) *pending {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	secret := w.secret
-	if secret == "" || !time.Now().Before(w.leaseUntil) {
-		secret = newSecret()
+	initial := !time.Now().Before(w.leaseUntil)
+	if initial {
+		secret = randomHex()
 	}
-	w.pending = &pending{secret: secret, verified: make(chan time.Duration, 1)}
-	return w.pending
+	p := &pending{initial: initial, ctx: ctx, requestID: randomHex(), secret: secret, verified: make(chan time.Time, 1)}
+	if ctx.Err() == nil {
+		w.pending = p
+	}
+	return p
 }
 
 func (w *Watcher) clearPending(p *pending) {
@@ -167,7 +189,9 @@ func (w *Watcher) setNeedGet() {
 	w.needGet = true
 }
 
-func (w *Watcher) postHub(ctx context.Context, form url.Values) error {
+func (w *Watcher) postHub(ctx context.Context, form url.Values, p *pending) error {
+	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
+	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, w.cfg.HubURL, strings.NewReader(form.Encode()))
 	if err != nil {
 		return err
@@ -179,7 +203,10 @@ func (w *Watcher) postHub(ctx context.Context, form url.Values) error {
 		return &data.AcquisitionError{Code: data.CodeSubscribeFailed, Message: "hub unreachable"}
 	}
 	defer resp.Body.Close()
-	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
+	deadline := time.Now().Add(w.verifyTimeout)
+	w.mu.Lock()
+	p.deadline = deadline
+	w.mu.Unlock()
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
 		return &data.AcquisitionError{Code: data.CodeSubscribeFailed, Message: fmt.Sprintf("hub status %d", resp.StatusCode)}
 	}
@@ -188,6 +215,8 @@ func (w *Watcher) postHub(ctx context.Context, form url.Values) error {
 
 // get reads the topic and submits it.
 func (w *Watcher) get(ctx context.Context, sink data.Sink) error {
+	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
+	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, w.cfg.TopicURL, nil)
 	if err != nil {
 		return err
@@ -226,7 +255,7 @@ func readLimited(r io.Reader) ([]byte, error) {
 	return body, nil
 }
 
-func newSecret() string {
+func randomHex() string {
 	b := make([]byte, 32)
 	_, _ = rand.Read(b) // crypto/rand.Read never fails
 	return hex.EncodeToString(b)

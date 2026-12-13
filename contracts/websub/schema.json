@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://homedash-glance.contracts/websub/schema.json",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/subscribe"
+    },
+    {
+      "$ref": "#/$defs/verify"
+    },
+    {
+      "$ref": "#/$defs/push"
+    }
+  ],
+  "$defs": {
+    "url": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https?://[^/?#]+"
+    },
+    "lease": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*$"
+    },
+    "subscribe": {
+      "type": "object",
+      "required": [
+        "hub.mode",
+        "hub.topic",
+        "hub.lease_seconds",
+        "hub.callback",
+        "hub.secret",
+        "hub.request_id"
+      ],
+      "properties": {
+        "hub.mode": {
+          "const": "subscribe"
+        },
+        "hub.topic": {
+          "$ref": "#/$defs/url"
+        },
+        "hub.lease_seconds": {
+          "$ref": "#/$defs/lease"
+        },
+        "hub.callback": {
+          "$ref": "#/$defs/url"
+        },
+        "hub.secret": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{64}$"
+        },
+        "hub.request_id": {
+          "$ref": "#/$defs/requestId"
+        }
+      }
+    },
+    "verify": {
+      "type": "object",
+      "required": [
+        "hub.mode",
+        "hub.topic",
+        "hub.lease_seconds",
+        "hub.challenge",
+        "hub.request_id"
+      ],
+      "properties": {
+        "hub.mode": {
+          "const": "subscribe"
+        },
+        "hub.topic": {
+          "$ref": "#/$defs/url"
+        },
+        "hub.lease_seconds": {
+          "$ref": "#/$defs/lease",
+          "description": "After decimal decoding validate against #/$defs/grantedSeconds."
+        },
+        "hub.challenge": {
+          "type": "string",
+          "minLength": 1
+        },
+        "hub.request_id": {
+          "$ref": "#/$defs/requestId"
+        }
+      }
+    },
+    "push": {
+      "type": "object",
+      "required": [
+        "webhook-id",
+        "webhook-timestamp",
+        "webhook-signature"
+      ],
+      "properties": {
+        "webhook-id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "webhook-timestamp": {
+          "type": "string",
+          "pattern": "^[0-9]+$"
+        },
+        "webhook-signature": {
+          "type": "string",
+          "pattern": "(^| )v1,[A-Za-z0-9+/]{43}=( |$)"
+        }
+      }
+    },
+    "requestId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "grantedSeconds": {
+      "type": "integer",
+      "minimum": 60,
+      "maximum": 3600
+    }
+  }
+}

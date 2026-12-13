@@ -108,7 +108,7 @@ func buildWatcher(cfg config.Config, conns map[string]connection, id string, ws 
 		Client: conn.client, Token: conn.token,
 		HubURL: hub, TopicURL: topic, CallbackURL: callback,
 		Lease: ws.LeaseOrDefault(), Resync: ws.ResyncOrDefault(),
-	}), nil
+	})
 }
 
 // resolve joins a path (with optional query) onto a base URL.

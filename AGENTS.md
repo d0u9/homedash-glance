@@ -64,11 +64,14 @@ The repository holds code, contracts and invented examples only.
   time zones IANA names, ids `[a-z0-9-]+` and stable. A quantity's unit is
   fixed in its contract; only a generic kind such as `homedash.sensor`
   carries a unit per item. Display units are the frontend's choice.
-- **Versions.** Each contract has one integer version, bumped only when a
-  field is removed, renamed, retyped or changes meaning. The program
-  supports exactly one version of each contract, with no compatibility
-  code; a deployment bridges an old producer with a mapping. A version
-  mismatch fails only the affected source, with an error that names both
+- **Version changes require explicit approval every time.** Change the
+  current format in place, including breaking changes. Keep only the latest
+  behaviour. Before upgrading any version (product, contract, configuration,
+  API, dependency or tool), obtain approval for that specific upgrade.
+  Supporting an older version requires separate explicit approval. This
+  includes aliases, fallback paths, adapters and migration endpoints.
+  Approval for a feature or a coordinated change grants neither permission.
+  Each contract has one integer version. A version mismatch fails only the affected source, with an error that names both
   versions and the possible fixes.
 - **Releases are git tags.** Other programs take contracts at a tag, or
   from `homedash-glance contracts export` when offline.
@@ -114,7 +117,7 @@ The repository holds code, contracts and invented examples only.
 - **Configuration is YAML `version: 1`** with a JSON Schema in
   `contracts/`. The schema owns structure; `config.Validate` owns
   references and meaning. Formats change in place, with no aliases or
-  compatibility shims. A breaking change bumps the version.
+  compatibility shims. The approval rule above applies even to breaking changes.
 
 ## Code structure — mandatory
 
@@ -186,6 +189,7 @@ something without a row adds the row and its owner in the same change.
 | Type a kind in TypeScript         | types generated from `contracts/`        | hand-written interfaces              |
 | Show text to a user               | the locale catalog                       | string literals in components        |
 | Outbound HTTP                     | the shared `http.Client` per Connection  | a new client or `http.DefaultClient` |
+| Resolve WebSub grant bounds | `contracts.WebSubLease` from the message schema | local min/max copies |
 | Compare secrets and signatures    | `crypto/subtle`, `crypto/hmac`           | `==` on secrets                      |
 | Logging                           | `log/slog`                               | `log` or `fmt` to stderr             |
 | Tests that use time               | `testing/synctest`                       | `time.Sleep` in tests                |
@@ -222,6 +226,14 @@ Guarded now:
   in `internal/guard`.
 - Every contract directory is complete; valid samples pass and invalid
   ones fail where declared: `TestContractSuite` in `contracts`.
+- WebSub v1 signature bytes and clock skew: `TestSignatureVectors` in
+  `internal/provider/websub` runs `contracts/websub/vectors.json`.
+- WebSub attempt correlation and bounded reads: `TestVerificationAttempt` and `TestRequestDeadline` in `internal/provider/websub`.
+- WebSub samples, grant range and deadline: `TestWebSubSamples`, `TestLeaseVectors` and `TestVerificationDeadline` in `internal/provider/websub`.
+- WebSub push responses: `TestPushResponseVectors` in
+  `internal/provider/websub` runs `vectors.json#/push_responses`.
+- A hub grants the clamped lease: each hub implementation runs
+  `vectors.json#/lease` in its own tests, outside this repository.
 - Example samples pass their contracts: `TestExamplesPassContracts` in
   `contracts`.
 - Fetcher selection: `TestFetchers` in `internal/app`.
@@ -260,6 +272,9 @@ Rules no test can see, kept by review:
 - No deployment data in the repository: invented data is not detectable by
   pattern.
 - No code written against prose: intent, not a pattern.
+- WebSub timing and lifecycle in `contracts/websub/rules.yaml` (verification
+  window, renewal at 80%, no unsubscribe, a failed push never fails the
+  producer): sequences across two programs, not one function's output.
 
 ## Known violations
 

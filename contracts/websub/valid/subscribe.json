@@ -1,0 +1,8 @@
+{
+  "hub.mode": "subscribe",
+  "hub.topic": "https://n8n.example.test/webhook/homedash/sensor",
+  "hub.lease_seconds": "600",
+  "hub.secret": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+  "hub.callback": "https://dash.example.test/api/v1/websub/example-sensor",
+  "hub.request_id": "abababababababababababababababababababababababababababababababab"
+}

@@ -3,7 +3,9 @@ package websub
 import (
 	"bytes"
 	"context"
+	"crypto/hmac"
 	"encoding/base64"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -11,6 +13,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/d0u9/homedash-glance/internal/data"
@@ -46,7 +49,7 @@ func (h *fakeHub) handler(t *testing.T) http.Handler {
 		_ = r.ParseForm()
 		h.mu.Lock()
 		h.secret, h.callback, h.posts = r.Form.Get("hub.secret"), r.Form.Get("hub.callback"), h.posts+1
-		verify, topic := h.verify, r.Form.Get("hub.topic")
+		verify, topic, callback := h.verify, r.Form.Get("hub.topic"), h.callback
 		h.mu.Unlock()
 		w.WriteHeader(http.StatusAccepted)
 		if h.posted != nil {
@@ -56,8 +59,8 @@ func (h *fakeHub) handler(t *testing.T) http.Handler {
 			return
 		}
 		go func() {
-			q := url.Values{"hub.mode": {"subscribe"}, "hub.topic": {topic}, "hub.challenge": {"c123"}, "hub.lease_seconds": {"600"}}
-			resp, err := http.Get(h.callback + "?" + q.Encode())
+			q := url.Values{"hub.request_id": {r.Form.Get("hub.request_id")}, "hub.mode": {"subscribe"}, "hub.topic": {topic}, "hub.challenge": {"c123"}, "hub.lease_seconds": {"600"}}
+			resp, err := http.Get(callback + "?" + q.Encode())
 			if err != nil {
 				t.Error(err)
 				return
@@ -99,7 +102,7 @@ func setup(t *testing.T, hub *fakeHub) (*Watcher, *recordingSink) {
 		w.ServePush(rw, r)
 	}))
 	t.Cleanup(cb.Close)
-	w = New(Config{
+	w = testWatcher(t, Config{
 		Client: &http.Client{}, HubURL: hubSrv.URL + "/hub", TopicURL: hubSrv.URL + "/topic",
 		CallbackURL: cb.URL + "/cb", Lease: 10 * time.Minute, Resync: time.Hour,
 	})
@@ -160,7 +163,7 @@ func TestRenewKeepsSecretAndSkipsGet(t *testing.T) {
 	hub.mu.Lock()
 	secret := hub.secret
 	hub.mu.Unlock()
-	if secret != first {
+	if !hmac.Equal([]byte(secret), []byte(first)) {
 		t.Fatal("renewal changed the secret")
 	}
 	select {
@@ -181,7 +184,7 @@ func TestVerifyTimeout(t *testing.T) {
 }
 
 func TestVerifyWithoutPendingIs404(t *testing.T) {
-	w := New(Config{TopicURL: "http://n8n.example.test/topic"})
+	w := testWatcher(t, Config{TopicURL: "http://n8n.example.test/topic"})
 	q := url.Values{"hub.mode": {"subscribe"}, "hub.topic": {"http://n8n.example.test/topic"}, "hub.challenge": {"x"}}
 	rec := httptest.NewRecorder()
 	w.ServeVerify(rec, httptest.NewRequest(http.MethodGet, "/?"+q.Encode(), nil))
@@ -190,15 +193,144 @@ func TestVerifyWithoutPendingIs404(t *testing.T) {
 	}
 }
 
-func TestSignatureTimestampWindow(t *testing.T) {
-	body := []byte(`{}`)
-	now := time.Now()
-	h := http.Header{}
-	old := strconv.FormatInt(now.Add(-6*time.Minute).Unix(), 10)
-	h.Set("webhook-id", "m")
-	h.Set("webhook-timestamp", old)
-	h.Set("webhook-signature", "v1,"+base64.StdEncoding.EncodeToString(sign("s", "m", old, body)))
-	if verifySignature(h, body, "s", now) {
-		t.Fatal("accepted a timestamp outside the window")
+// TestSignatureVectors exercises homedash.websub v1 with independent digests.
+func TestSignatureVectors(t *testing.T) {
+	vectors := sample[struct {
+		Signatures []struct {
+			Secret, ID, Timestamp, Body string
+			Signature                   string `json:"webhook-signature"`
+		}
+		Window []struct {
+			Offset int64 `json:"now_minus_timestamp_seconds"`
+			Accept bool
+		}
+	}](t, "vectors")
+	if len(vectors.Signatures) == 0 || len(vectors.Window) == 0 {
+		t.Fatal("missing signature or clock vectors")
 	}
+	for _, v := range vectors.Signatures {
+		body := []byte(v.Body)
+		got := "v1," + base64.StdEncoding.EncodeToString(sign(v.Secret, v.ID, v.Timestamp, body))
+		if !hmac.Equal([]byte(got), []byte(v.Signature)) {
+			t.Errorf("%s: got %q, want %q", v.ID, got, v.Signature)
+		}
+		sec, err := strconv.ParseInt(v.Timestamp, 10, 64)
+		if err != nil {
+			t.Fatal(err)
+		}
+		h := http.Header{}
+		h.Set("webhook-id", v.ID)
+		h.Set("webhook-timestamp", v.Timestamp)
+		h.Set("webhook-signature", v.Signature)
+		for _, w := range vectors.Window {
+			if verifySignature(h, body, v.Secret, time.Unix(sec+w.Offset, 0)) != w.Accept {
+				t.Errorf("%s: offset %+ds, want accept=%t", v.ID, w.Offset, w.Accept)
+			}
+		}
+		h.Set("webhook-signature", "v1,invalid "+v.Signature)
+		if !verifySignature(h, body, v.Secret, time.Unix(sec, 0)) {
+			t.Errorf("%s: rejected matching second signature", v.ID)
+		}
+	}
+}
+
+// pushSink answers like the accept path: a rejected sample is an error;
+// an accepted or stale one is not.
+type pushSink struct{ reject bool }
+
+func (s pushSink) Accept(data.Sample) error {
+	if s.reject {
+		return errors.New("rejected")
+	}
+	return nil
+}
+
+// TestPushResponseVectors runs contracts/websub/vectors.json#/push_responses
+// against ServePush.
+func TestPushResponseVectors(t *testing.T) {
+	vectors := sample[struct {
+		PushResponses struct {
+			Cases []struct {
+				Case, Signature, Body, Sample string
+				Subscribed, Expired           bool
+				Skew                          int64 `json:"skew_seconds"`
+				Status                        int
+			}
+		} `json:"push_responses"`
+	}](t, "vectors")
+	const secret = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+	for _, c := range vectors.PushResponses.Cases {
+		w := testWatcher(t, Config{})
+		if c.Subscribed {
+			if !c.Expired {
+				w.leaseUntil = time.Now().Add(time.Minute)
+			}
+			w.secret, w.sink = secret, pushSink{reject: c.Sample == "rejected"}
+		}
+		body := []byte(`{}`)
+		if c.Body == "over_limit" {
+			body = bytes.Repeat([]byte(" "), data.MaxEntryBytes+1)
+		}
+		ts := strconv.FormatInt(time.Now().Unix()-c.Skew, 10)
+		req := httptest.NewRequest(http.MethodPost, "/", bytes.NewReader(body))
+		req.Header.Set("webhook-id", "example-push")
+		req.Header.Set("webhook-timestamp", ts)
+		switch c.Signature {
+		case "valid":
+			req.Header.Set("webhook-signature", "v1,"+base64.StdEncoding.EncodeToString(sign(secret, "example-push", ts, body)))
+		case "wrong_secret":
+			req.Header.Set("webhook-signature", "v1,"+base64.StdEncoding.EncodeToString(sign("other", "example-push", ts, body)))
+		}
+		rec := httptest.NewRecorder()
+		w.ServePush(rec, req)
+		if rec.Code != c.Status {
+			t.Errorf("%s: status %d, want %d", c.Case, rec.Code, c.Status)
+		}
+	}
+	if len(vectors.PushResponses.Cases) == 0 {
+		t.Fatal("no push response vectors")
+	}
+}
+
+func TestVerificationAttempt(t *testing.T) {
+	w := testWatcher(t, Config{TopicURL: "https://n8n.example.test/topic"})
+	old := w.startPending(t.Context())
+	current := w.startPending(t.Context())
+	q := url.Values{"hub.mode": {"subscribe"}, "hub.topic": {w.cfg.TopicURL}, "hub.challenge": {"example"}}
+	verify := func(id, lease string, want int) {
+		q.Set("hub.request_id", id)
+		q.Set("hub.lease_seconds", lease)
+		rec := httptest.NewRecorder()
+		w.ServeVerify(rec, httptest.NewRequest(http.MethodGet, "/?"+q.Encode(), nil))
+		if rec.Code != want {
+			t.Errorf("got %d want %d", rec.Code, want)
+		}
+	}
+	verify(old.requestID, "600", 404)
+	verify(current.requestID, "", 404)
+	verify(current.requestID, "60", 200)
+	verify(current.requestID, "60", 404)
+	if !hmac.Equal([]byte(w.secret), []byte(current.secret)) || w.leaseUntil.Sub(<-current.verified) != 12*time.Second {
+		t.Fatal("wrong lease")
+	}
+}
+
+type stalledTransport struct{}
+
+func (stalledTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	if _, ok := req.Context().Deadline(); !ok {
+		return &http.Response{StatusCode: 200, Body: http.NoBody}, nil
+	}
+	<-req.Context().Done()
+	return nil, req.Context().Err()
+}
+
+func TestRequestDeadline(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := testWatcher(t, Config{Client: &http.Client{Transport: stalledTransport{}}, HubURL: "https://n8n.example.test/hub", TopicURL: "https://n8n.example.test/topic"})
+		start := time.Now()
+		if w.postHub(t.Context(), nil, &pending{}) == nil || w.get(t.Context(), &recordingSink{}) == nil || time.Since(start) != 2*requestTimeout {
+			t.Fatal("missing HTTP deadline")
+		}
+	})
 }

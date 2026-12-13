@@ -17,11 +17,9 @@ func (w *Watcher) ServeVerify(rw http.ResponseWriter, r *http.Request) {
 		http.NotFound(rw, r)
 		return
 	}
-	lease := w.cfg.Lease
-	if n, err := strconv.Atoi(q.Get("hub.lease_seconds")); err == nil && n > 0 {
-		lease = time.Duration(n) * time.Second
-	}
-	if !w.confirm(lease) {
+	raw := q.Get("hub.lease_seconds")
+	n, err := strconv.Atoi(raw)
+	if err != nil || strconv.Itoa(n) != raw || n < w.bounds.Minimum || n > w.bounds.Maximum || !w.confirm(q.Get("hub.request_id"), time.Duration(n)*time.Second) {
 		http.NotFound(rw, r)
 		return
 	}
@@ -30,20 +28,21 @@ func (w *Watcher) ServeVerify(rw http.ResponseWriter, r *http.Request) {
 }
 
 // confirm makes the pending subscription current.
-func (w *Watcher) confirm(lease time.Duration) bool {
+func (w *Watcher) confirm(id string, lease time.Duration) bool {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	p := w.pending
-	if p == nil {
+	now := time.Now()
+	if p == nil || p.requestID != id || p.ctx.Err() != nil || (!p.deadline.IsZero() && !now.Before(p.deadline)) {
 		return false
 	}
 	w.pending = nil
-	if p.secret != w.secret {
+	if p.initial {
 		w.needGet = true // a new subscription; renewals keep the secret
 	}
 	w.secret = p.secret
-	w.leaseUntil = time.Now().Add(lease)
-	p.verified <- lease
+	w.leaseUntil = now.Add(lease)
+	p.verified <- now.Add(time.Duration(float64(lease) * renewFraction))
 	return true
 }
 
@@ -56,9 +55,10 @@ func (w *Watcher) ServePush(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.mu.Lock()
-	secret, sink := w.secret, w.sink
+	secret, sink, until := w.secret, w.sink, w.leaseUntil
 	w.mu.Unlock()
-	if sink == nil || !verifySignature(r.Header, body, secret, time.Now()) {
+	now := time.Now()
+	if sink == nil || !now.Before(until) || !verifySignature(r.Header, body, secret, now) {
 		slog.Debug("websub push rejected: signature", "topic", w.cfg.TopicURL)
 		http.Error(rw, "bad signature", http.StatusUnauthorized)
 		return

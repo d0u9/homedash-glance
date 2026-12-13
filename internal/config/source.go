@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"github.com/d0u9/homedash-glance/contracts"
 	"maps"
 	"net/url"
 	"regexp"
@@ -71,7 +72,6 @@ type WebSub struct {
 const (
 	defaultLease  = 10 * time.Minute
 	defaultResync = time.Hour
-	minLease      = time.Minute
 )
 
 // LeaseOrDefault is the requested lease, or the default.
@@ -215,7 +215,9 @@ func (c Config) validateWebSub(at string, w WebSub) []error {
 			errs = append(errs, fmt.Errorf("%s.%s: want a URL path", at, f.name))
 		}
 	}
-	if w.Lease != 0 && w.Lease < minLease {
+	if bounds, err := contracts.WebSubLease(); err != nil {
+		errs = append(errs, err)
+	} else if minLease := time.Duration(bounds.Minimum) * time.Second; w.Lease != 0 && w.Lease < minLease {
 		errs = append(errs, fmt.Errorf("%s.lease: at least %v", at, minLease))
 	}
 	if w.Resync < 0 {
