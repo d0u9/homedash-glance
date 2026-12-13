@@ -23,7 +23,8 @@
         "quantity": "temperature",
         "unit": "°C",
         "value": 21.6,
-        "updated_at": "2026-12-13T03:58:00Z"
+        "updated_at": "2026-12-13T03:58:00Z",
+        "ref": "sensor.living_temp"
       },
       {
         "id": "living-hum",
@@ -32,7 +33,8 @@
         "quantity": "humidity",
         "unit": "%",
         "value": 52,
-        "updated_at": "2026-12-13T03:58:00Z"
+        "updated_at": "2026-12-13T03:58:00Z",
+        "ref": null
       },
       {
         "id": "bedroom-temp",
@@ -41,7 +43,8 @@
         "quantity": "temperature",
         "unit": "°C",
         "value": null,
-        "updated_at": null
+        "updated_at": null,
+        "ref": "sensor.bedroom_temp"
       },
       {
         "id": "garage-co2",
@@ -50,7 +53,8 @@
         "quantity": "co2",
         "unit": "ppm",
         "value": 640,
-        "updated_at": "2026-12-13T03:58:00Z"
+        "updated_at": "2026-12-13T03:58:00Z",
+        "ref": null
       }
     ]
   }
