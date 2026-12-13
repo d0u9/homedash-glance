@@ -94,7 +94,14 @@ func (s *Service) acceptLocked(src *source, cached *CachedSample, aerr *Acquisit
 		case -1:
 			return healthChange{}
 		case 0:
-			cached = cur
+			if cached.ReceivedAt.Equal(cur.ReceivedAt) && sameInstant(cached.ObservedAt, cur.ObservedAt) &&
+				sameInstant(cached.ExpiresAt, cur.ExpiresAt) {
+				cached = cur
+			} else {
+				confirmed := *cached
+				confirmed.Data, confirmed.DataVersion = cur.Data, cur.DataVersion
+				cached = &confirmed
+			}
 		}
 	}
 	src.failures = 0
@@ -120,6 +127,10 @@ func (c healthChange) logTo(log *slog.Logger) {
 	case c.after == nil && c.before != nil:
 		log.Info("source recovered")
 	}
+}
+
+func sameInstant(a, b *time.Time) bool {
+	return a == b || (a != nil && b != nil && a.Equal(*b))
 }
 
 // compareVersions orders data versions like cmp.Compare. Digit strings

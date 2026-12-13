@@ -134,3 +134,40 @@ func TestDecodeErrorDoesNotQuoteData(t *testing.T) {
 		t.Fatalf("got %v", aerr)
 	}
 }
+
+func TestEnvelopeIgnoresCaseVariants(t *testing.T) {
+	s := env("1", "{}")
+	s.Payload = append(s.Payload[:len(s.Payload)-1], `,"DATA_VERSION":"999","DATA":{"other":true}}`...)
+	got, err := testSource().prepare(s, time.Now())
+	if err != nil || got.DataVersion != "1" || string(got.Data) != "{}" {
+		t.Fatalf("sample %+v, error %v", got, err)
+	}
+}
+
+func TestConfirmationRefreshesTiming(t *testing.T) {
+	svc := NewService([]SourceSpec{testSource().spec}, slog.New(slog.DiscardHandler))
+	src := svc.sources["s"]
+	now := time.Now()
+	accept := func(sample Sample, at time.Time) *CachedSample {
+		cached, err := src.prepare(sample, at)
+		if err != nil {
+			t.Fatal(err)
+		}
+		svc.mu.Lock()
+		defer svc.mu.Unlock()
+		svc.acceptLocked(src, cached, nil)
+		return svc.states["s"].Current
+	}
+	s := env("1", "{}")
+	s.Payload = []byte(strings.Replace(string(s.Payload), `"2026-01-01T00:00:00Z"`, "null", 1))
+	first := accept(s, now)
+	later := now.Add(time.Minute)
+	got := accept(s, later)
+	if !got.ReceivedAt.Equal(later) || !got.ExpiresAt.Equal(later.Add(time.Hour)) || !first.ReceivedAt.Equal(now) {
+		t.Fatalf("first %+v, confirmed %+v", first, got)
+	}
+	got = accept(env("1", `{"other":true}`), later.Add(time.Minute))
+	if string(got.Data) != "{}" || got.ObservedAt == nil || !got.ExpiresAt.Equal(got.ObservedAt.Add(time.Hour)) {
+		t.Fatalf("observed confirmation %+v", got)
+	}
+}
