@@ -26,6 +26,10 @@ type SourceSpec struct {
 	Contract        string
 	ContractVersion int
 	Validator       Validator
+
+	// Mapper, when set, turns the producer's format into the envelope
+	// before validation. nil means the producer speaks the kind natively.
+	Mapper Mapper
 }
 
 // source is a spec plus its scheduling state, guarded by Service.mu.

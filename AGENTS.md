@@ -223,6 +223,10 @@ Guarded now:
   ones fail where declared: `TestContractSuite` in `contracts`.
 - Example samples pass their contracts: `TestExamplesPassContracts` in
   `contracts`.
+- Mapping recipes pass their contracts: `TestRecipesPassContracts` in
+  `contracts` runs each `examples/recipes/*/*.jq` on its `input.json`.
+- Mappings are sandboxed (no environment, no `input`, a time limit, one
+  output): `TestSandbox` in `internal/mapping/jq`.
 - Generated kind types are current: `scripts/gen-kinds.mjs --check`, the
   first step of `npm run check`.
 - Widgets declare a kind for each input: the `InputKinds` type in
@@ -234,7 +238,6 @@ it is kept by review.
 
 | Rule | Planned guard | Why none yet |
 | ---- | ------------- | ------------ |
-| Mapping recipes pass their contracts | contract suite test | no recipes yet |
 | Every source declares a kind | config schema | no config schema yet |
 | No display strings in components | source scan test | not written yet |
 | Only `Sink.Accept` writes the cache | source scan test | not written yet |

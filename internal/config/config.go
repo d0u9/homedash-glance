@@ -21,8 +21,11 @@ type Config struct {
 	Server      Server                `yaml:"server"`
 	Connections map[string]Connection `yaml:"connections"`
 	Sources     map[string]Source     `yaml:"sources"`
-	Client      Client                `yaml:"client"`
-	Dashboard   Dashboard             `yaml:"dashboard"`
+	// MappingsDir holds the sources' jq mappings. A relative path is
+	// relative to the configuration file.
+	MappingsDir string    `yaml:"mappings_dir"`
+	Client      Client    `yaml:"client"`
+	Dashboard   Dashboard `yaml:"dashboard"`
 }
 
 // Server holds the listening and request-check settings.

@@ -24,12 +24,13 @@ const (
 	CodeRejected         = "rejected"
 	CodeSubscribeFailed  = "subscribe_failed"
 	CodeContractMismatch = "contract_mismatch"
+	CodeMappingFailed    = "mapping_failed"
 )
 
 func (e *AcquisitionError) Error() string { return e.Code + ": " + e.Message }
 
 // prepare runs the lock-free part of the accept path: size, JSON,
-// contract validation, expiry. The accept rule runs under the lock.
+// mapping, contract validation, expiry. The accept rule runs under the lock.
 func (src *source) prepare(sample Sample, now time.Time) (*CachedSample, *AcquisitionError) {
 	if len(sample.Payload) > MaxEntryBytes {
 		return nil, &AcquisitionError{Code: CodeTooLarge, Message: "payload exceeds the size limit", At: now}
@@ -37,7 +38,11 @@ func (src *source) prepare(sample Sample, now time.Time) (*CachedSample, *Acquis
 	if !json.Valid(sample.Payload) {
 		return nil, &AcquisitionError{Code: CodeInvalidJSON, Message: "payload is not valid JSON", At: now}
 	}
-	env, aerr := src.openEnvelope(sample.Payload, now)
+	payload, aerr := src.mapPayload(sample.Payload, now)
+	if aerr != nil {
+		return nil, aerr
+	}
+	env, aerr := src.openEnvelope(payload, now)
 	if aerr != nil {
 		return nil, aerr
 	}
@@ -52,6 +57,25 @@ func (src *source) prepare(sample Sample, now time.Time) (*CachedSample, *Acquis
 		ReceivedAt:  now,
 		ExpiresAt:   expires,
 	}, nil
+}
+
+// mapPayload runs the source's mapping, if any. Its output passes the
+// same size and JSON checks as a native payload.
+func (src *source) mapPayload(payload []byte, now time.Time) ([]byte, *AcquisitionError) {
+	if src.spec.Mapper == nil {
+		return payload, nil
+	}
+	out, err := src.spec.Mapper.Map(payload)
+	if err != nil {
+		return nil, &AcquisitionError{Code: CodeMappingFailed, Message: err.Error(), At: now}
+	}
+	if len(out) > MaxEntryBytes {
+		return nil, &AcquisitionError{Code: CodeTooLarge, Message: "mapping output exceeds the size limit", At: now}
+	}
+	if !json.Valid(out) {
+		return nil, &AcquisitionError{Code: CodeMappingFailed, Message: "mapping output is not valid JSON", At: now}
+	}
+	return out, nil
 }
 
 // toAcquisitionError keeps an adapter's coded error and maps the rest.

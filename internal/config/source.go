@@ -21,6 +21,9 @@ type Source struct {
 	Contract string  `yaml:"contract"`
 	Pull     *Pull   `yaml:"pull"`
 	WebSub   *WebSub `yaml:"websub"`
+	// Mapping is a jq file in mappings_dir that turns the producer's
+	// format into the envelope; empty means the producer speaks the kind.
+	Mapping string `yaml:"mapping"`
 }
 
 // Pull fetches the source on an interval.
@@ -71,6 +74,7 @@ const (
 var (
 	sourceIDPattern = regexp.MustCompile(`^[a-z0-9_-]+$`)
 	contractPattern = regexp.MustCompile(`^[a-z0-9-]+\.[a-z0-9-]+$`)
+	mappingPattern  = regexp.MustCompile(`^[a-z0-9_-]+\.jq$`)
 )
 
 // TimeoutOrDefault is the pull timeout, or the default.
@@ -109,6 +113,12 @@ func (c Config) validateSource(id string, s Source) []error {
 	}
 	if !contractPattern.MatchString(s.Contract) {
 		errs = append(errs, fmt.Errorf("%s.contract: required, a kind such as homedash.weather", at))
+	}
+	if s.Mapping != "" && !mappingPattern.MatchString(s.Mapping) {
+		errs = append(errs, fmt.Errorf("%s.mapping: must be a file name in mappings_dir matching %s", at, mappingPattern))
+	}
+	if s.Mapping != "" && c.MappingsDir == "" {
+		errs = append(errs, fmt.Errorf("%s.mapping: needs mappings_dir", at))
 	}
 	switch {
 	case s.Pull == nil && s.WebSub == nil:

@@ -50,7 +50,7 @@ type builtSources struct {
 
 // buildSources turns configured sources into core specs. Every source's
 // contract must be a message contract this build implements.
-func buildSources(cfg config.Config, conns map[string]connection, reg contracts.Registry) (builtSources, error) {
+func buildSources(cfg config.Config, conns map[string]connection, reg contracts.Registry, mappingsDir string) (builtSources, error) {
 	out := builtSources{callbacks: map[string]httpapi.WebSubCallback{}}
 	for _, id := range slices.Sorted(maps.Keys(cfg.Sources)) {
 		src := cfg.Sources[id]
@@ -59,6 +59,13 @@ func buildSources(cfg config.Config, conns map[string]connection, reg contracts.
 			return builtSources{}, fmt.Errorf("sources.%s.contract: %s is not a kind this build implements", id, src.Contract)
 		}
 		spec := data.SourceSpec{ID: id, Contract: src.Contract, ContractVersion: version, Validator: reg}
+		if src.Mapping != "" {
+			m, err := loadMapping(mappingsDir, src.Mapping)
+			if err != nil {
+				return builtSources{}, fmt.Errorf("sources.%s.mapping: %w", id, err)
+			}
+			spec.Mapper = m
+		}
 		if src.WebSub != nil {
 			w, err := buildWatcher(cfg, conns, id, *src.WebSub)
 			if err != nil {

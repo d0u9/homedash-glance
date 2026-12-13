@@ -41,7 +41,7 @@ func prepare(configPath string) (prepared, error) {
 	if err != nil {
 		return prepared{}, err
 	}
-	built, err := buildSources(cfg, conns, reg)
+	built, err := buildSources(cfg, conns, reg, mappingsDir(configPath, cfg.MappingsDir))
 	if err != nil {
 		return prepared{}, err
 	}
