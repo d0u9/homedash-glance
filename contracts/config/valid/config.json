@@ -38,6 +38,13 @@
         "lease": "10m",
         "resync": "1h"
       }
+    },
+    "example_layout": {
+      "contract": "homedash.layout",
+      "file": {
+        "name": "layout.json",
+        "interval": "30s"
+      }
     }
   },
   "client": {
@@ -70,5 +77,6 @@
       }
     ]
   },
-  "mappings_dir": "mappings"
+  "mappings_dir": "mappings",
+  "assets_dir": "assets"
 }

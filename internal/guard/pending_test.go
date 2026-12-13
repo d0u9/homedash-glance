@@ -6,14 +6,13 @@ package guard
 // pendingModules are modules of the backend module table.
 var pendingModules = []string{
 	"internal/plugin",
-	"internal/provider/file",
 	"internal/regular",
 }
 
 // pendingImports are imports of that table, by module.
 var pendingImports = map[string][]string{
 	"cmd/homedash-glance":        {"contracts"},
-	"internal/app":               {"internal/plugin", "internal/provider/file", "internal/regular"},
+	"internal/app":               {"internal/plugin", "internal/regular"},
 	"internal/transport/httpapi": {"internal/plugin", "internal/regular"},
 }
 
@@ -60,7 +59,6 @@ var pendingOwners = []string{
 	"Segmented",
 	"Switch",
 	"contracts.WidgetSizes",
-	"data.Envelope",
 	"impulse",
 	"internal/plugin.Load",
 	"internal/regular.Tree",

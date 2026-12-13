@@ -27,8 +27,9 @@ type Mapper interface {
 	Map(doc []byte) ([]byte, error)
 }
 
-// envelope is the decoded form of contracts/envelope.
-type envelope struct {
+// Envelope is contracts/envelope. An adapter whose source has none, such as
+// a file, builds one.
+type Envelope struct {
 	Contract          string         `json:"contract"`
 	ContractVersion   int            `json:"contract_version"`
 	DataVersion       string         `json:"data_version"`
@@ -39,14 +40,14 @@ type envelope struct {
 
 // openEnvelope checks raw against the envelope contract, then the source's
 // declared kind and version, then data against that kind.
-func (src *source) openEnvelope(raw []byte, now time.Time) (envelope, *AcquisitionError) {
+func (src *source) openEnvelope(raw []byte, now time.Time) (Envelope, *AcquisitionError) {
 	spec := src.spec
 	if err := spec.Validator.Validate(EnvelopeContract, raw); err != nil {
-		return envelope{}, invalidDocument(now, EnvelopeContract, err)
+		return Envelope{}, invalidDocument(now, EnvelopeContract, err)
 	}
-	var env envelope
+	var env Envelope
 	if err := json.Unmarshal(raw, &env); err != nil {
-		return envelope{}, invalidDocument(now, EnvelopeContract, errors.New("cannot decode the document"))
+		return Envelope{}, invalidDocument(now, EnvelopeContract, errors.New("cannot decode the document"))
 	}
 	if env.Contract != spec.Contract || env.ContractVersion != spec.ContractVersion {
 		producer := env.Contract
@@ -55,13 +56,13 @@ func (src *source) openEnvelope(raw []byte, now time.Time) (envelope, *Acquisiti
 		}
 		cause := fmt.Errorf("the producer sends %s version %d, not %s version %d",
 			env.Contract, env.ContractVersion, spec.Contract, spec.ContractVersion)
-		return envelope{}, &AcquisitionError{Code: CodeContractMismatch, At: now, cause: cause, Message: fmt.Sprintf(
+		return Envelope{}, &AcquisitionError{Code: CodeContractMismatch, At: now, cause: cause, Message: fmt.Sprintf(
 			"the producer sends %s version %d; this source expects %s version %d. "+
 				"Update the producer, change the source's contract, or bridge the old format with a mapping",
 			producer, env.ContractVersion, spec.Contract, spec.ContractVersion)}
 	}
 	if err := spec.Validator.Validate(spec.Contract, env.Data); err != nil {
-		return envelope{}, invalidDocument(now, spec.Contract, err)
+		return Envelope{}, invalidDocument(now, spec.Contract, err)
 	}
 	return env, nil
 }
@@ -69,7 +70,7 @@ func (src *source) openEnvelope(raw []byte, now time.Time) (envelope, *Acquisiti
 // expiresAt is observed_at plus max_silence_seconds, as the producer
 // promises. Without observed_at it counts from receipt; without a promise
 // the data never expires.
-func (env envelope) expiresAt(received time.Time) (*time.Time, *AcquisitionError) {
+func (env Envelope) expiresAt(received time.Time) (*time.Time, *AcquisitionError) {
 	if env.MaxSilenceSeconds == nil {
 		return nil, nil
 	}

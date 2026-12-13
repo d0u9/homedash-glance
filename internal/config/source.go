@@ -23,6 +23,7 @@ type Source struct {
 	Contract string  `yaml:"contract"`
 	Pull     *Pull   `yaml:"pull"`
 	WebSub   *WebSub `yaml:"websub"`
+	File     *File   `yaml:"file"`
 	// Mapping is a jq file in mappings_dir that turns the producer's
 	// format into the envelope; empty means the producer speaks the kind.
 	Mapping string `yaml:"mapping"`
@@ -34,6 +35,23 @@ type Pull struct {
 	Path       string        `yaml:"path"`
 	Interval   time.Duration `yaml:"interval"`
 	Timeout    time.Duration `yaml:"timeout"` // 0: default
+}
+
+// File reads a file in assets_dir, such as a layout an editor exported,
+// and checks it again every interval.
+type File struct {
+	Name     string        `yaml:"name"`
+	Interval time.Duration `yaml:"interval"` // 0: default
+}
+
+const defaultFileInterval = 30 * time.Second
+
+// IntervalOrDefault is the check period, or the default.
+func (f File) IntervalOrDefault() time.Duration {
+	if f.Interval == 0 {
+		return defaultFileInterval
+	}
+	return f.Interval
 }
 
 // WebSub subscribes to a producer's topic. Paths resolve against the
@@ -76,6 +94,7 @@ var (
 	sourceIDPattern = regexp.MustCompile(`^[a-z0-9_-]+$`)
 	contractPattern = regexp.MustCompile(`^[a-z0-9-]+\.[a-z0-9-]+$`)
 	mappingPattern  = regexp.MustCompile(`^[a-z0-9_-]+\.jq$`)
+	fileNamePattern = regexp.MustCompile(`^[A-Za-z0-9_-][A-Za-z0-9._-]*$`)
 )
 
 // TimeoutOrDefault is the pull timeout, or the default.
@@ -121,15 +140,42 @@ func (c Config) validateSource(id string, s Source) []error {
 	if s.Mapping != "" && c.MappingsDir == "" {
 		errs = append(errs, fmt.Errorf("%s.mapping: needs mappings_dir", at))
 	}
+	return append(errs, c.validateCapability(at, s)...)
+}
+
+// validateCapability checks that exactly one of pull, websub and file is
+// set, and checks it.
+func (c Config) validateCapability(at string, s Source) []error {
+	n := 0
+	for _, set := range []bool{s.Pull != nil, s.WebSub != nil, s.File != nil} {
+		if set {
+			n++
+		}
+	}
 	switch {
-	case s.Pull == nil && s.WebSub == nil:
-		errs = append(errs, fmt.Errorf("%s: needs a capability block (pull or websub)", at))
-	case s.Pull != nil && s.WebSub != nil:
-		errs = append(errs, fmt.Errorf("%s: pull and websub are exclusive; websub already reads the topic", at))
+	case n == 0:
+		return []error{fmt.Errorf("%s: needs a capability block (pull, websub or file)", at)}
+	case n > 1:
+		return []error{fmt.Errorf("%s: pull, websub and file are exclusive", at)}
 	case s.Pull != nil:
-		errs = append(errs, c.validatePull(at+".pull", *s.Pull)...)
+		return c.validatePull(at+".pull", *s.Pull)
+	case s.WebSub != nil:
+		return c.validateWebSub(at+".websub", *s.WebSub)
 	default:
-		errs = append(errs, c.validateWebSub(at+".websub", *s.WebSub)...)
+		return c.validateFile(at+".file", *s.File)
+	}
+}
+
+func (c Config) validateFile(at string, f File) []error {
+	var errs []error
+	if !fileNamePattern.MatchString(f.Name) {
+		errs = append(errs, fmt.Errorf("%s.name: must be a file name in assets_dir matching %s", at, fileNamePattern))
+	}
+	if c.AssetsDir == "" {
+		errs = append(errs, fmt.Errorf("%s: needs assets_dir", at))
+	}
+	if f.Interval != 0 && f.Interval < minPullInterval {
+		errs = append(errs, fmt.Errorf("%s.interval: at least %v", at, minPullInterval))
 	}
 	return errs
 }

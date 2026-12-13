@@ -143,6 +143,23 @@
               "mapping": {
                 "type": "string",
                 "pattern": "^[a-z0-9_-]+\\.jq$"
+              },
+              "file": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "interval": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
               }
             },
             "required": [
@@ -150,6 +167,11 @@
             ],
             "additionalProperties": false,
             "oneOf": [
+              {
+                "required": [
+                  "file"
+                ]
+              },
               {
                 "required": [
                   "pull"
@@ -263,6 +285,9 @@
           "additionalProperties": false
         },
         "mappings_dir": {
+          "type": "string"
+        },
+        "assets_dir": {
           "type": "string"
         }
       },

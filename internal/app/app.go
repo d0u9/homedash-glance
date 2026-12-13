@@ -5,6 +5,7 @@ package app
 import (
 	"context"
 	"errors"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"os"
@@ -22,9 +23,10 @@ const shutdownTimeout = 10 * time.Second
 
 // prepared is everything startup builds before it serves.
 type prepared struct {
-	cfg   config.Config
-	built builtSources
-	log   *slog.Logger
+	cfg    config.Config
+	built  builtSources
+	log    *slog.Logger
+	assets string // resolved assets_dir; empty when none
 }
 
 // prepare loads and checks the configuration and builds the sources. It
@@ -44,11 +46,12 @@ func prepare(configPath string) (prepared, error) {
 		return prepared{}, err
 	}
 	log := newLogger(cfg.Log, os.Stderr)
-	built, err := buildSources(cfg, conns, reg, mappingsDir(configPath, cfg.MappingsDir), log)
+	dirs := dirs{mappings: configRelative(configPath, cfg.MappingsDir), assets: configRelative(configPath, cfg.AssetsDir)}
+	built, err := buildSources(cfg, conns, reg, dirs, log)
 	if err != nil {
 		return prepared{}, err
 	}
-	return prepared{cfg: cfg, built: built, log: log}, nil
+	return prepared{cfg: cfg, built: built, log: log, assets: dirs.assets}, nil
 }
 
 // Check reports whether the configuration would start, and how many
@@ -68,6 +71,11 @@ func Run(ctx context.Context, configPath string) error {
 		return err
 	}
 	cfg, built, log := p.cfg, p.built, p.log
+	assets, closeAssets, err := assetsFS(p.assets)
+	if err != nil {
+		return err
+	}
+	defer closeAssets()
 	svc := data.NewService(built.specs, log)
 	runCtx, stopRun := context.WithCancel(ctx)
 	defer stopRun()
@@ -81,6 +89,7 @@ func Run(ctx context.Context, configPath string) error {
 		PublicConfig: cfg.Public(),
 		Static:       web.Files(),
 		WebSub:       built.callbacks,
+		Assets:       assets,
 		Log:          log,
 	})
 	log.Info("starting", "listen", cfg.Server.Listen, "allowed_hosts", cfg.Server.AllowedHosts,
@@ -110,6 +119,18 @@ func Run(ctx context.Context, configPath string) error {
 		return err
 	}
 	return nil
+}
+
+// assetsFS is the assets directory for the HTTP layer, or nil without one.
+func assetsFS(dir string) (fs.FS, func() error, error) {
+	if dir == "" {
+		return nil, func() error { return nil }, nil
+	}
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return nil, nil, err
+	}
+	return root.FS(), root.Close, nil
 }
 
 // buildID identifies this binary so browsers reload after an upgrade. It is
