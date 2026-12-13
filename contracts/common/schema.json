@@ -21,6 +21,7 @@
       "format": "date"
     },
     "TimeZone": {
+      "format": "iana-time-zone",
       "description": "An IANA time zone name, such as Europe/Paris.",
       "type": "string",
       "minLength": 1

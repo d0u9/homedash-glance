@@ -12,6 +12,7 @@ import (
 	"path"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
 	"github.com/santhosh-tekuri/jsonschema/v6/kind"
@@ -63,6 +64,7 @@ func Load(fsys fs.FS) ([]Contract, error) {
 	}
 	c := jsonschema.NewCompiler()
 	c.AssertFormat()
+	c.RegisterFormat(&jsonschema.Format{Name: "iana-time-zone", Validate: validateTimeZone})
 	loader := fsLoader{fsys: fsys, sourceKinds: make(map[string]bool)}
 	c.UseLoader(jsonschema.SchemeURLLoader{"https": loader})
 	out := make([]Contract, 0, len(dirs))
@@ -80,6 +82,18 @@ func Load(fsys fs.FS) ([]Contract, error) {
 		out = append(out, Contract{Dir: dir, Spec: spec, schema: s, sourceKind: loader.sourceKinds[url]})
 	}
 	return out, nil
+}
+
+func validateTimeZone(value any) error {
+	name, ok := value.(string)
+	if !ok {
+		return nil
+	}
+	if name == "" || name == "Local" {
+		return errors.New("expected an IANA time zone")
+	}
+	_, err := time.LoadLocation(name)
+	return err
 }
 
 func readSpec(fsys fs.FS, name string) (Spec, error) {
