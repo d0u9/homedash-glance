@@ -6,7 +6,6 @@ import (
 )
 
 // Retry and concurrency limits (architecture §9.4).
-// ponytail: constants until server.retry and fetch_concurrency are read.
 const (
 	retryMin         = 5 * time.Second
 	retryMax         = 5 * time.Minute
@@ -18,19 +17,23 @@ type dueFetch struct {
 	reqID uint64
 }
 
-// Run is the single scheduler loop. It returns when ctx is cancelled,
-// after every fetch it started has finished.
+// Run is the single scheduler loop: it starts due pulls and starts or
+// stops watchers. It returns when ctx is cancelled, after every fetch and
+// watcher it started has returned.
 func (s *Service) Run(ctx context.Context) {
 	timer := time.NewTimer(time.Hour)
 	timer.Stop()
 	defer s.fetches.Wait()
 	for {
-		due, next, ok := s.plan(time.Now())
-		for _, d := range due {
+		p := s.plan(ctx, time.Now())
+		for _, d := range p.due {
 			s.fetches.Go(func() { s.refresh(ctx, d) })
 		}
-		if ok {
-			timer.Reset(time.Until(next))
+		for _, w := range p.watch {
+			s.fetches.Go(func() { s.watch(w) })
+		}
+		if p.hasNext {
+			timer.Reset(time.Until(p.next))
 		} else {
 			timer.Stop() // nothing scheduled: no idle wakeups
 		}
@@ -43,29 +46,47 @@ func (s *Service) Run(ctx context.Context) {
 	}
 }
 
-// plan claims due sources and returns the next wake time. A source is due
-// when someone is watching, nothing is in flight and its time has come.
-func (s *Service) plan(now time.Time) (due []dueFetch, next time.Time, ok bool) {
+// schedule is what one planning pass decided.
+type schedule struct {
+	due     []dueFetch
+	watch   []watchStart
+	next    time.Time
+	hasNext bool
+}
+
+func (p *schedule) wakeAt(t time.Time) {
+	if !p.hasNext || t.Before(p.next) {
+		p.next, p.hasNext = t, true
+	}
+}
+
+// plan claims due pulls, starts and stops watchers and returns the next
+// wake time. active is computed here, never stored.
+func (s *Service) plan(ctx context.Context, now time.Time) schedule {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.closed || len(s.subs) == 0 {
-		return nil, time.Time{}, false
+	var p schedule
+	if s.closed {
+		return p
 	}
+	active := len(s.subs) > 0
 	for _, src := range s.sources {
-		if src.requestID != 0 {
+		if src.spec.Watcher != nil {
+			s.planWatchLocked(ctx, src, active, now, &p)
+			continue
+		}
+		if !active || src.requestID != 0 {
 			continue
 		}
 		if !now.Before(src.nextRefresh) {
 			s.reqSeq++
 			src.requestID = s.reqSeq
-			due = append(due, dueFetch{src: src, reqID: s.reqSeq})
+			p.due = append(p.due, dueFetch{src: src, reqID: s.reqSeq})
 			continue
 		}
-		if !ok || src.nextRefresh.Before(next) {
-			next, ok = src.nextRefresh, true
-		}
+		p.wakeAt(src.nextRefresh)
 	}
-	return due, next, ok
+	return p
 }
 
 // refresh performs one fetch outside the lock and hands the result to finish.
@@ -112,10 +133,11 @@ func (s *Service) finish(d dueFetch, cached *CachedSample, aerr *AcquisitionErro
 	s.signalWake()
 }
 
-// backoff is min(retryMax, 10 × interval, retryMin × 2^failures).
+// backoff is min(retryMax, 10 × interval, retryMin × 2^failures). An
+// interval of 0 (watchers) drops the interval cap.
 func backoff(interval time.Duration, failures int) time.Duration {
 	d := retryMax
-	if v := 10 * interval; v < d {
+	if v := 10 * interval; interval > 0 && v < d {
 		d = v
 	}
 	if failures < 20 {

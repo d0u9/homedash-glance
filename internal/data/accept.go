@@ -23,6 +23,7 @@ const (
 	CodeInvalidJSON      = "invalid_json"
 	CodeTooLarge         = "too_large"
 	CodeRejected         = "rejected"
+	CodeSubscribeFailed  = "subscribe_failed"
 	CodeContractMismatch = "contract_mismatch"
 )
 

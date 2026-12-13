@@ -11,6 +11,9 @@ func TestSources(t *testing.T) {
 	cases := []struct{ name, body, wantErr string }{
 		{"valid all", "sources:\n  weather:\n    contract: homedash.weather\n    pull: {connection: producer, path: /weather, interval: 1m}\n", ""},
 		{"no capability", "sources:\n  weather:\n    contract: homedash.weather\n", "needs a capability"},
+		{"valid websub", "sources:\n  m:\n    contract: homedash.quote\n    websub: {connection: producer, hub: /hub, topic: /topics/m}\n", "callback_base is required"},
+		{"both blocks", "sources:\n  m:\n    contract: homedash.quote\n    pull: {connection: producer, path: /w, interval: 1m}\n    websub: {connection: producer, hub: /hub, topic: /t}\n", "exclusive"},
+		{"short lease", "sources:\n  m:\n    contract: homedash.quote\n    websub: {connection: producer, hub: /hub, topic: /t, lease: 5s}\n", "lease: at least"},
 		{"unknown connection", "sources:\n  w:\n    contract: homedash.weather\n    pull: {connection: nope, path: /w, interval: 1m}\n", `unknown connection "nope"`},
 		{"short interval", "sources:\n  w:\n    contract: homedash.weather\n    pull: {connection: producer, path: /w, interval: 10ms}\n", "interval: at least"},
 		{"missing contract", "sources:\n  w:\n    pull: {connection: producer, path: /w, interval: 1m}\n", "contract: required"},
@@ -36,5 +39,17 @@ func TestSources(t *testing.T) {
 func TestDefaults(t *testing.T) {
 	if got := (Pull{}).TimeoutOrDefault(); got != defaultPullTimeout {
 		t.Errorf("timeout %v", got)
+	}
+}
+
+func TestWebSubWithCallbackBase(t *testing.T) {
+	body := strings.Replace(base, "allowed_hosts: [a]\n", "allowed_hosts: [a]\n  callback_base: 'http://dash.example.test:8080'\n", 1) +
+		"sources:\n  m:\n    contract: homedash.quote\n    websub: {connection: producer, hub: /hub, topic: /topics/m}\n"
+	c, err := Load(writeFile(t, body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if w := c.Sources["m"].WebSub; w.LeaseOrDefault() != defaultLease || w.ResyncOrDefault() != defaultResync {
+		t.Fatalf("defaults %+v", w)
 	}
 }

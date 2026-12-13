@@ -5,7 +5,8 @@
     "allowed_hosts": [
       "dash.example.test"
     ],
-    "heartbeat": "15s"
+    "heartbeat": "15s",
+    "callback_base": "http://dash.example.test:8080"
   },
   "log": {
     "level": "info",
@@ -25,6 +26,16 @@
         "path": "/weather",
         "interval": "1m",
         "timeout": "5s"
+      }
+    },
+    "example_quotes": {
+      "contract": "homedash.quote",
+      "websub": {
+        "connection": "producer",
+        "hub": "/hub",
+        "topic": "/topics/quotes",
+        "lease": "10m",
+        "resync": "1h"
       }
     }
   }

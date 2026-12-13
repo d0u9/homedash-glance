@@ -1,7 +1,9 @@
 package app
 
 import (
+	"errors"
 	"fmt"
+	"log/slog"
 	"maps"
 	"net/http"
 	"os"
@@ -11,6 +13,8 @@ import (
 	"github.com/d0u9/homedash-glance/internal/config"
 	"github.com/d0u9/homedash-glance/internal/data"
 	"github.com/d0u9/homedash-glance/internal/provider/httpfetch"
+	"github.com/d0u9/homedash-glance/internal/provider/websub"
+	"github.com/d0u9/homedash-glance/internal/transport/httpapi"
 )
 
 // connection is a Connection resolved for use: its shared client and token.
@@ -38,30 +42,55 @@ func resolveConnections(cfg config.Config) (map[string]connection, error) {
 	return out, nil
 }
 
+// builtSources is the core specs plus the WebSub callbacks to route.
+type builtSources struct {
+	specs     []data.SourceSpec
+	callbacks map[string]httpapi.WebSubCallback
+}
+
 // buildSources turns configured sources into core specs. Every source's
 // contract must be a source kind this build implements.
-func buildSources(cfg config.Config, conns map[string]connection, reg contracts.Registry) ([]data.SourceSpec, error) {
-	var specs []data.SourceSpec
+func buildSources(cfg config.Config, conns map[string]connection, reg contracts.Registry, log *slog.Logger) (builtSources, error) {
+	out := builtSources{callbacks: map[string]httpapi.WebSubCallback{}}
 	for _, id := range slices.Sorted(maps.Keys(cfg.Sources)) {
 		src := cfg.Sources[id]
 		version, ok := reg.Version(src.Contract)
 		if !ok {
-			return nil, fmt.Errorf("sources.%s.contract: %s is not a kind this build implements", id, src.Contract)
+			return builtSources{}, fmt.Errorf("sources.%s.contract: %s is not a kind this build implements", id, src.Contract)
 		}
-		conn := conns[src.Pull.Connection]
-		u, err := config.ResolveURL(conn.baseURL, src.Pull.Path)
-		if err != nil {
-			return nil, fmt.Errorf("sources.%s.pull: %w", id, err)
+		spec := data.SourceSpec{ID: id, Contract: src.Contract, ContractVersion: version, Validator: reg}
+		if src.WebSub != nil {
+			w, err := buildWatcher(cfg, conns, id, *src.WebSub, log)
+			if err != nil {
+				return builtSources{}, err
+			}
+			spec.Watcher = w
+			out.callbacks[id] = w
+		} else {
+			conn := conns[src.Pull.Connection]
+			u, err := config.ResolveURL(conn.baseURL, src.Pull.Path)
+			if err != nil {
+				return builtSources{}, fmt.Errorf("sources.%s.pull: %w", id, err)
+			}
+			spec.Fetcher = httpfetch.New(conn.client, u, conn.token)
+			spec.Interval, spec.Timeout = src.Pull.Interval, src.Pull.TimeoutOrDefault()
 		}
-		specs = append(specs, data.SourceSpec{
-			ID:              id,
-			Fetcher:         httpfetch.New(conn.client, u, conn.token),
-			Interval:        src.Pull.Interval,
-			Timeout:         src.Pull.TimeoutOrDefault(),
-			Contract:        src.Contract,
-			ContractVersion: version,
-			Validator:       reg,
-		})
+		out.specs = append(out.specs, spec)
 	}
-	return specs, nil
+	return out, nil
+}
+
+func buildWatcher(cfg config.Config, conns map[string]connection, id string, ws config.WebSub, log *slog.Logger) (*websub.Watcher, error) {
+	conn := conns[ws.Connection]
+	hub, err1 := config.ResolveURL(conn.baseURL, ws.Hub)
+	topic, err2 := config.ResolveURL(conn.baseURL, ws.Topic)
+	callback, err3 := config.ResolveURL(cfg.Server.CallbackBase, httpapi.CallbackPath(id))
+	if err := errors.Join(err1, err2, err3); err != nil {
+		return nil, fmt.Errorf("sources.%s.websub: %w", id, err)
+	}
+	return websub.New(websub.Config{
+		Client: conn.client, Token: conn.token,
+		HubURL: hub, TopicURL: topic, CallbackURL: callback,
+		Lease: ws.LeaseOrDefault(), Resync: ws.ResyncOrDefault(), Log: log.With("source", id),
+	})
 }

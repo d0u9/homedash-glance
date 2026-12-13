@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"net/url"
 	"os"
 	"time"
 
@@ -29,7 +30,8 @@ type Config struct {
 type Server struct {
 	Listen       string        `yaml:"listen"`
 	AllowedHosts []string      `yaml:"allowed_hosts"`
-	Heartbeat    time.Duration `yaml:"heartbeat"` // 0 means the default
+	Heartbeat    time.Duration `yaml:"heartbeat"`     // 0 means the default
+	CallbackBase string        `yaml:"callback_base"` // how producers reach this server
 }
 
 // defaultHeartbeat is the SSE heartbeat period when none is written.
@@ -113,6 +115,11 @@ func (c Config) Validate() error {
 	}
 	if c.Server.Heartbeat < 0 {
 		errs = append(errs, errors.New("server.heartbeat: must be positive"))
+	}
+	if c.Server.CallbackBase != "" {
+		if u, err := url.Parse(c.Server.CallbackBase); err != nil || !u.IsAbs() || u.Host == "" {
+			errs = append(errs, errors.New("server.callback_base: want an absolute URL"))
+		}
 	}
 	errs = append(errs, c.validateConnections()...)
 	errs = append(errs, c.validateSources()...)

@@ -27,6 +27,9 @@
             "heartbeat": {
               "type": "string",
               "minLength": 1
+            },
+            "callback_base": {
+              "type": "string"
             }
           },
           "required": [
@@ -105,13 +108,55 @@
                   "interval"
                 ],
                 "additionalProperties": false
+              },
+              "websub": {
+                "type": "object",
+                "properties": {
+                  "connection": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "topic": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "hub": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "lease": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "resync": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "connection",
+                  "hub",
+                  "topic"
+                ],
+                "additionalProperties": false
               }
             },
             "required": [
-              "contract",
-              "pull"
+              "contract"
             ],
-            "additionalProperties": false
+            "additionalProperties": false,
+            "oneOf": [
+              {
+                "required": [
+                  "pull"
+                ]
+              },
+              {
+                "required": [
+                  "websub"
+                ]
+              }
+            ]
           }
         }
       },

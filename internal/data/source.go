@@ -13,10 +13,12 @@ type Fetcher interface {
 }
 
 // SourceSpec is everything the core needs to run one source. The
-// composition root builds it from configuration.
+// composition root builds it from configuration. Exactly one of Fetcher
+// and Watcher is set; Interval and Timeout apply to Fetcher only.
 type SourceSpec struct {
 	ID       string
 	Fetcher  Fetcher
+	Watcher  Watcher
 	Interval time.Duration
 	Timeout  time.Duration
 
@@ -35,4 +37,7 @@ type source struct {
 	failures    int
 	requestID   uint64 // 0 means no request in flight
 
+	watchCancel context.CancelFunc // non-nil while the watcher runs
+	watchRun    uint64
+	watchNext   time.Time // earliest restart after a failure
 }

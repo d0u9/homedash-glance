@@ -34,11 +34,11 @@ func Run(ctx context.Context, configPath string) error {
 	if err != nil {
 		return err
 	}
-	specs, err := buildSources(cfg, conns, reg)
+	built, err := buildSources(cfg, conns, reg, log)
 	if err != nil {
 		return err
 	}
-	svc := data.NewService(specs, log)
+	svc := data.NewService(built.specs, log)
 	runCtx, stopRun := context.WithCancel(ctx)
 	defer stopRun()
 	schedulerDone := make(chan struct{})
@@ -49,10 +49,11 @@ func Run(ctx context.Context, configPath string) error {
 		Heartbeat:    cfg.Server.HeartbeatInterval(),
 		BuildID:      buildID(),
 		Static:       web.Files(),
+		WebSub:       built.callbacks,
 		Log:          log,
 	})
 	log.Info("starting", "listen", cfg.Server.Listen, "allowed_hosts", cfg.Server.AllowedHosts,
-		"sources", len(specs), "build_id", buildID())
+		"sources", len(built.specs), "build_id", buildID())
 
 	errc := make(chan error, 1)
 	go func() { errc <- srv.ListenAndServe() }()

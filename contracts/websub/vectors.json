@@ -1,0 +1,160 @@
+{
+  "signatures": [
+    {
+      "secret": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "id": "example-0",
+      "timestamp": "1700000000",
+      "body": "{\"label\":\"室温 🌡\",\"value\":21}",
+      "webhook-signature": "v1,yceqevllvl9PZtPETzCQN6jldvh/xlDPaCe0WxS6udM="
+    },
+    {
+      "secret": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "id": "example-1",
+      "timestamp": "1700000001",
+      "body": "{ \"value\": 22 }\n",
+      "webhook-signature": "v1,N2wuQK0yzQ34Wg36Xgl4bPzSShTTX1BUBLAP7t5wBUk="
+    }
+  ],
+  "window": [
+    {
+      "now_minus_timestamp_seconds": -301,
+      "accept": false
+    },
+    {
+      "now_minus_timestamp_seconds": -300,
+      "accept": true
+    },
+    {
+      "now_minus_timestamp_seconds": 0,
+      "accept": true
+    },
+    {
+      "now_minus_timestamp_seconds": 300,
+      "accept": true
+    },
+    {
+      "now_minus_timestamp_seconds": 301,
+      "accept": false
+    }
+  ],
+  "lease": {
+    "description": "Lease a hub grants for the requested hub.lease_seconds: the request clamped to [60, 3600]. Run by the hub's tests.",
+    "cases": [
+      {
+        "requested": "1",
+        "granted": 60
+      },
+      {
+        "requested": "59",
+        "granted": 60
+      },
+      {
+        "requested": "60",
+        "granted": 60
+      },
+      {
+        "requested": "600",
+        "granted": 600
+      },
+      {
+        "requested": "3600",
+        "granted": 3600
+      },
+      {
+        "requested": "3601",
+        "granted": 3600
+      },
+      {
+        "requested": "86400",
+        "granted": 3600
+      }
+    ]
+  },
+  "push_responses": {
+    "description": "Status a subscriber answers a push with. subscribed: a verified subscription exists. signature: valid, wrong_secret or missing. skew_seconds: now minus webhook-timestamp. body: normal or over_limit (above 4 MiB). sample: what the accept path makes of the body. A hub deletes the subscription on 401 and keeps it otherwise.",
+    "cases": [
+      {
+        "case": "accepted",
+        "subscribed": true,
+        "signature": "valid",
+        "skew_seconds": 0,
+        "body": "normal",
+        "sample": "accepted",
+        "status": 204
+      },
+      {
+        "case": "stale version",
+        "subscribed": true,
+        "signature": "valid",
+        "skew_seconds": 0,
+        "body": "normal",
+        "sample": "stale",
+        "status": 204
+      },
+      {
+        "case": "breaks the contract",
+        "subscribed": true,
+        "signature": "valid",
+        "skew_seconds": 0,
+        "body": "normal",
+        "sample": "rejected",
+        "status": 400
+      },
+      {
+        "case": "old secret",
+        "subscribed": true,
+        "signature": "wrong_secret",
+        "skew_seconds": 0,
+        "body": "normal",
+        "sample": "accepted",
+        "status": 401
+      },
+      {
+        "case": "no signature",
+        "subscribed": true,
+        "signature": "missing",
+        "skew_seconds": 0,
+        "body": "normal",
+        "sample": "accepted",
+        "status": 401
+      },
+      {
+        "case": "too old",
+        "subscribed": true,
+        "signature": "valid",
+        "skew_seconds": 301,
+        "body": "normal",
+        "sample": "accepted",
+        "status": 401
+      },
+      {
+        "case": "no subscription",
+        "subscribed": false,
+        "signature": "valid",
+        "skew_seconds": 0,
+        "body": "normal",
+        "sample": "accepted",
+        "status": 401
+      },
+      {
+        "case": "too large",
+        "subscribed": true,
+        "signature": "valid",
+        "skew_seconds": 0,
+        "body": "over_limit",
+        "sample": "accepted",
+        "status": 413
+      },
+      {
+        "case": "expired lease",
+        "subscribed": true,
+        "signature": "valid",
+        "skew_seconds": 0,
+        "body": "normal",
+        "sample": "accepted",
+        "status": 401,
+        "expired": true
+      }
+    ]
+  }
+}

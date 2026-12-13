@@ -1,0 +1,15 @@
+id: homedash.websub
+version: 1
+kind: message
+owner: homedash-glance
+producer: any WebSub hub
+consumer: homedash-glance
+schema: schema.json
+invalid:
+  missing-request.json: ""
+  mode.json: /hub.mode
+  secret.json: /hub.secret
+  lease.json: /hub.lease_seconds
+  challenge.json: /hub.challenge
+  timestamp.json: /webhook-timestamp
+  signature.json: /webhook-signature

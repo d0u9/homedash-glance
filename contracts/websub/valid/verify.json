@@ -1,0 +1,7 @@
+{
+  "hub.mode": "subscribe",
+  "hub.topic": "https://producer.example.test/topics/sensor",
+  "hub.lease_seconds": "600",
+  "hub.challenge": "example-challenge",
+  "hub.request_id": "abababababababababababababababababababababababababababababababab"
+}
