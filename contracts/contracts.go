@@ -49,9 +49,10 @@ type Spec struct {
 
 // Contract is a loaded contract: its directory, spec and compiled schema.
 type Contract struct {
-	Dir    string
-	Spec   Spec
-	schema *jsonschema.Schema
+	Dir        string
+	Spec       Spec
+	schema     *jsonschema.Schema
+	sourceKind bool
 }
 
 // Load reads and compiles every contract in fsys.
@@ -63,7 +64,8 @@ func Load(fsys fs.FS) ([]Contract, error) {
 	c := jsonschema.NewCompiler()
 	c.AssertFormat()
 	c.RegisterFormat(&jsonschema.Format{Name: "iana-time-zone", Validate: validateTimeZone})
-	c.UseLoader(jsonschema.SchemeURLLoader{"https": fsLoader{fsys}})
+	loader := fsLoader{fsys: fsys, sourceKinds: make(map[string]bool)}
+	c.UseLoader(jsonschema.SchemeURLLoader{"https": loader})
 	out := make([]Contract, 0, len(dirs))
 	for _, f := range dirs {
 		dir := path.Dir(f)
@@ -71,11 +73,12 @@ func Load(fsys fs.FS) ([]Contract, error) {
 		if err != nil {
 			return nil, err
 		}
-		s, err := c.Compile(baseURL + dir + "/" + spec.Schema)
+		url := baseURL + dir + "/" + spec.Schema
+		s, err := c.Compile(url)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", dir, err)
 		}
-		out = append(out, Contract{Dir: dir, Spec: spec, schema: s})
+		out = append(out, Contract{Dir: dir, Spec: spec, schema: s, sourceKind: loader.sourceKinds[url]})
 	}
 	return out, nil
 }
@@ -106,7 +109,10 @@ func readSpec(fsys fs.FS, name string) (Spec, error) {
 	return s, nil
 }
 
-type fsLoader struct{ fsys fs.FS }
+type fsLoader struct {
+	fsys        fs.FS
+	sourceKinds map[string]bool
+}
 
 func (l fsLoader) Load(url string) (any, error) {
 	name, ok := strings.CutPrefix(url, baseURL)
@@ -117,7 +123,11 @@ func (l fsLoader) Load(url string) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return jsonschema.UnmarshalJSON(bytes.NewReader(b))
+	doc, err := jsonschema.UnmarshalJSON(bytes.NewReader(b))
+	if obj, ok := doc.(map[string]any); ok {
+		l.sourceKinds[url] = obj["x-source-kind"] == true
+	}
+	return doc, err
 }
 
 // Violation is one way a document breaks a contract, at a JSON Pointer.
@@ -249,10 +259,10 @@ func NewRegistry(fsys fs.FS) (Registry, error) {
 	return r, nil
 }
 
-// Version is the version of a message contract, and whether one exists.
+// Version is the version of a source kind, and whether one exists.
 func (r Registry) Version(id string) (int, bool) {
 	c, ok := r[id]
-	return c.Spec.Version, ok && c.Spec.Kind == "message"
+	return c.Spec.Version, ok && c.sourceKind
 }
 
 // maxReported caps the violations one error lists.

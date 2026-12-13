@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://homedash-glance.contracts/sensor/schema.json",
+  "x-source-kind": true,
   "title": "homedash.sensor",
   "description": "Measurements, one item each, optionally grouped (a room, a device). Sensor is a generic kind: each item carries its own unit.",
   "type": "object",

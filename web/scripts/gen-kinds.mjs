@@ -80,7 +80,7 @@ async function generate() {
       $refOptions: { resolve: { contracts: contractsResolver, file: false, http: false } },
     });
     files.set(`${d}.ts`, ts);
-    if (schema.title.includes("."))
+    if (schema["x-source-kind"] === true)
       kinds.push({ id: schema.title, file: d, type: typeName(schema.title) });
   }
   files.set("index.ts", kindIndex(kinds));

@@ -160,3 +160,16 @@ func TestConfirmationRefreshesTiming(t *testing.T) {
 		t.Fatalf("observed confirmation %+v", got)
 	}
 }
+
+func TestRejectUnrepresentableExpiry(t *testing.T) {
+	for _, tc := range []struct{ observed, seconds string }{
+		{"9999-12-31T23:59:59Z", "1"},
+		{"2026-01-01T00:00:00Z", "9223372037"},
+	} {
+		s := env("1", "{}")
+		s.Payload = []byte(strings.NewReplacer("2026-01-01T00:00:00Z", tc.observed, "3600", tc.seconds).Replace(string(s.Payload)))
+		if got, err := testSource().prepare(s, time.Now()); got != nil || err == nil || err.Code != CodeRejected {
+			t.Errorf("%v: got %+v, err %v", tc, got, err)
+		}
+	}
+}

@@ -4,10 +4,12 @@ package config
 import (
 	"errors"
 	"fmt"
+	"math"
 	"net"
 	"net/url"
 	"os"
 	"regexp"
+	"strconv"
 	"time"
 
 	"go.yaml.in/yaml/v4"
@@ -74,8 +76,10 @@ func (c Config) Validate() error {
 	}
 	if c.Server.Listen == "" {
 		errs = append(errs, errors.New("server.listen: required"))
-	} else if _, _, err := net.SplitHostPort(c.Server.Listen); err != nil {
+	} else if _, port, err := net.SplitHostPort(c.Server.Listen); err != nil {
 		errs = append(errs, fmt.Errorf("server.listen: %w", err))
+	} else if n, err := strconv.ParseInt(port, 10, 32); errors.Is(err, strconv.ErrRange) || n < 0 || n > math.MaxUint16 {
+		errs = append(errs, errors.New("server.listen: port outside 0-65535"))
 	}
 	if len(c.Server.AllowedHosts) == 0 {
 		errs = append(errs, errors.New("server.allowed_hosts: required"))

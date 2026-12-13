@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://homedash-glance.contracts/quote/schema.json",
+  "x-source-kind": true,
   "title": "homedash.quote",
   "description": "Market instruments: indices, stocks, futures, exchange rates. Change, change percent and whether the market is trading are computed by the consumer from price, previous_close, session and the clock.",
   "type": "object",

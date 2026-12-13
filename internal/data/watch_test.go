@@ -110,3 +110,41 @@ func TestNilReturnIsFailure(t *testing.T) {
 		cancel()
 	})
 }
+
+type delayedValidator struct {
+	started chan struct{}
+	release chan struct{}
+}
+
+func (v delayedValidator) Validate(contract string, doc []byte) error {
+	if contract == testContract && string(doc) == `{"slow":true}` {
+		close(v.started)
+		<-v.release
+	}
+	return nil
+}
+
+func TestConcurrentConfirmationsKeepLatestReceipt(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		v := delayedValidator{make(chan struct{}), make(chan struct{})}
+		spec := testSource().spec
+		spec.Validator = v
+		svc := NewService([]SourceSpec{spec})
+		sink := sourceSink{s: svc, src: svc.sources[spec.ID]}
+		done := make(chan error, 1)
+		go func() { done <- sink.Accept(env("1", `{"slow":true}`)) }()
+		<-v.started
+		<-time.After(time.Second)
+		if err := sink.Accept(env("1", "{}")); err != nil {
+			t.Error(err)
+		}
+		latest := svc.Status().Sources[spec.ID].State.Current
+		close(v.release)
+		if err := <-done; err != nil {
+			t.Fatal(err)
+		}
+		if got := svc.Status().Sources[spec.ID].State.Current; got != latest {
+			t.Fatalf("older confirmation replaced %+v with %+v", latest, got)
+		}
+	})
+}

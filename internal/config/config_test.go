@@ -26,6 +26,8 @@ func TestLoad(t *testing.T) {
 		{"wrong version", "version: 2\nserver:\n  listen: 127.0.0.1:8080\n  allowed_hosts: [a]\n", "version: must be 1"},
 		{"missing listen", "version: 1\nserver:\n  allowed_hosts: [a]\n", "server.listen: required"},
 		{"listen without port", "version: 1\nserver:\n  listen: 127.0.0.1\n  allowed_hosts: [a]\n", "server.listen:"},
+		{"overflowing port", "version: 1\nserver:\n  listen: dash.example.test:65536\n  allowed_hosts: [a]\n", "server.listen:"},
+		{"negative port", "version: 1\nserver:\n  listen: dash.example.test:-1\n  allowed_hosts: [a]\n", "server.listen:"},
 		{"missing hosts", "version: 1\nserver:\n  listen: :8080\n", "server.allowed_hosts: required"},
 		{"bad heartbeat", "version: 1\nserver:\n  listen: :8080\n  allowed_hosts: [a]\n  heartbeat: soon\n", "heartbeat"},
 		{"negative heartbeat", "version: 1\nserver:\n  listen: :8080\n  allowed_hosts: [a]\n  heartbeat: -1s\n", "server.heartbeat: must be positive"},

@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://homedash-glance.contracts/weather/schema.json",
+  "x-source-kind": true,
   "title": "homedash.weather",
   "description": "Current weather and forecasts for places. Units are fixed: temperature °C, wind km/h, precipitation mm, humidity and probability %, wind direction degrees from north. Weather codes are WMO 4677 as used by Open-Meteo. Whether it is day is computed by the consumer from the day's sunrise and sunset.",
   "type": "object",

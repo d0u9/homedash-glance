@@ -4,6 +4,7 @@ import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"fmt"
+	"math"
 	"time"
 )
 
@@ -54,16 +55,22 @@ func (src *source) openEnvelope(raw []byte, now time.Time) (envelope, *Acquisiti
 // expiresAt is observed_at plus max_silence_seconds, as the producer
 // promises. Without observed_at it counts from receipt; without a promise
 // the data never expires.
-func (env envelope) expiresAt(received time.Time) *time.Time {
+func (env envelope) expiresAt(received time.Time) (*time.Time, *AcquisitionError) {
 	if env.MaxSilenceSeconds == nil {
-		return nil
+		return nil, nil
+	}
+	if *env.MaxSilenceSeconds > math.MaxInt64/int64(time.Second) {
+		return nil, rejected(received, "max_silence_seconds exceeds the supported duration")
 	}
 	base := received
 	if env.ObservedAt != nil {
 		base = *env.ObservedAt
 	}
 	t := base.Add(time.Duration(*env.MaxSilenceSeconds) * time.Second)
-	return &t
+	if _, err := t.UTC().MarshalJSON(); err != nil {
+		return nil, rejected(received, "expiry is outside the RFC 3339 range")
+	}
+	return &t, nil
 }
 
 func rejected(now time.Time, format string, args ...any) *AcquisitionError {

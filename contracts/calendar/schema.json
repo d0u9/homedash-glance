@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://homedash-glance.contracts/calendar/schema.json",
+  "x-source-kind": true,
   "title": "homedash.calendar",
   "description": "Days with their public holidays and, where the producer supplies them, Chinese calendar facts. Weekdays, lunar labels and zodiac animals are computed by the consumer.",
   "type": "object",

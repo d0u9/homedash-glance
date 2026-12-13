@@ -127,6 +127,9 @@ func TestRegistry(t *testing.T) {
 	if v, ok := r.Version("homedash.sensor"); !ok || v != 1 {
 		t.Errorf("sensor version %d, %v", v, ok)
 	}
+	if _, ok := r.Version("homedash.envelope"); ok {
+		t.Error("an envelope cannot be bound as a source kind")
+	}
 	if _, ok := r.Version("homedash.common"); ok {
 		t.Error("a types contract has no message version")
 	}
