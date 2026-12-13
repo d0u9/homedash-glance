@@ -116,6 +116,11 @@ something without a row adds the row and its owner in the same change.
 
 ## Guards
 
+Guarded now:
+
+- Function length: `TestFunctionLength` in `internal/guard`, limit 60
+  lines. Never raise the limit.
+
 Each rule below gets its test with the first code it applies to; until then
 it is kept by review.
 
@@ -124,7 +129,6 @@ it is kept by review.
 | `internal/data` imports only the standard library | import boundary test | no code yet |
 | Providers and transports never import each other | import boundary test | no code yet |
 | Only `Sink.Accept` writes the cache          | source scan test       | no code yet   |
-| Function length within 60 lines              | AST length test        | no code yet   |
 | No `http.DefaultClient`, no `time.Sleep` in tests | source scan test  | no code yet   |
 | Registry IDs are unique                      | registry test          | no registries yet |
 | Only chart renderers import a chart library  | import boundary test   | no frontend yet |
