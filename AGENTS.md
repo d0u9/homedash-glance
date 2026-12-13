@@ -58,7 +58,8 @@ instruments, secrets) belong to the configuration repository.
 
 - **Backend layers.** `cmd/homedash-glance` calls `internal/app`, the only
   composition root. `internal/data` is the core: it imports only the
-  standard library and never imports HTTP, SSE, YAML or a provider.
+  standard library and `internal/jsonptr`, never HTTP, SSE, YAML or a
+  provider.
   `internal/provider/*` and `internal/transport/*` import `internal/data`,
   never each other. `internal/config` parses and validates; it never does
   network I/O or holds runtime state.
@@ -126,10 +127,10 @@ it is kept by review.
 
 | Rule                                         | Planned guard          | Why none yet  |
 | -------------------------------------------- | ---------------------- | ------------- |
-| `internal/data` imports only the standard library | import boundary test | no code yet |
+| `internal/data` imports only the standard library and `internal/jsonptr` | import boundary test | not written yet |
 | Providers and transports never import each other | import boundary test | no code yet |
 | Only `Sink.Accept` writes the cache          | source scan test       | no code yet   |
-| No `http.DefaultClient`, no `time.Sleep` in tests | source scan test  | no code yet   |
+| No `http.DefaultClient`, no real `time.Sleep` in tests | source scan test | not written yet |
 | Registry IDs are unique                      | registry test          | no registries yet |
 | Only chart renderers import a chart library  | import boundary test   | no frontend yet |
 | Ownership table matches the code             | table check            | no code yet   |

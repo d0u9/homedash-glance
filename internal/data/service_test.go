@@ -2,8 +2,15 @@ package data
 
 import "testing"
 
+// commit is a test helper around commitLocked.
+func (s *Service) commit(id string, st SourceState) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.commitLocked(id, st)
+}
+
 func TestSubscribeThenCoalescedUpdates(t *testing.T) {
-	s := NewService()
+	s := NewService(nil)
 	s.commit("a", SourceState{})
 	sub, snap, err := s.Subscribe()
 	if err != nil {
@@ -26,7 +33,7 @@ func TestSubscribeThenCoalescedUpdates(t *testing.T) {
 }
 
 func TestCloseEndsSubscriptions(t *testing.T) {
-	s := NewService()
+	s := NewService(nil)
 	sub, _, _ := s.Subscribe()
 	if s.Clients() != 1 {
 		t.Fatalf("clients %d, want 1", s.Clients())
@@ -42,7 +49,7 @@ func TestCloseEndsSubscriptions(t *testing.T) {
 }
 
 func TestCancelRemovesClient(t *testing.T) {
-	s := NewService()
+	s := NewService(nil)
 	sub, _, _ := s.Subscribe()
 	sub.Cancel()
 	sub.Cancel()

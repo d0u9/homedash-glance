@@ -24,7 +24,19 @@ func Run(ctx context.Context, configPath string) error {
 	if err != nil {
 		return err
 	}
-	svc := data.NewService()
+	conns, err := resolveConnections(cfg)
+	if err != nil {
+		return err
+	}
+	specs, err := buildSources(cfg, conns)
+	if err != nil {
+		return err
+	}
+	svc := data.NewService(specs)
+	runCtx, stopRun := context.WithCancel(ctx)
+	defer stopRun()
+	schedulerDone := make(chan struct{})
+	go func() { svc.Run(runCtx); close(schedulerDone) }()
 	srv := httpapi.New(svc, httpapi.Options{
 		Listen:       cfg.Server.Listen,
 		AllowedHosts: cfg.Server.AllowedHosts,
@@ -32,7 +44,8 @@ func Run(ctx context.Context, configPath string) error {
 		BuildID:      buildID(),
 		Static:       web.Files(),
 	})
-	slog.Info("starting", "listen", cfg.Server.Listen, "allowed_hosts", cfg.Server.AllowedHosts, "build_id", buildID())
+	slog.Info("starting", "listen", cfg.Server.Listen, "allowed_hosts", cfg.Server.AllowedHosts,
+		"sources", len(specs), "build_id", buildID())
 
 	errc := make(chan error, 1)
 	go func() { errc <- srv.ListenAndServe() }()
@@ -47,6 +60,8 @@ func Run(ctx context.Context, configPath string) error {
 	// long-lived handlers to wait for (architecture §10).
 	slog.Info("shutting down")
 	svc.Close()
+	stopRun()
+	<-schedulerDone
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 	defer cancel()
 	if err := srv.Shutdown(shutdownCtx); err != nil {
