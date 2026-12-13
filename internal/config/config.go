@@ -1,0 +1,65 @@
+// Package config parses and validates the configuration file.
+package config
+
+import (
+	"errors"
+	"fmt"
+	"net"
+	"os"
+
+	"go.yaml.in/yaml/v4"
+)
+
+// Config is what the user wrote. Nothing writes into it after Load.
+type Config struct {
+	Version int    `yaml:"version"`
+	Server  Server `yaml:"server"`
+}
+
+// Server holds the listening and request-check settings.
+type Server struct {
+	Listen       string   `yaml:"listen"`
+	AllowedHosts []string `yaml:"allowed_hosts"`
+}
+
+// Load reads, decodes and validates the file at path. Unknown keys are errors.
+func Load(path string) (Config, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return Config{}, err
+	}
+	defer f.Close()
+	dec := yaml.NewDecoder(f)
+	dec.KnownFields(true)
+	var c Config
+	if err := dec.Decode(&c); err != nil {
+		return Config{}, fmt.Errorf("%s: %w", path, err)
+	}
+	if err := c.Validate(); err != nil {
+		return Config{}, fmt.Errorf("%s: %w", path, err)
+	}
+	return c, nil
+}
+
+// Validate reports every problem in c. It is the only owner of
+// "what is wrong with this configuration".
+func (c Config) Validate() error {
+	var errs []error
+	if c.Version != 1 {
+		errs = append(errs, fmt.Errorf("version: must be 1, got %d", c.Version))
+	}
+	if c.Server.Listen == "" {
+		errs = append(errs, errors.New("server.listen: required"))
+	} else if _, _, err := net.SplitHostPort(c.Server.Listen); err != nil {
+		errs = append(errs, fmt.Errorf("server.listen: %w", err))
+	}
+	if len(c.Server.AllowedHosts) == 0 {
+		errs = append(errs, errors.New("server.allowed_hosts: required"))
+	}
+	for i, h := range c.Server.AllowedHosts {
+		if h == "" {
+			errs = append(errs, fmt.Errorf("server.allowed_hosts[%d]: empty", i))
+		}
+	}
+	return errors.Join(errs...)
+}

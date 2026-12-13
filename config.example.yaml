@@ -1,0 +1,9 @@
+# Example configuration with invented addresses. See docs/architecture.md §6.5.
+version: 1
+
+server:
+  listen: 127.0.0.1:8080   # required; the user decides which network sees it
+  allowed_hosts:           # required; Host values accepted (ports ignored)
+    - localhost
+    - 127.0.0.1
+    - dash.example.test
