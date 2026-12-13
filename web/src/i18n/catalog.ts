@@ -2,15 +2,27 @@ import { en } from "./en";
 import { zhCN } from "./zh-CN";
 
 // Catalog is every piece of text the page shows. Templates hold {name}
-// placeholders that fill replaces.
+// placeholders that fill replaces. Dates and numbers come from Intl in the
+// catalog's locale, not from here.
 export interface Catalog {
   locale: string;
-  connection: Record<"connecting" | "open" | "closed", string>;
-  stream: string; // {revision} {build}
-  noSources: string;
-  noData: string;
-  received: string; // {at}
-  freshness: Record<"empty" | "fresh" | "stale", string>;
+  connecting: string;
+  reconnecting: string;
+  disconnected: string;
+  noWidgets: string;
+  unknownWidget: string; // {type}
+  missingBinding: string; // {name}
+  configError: string; // {message}
+  option: { integerRange: string; string: string }; // {name} {min} {max}
+  widgetFailed: string;
+  wrongKind: string; // {source} {contract} {kind}
+  status: {
+    noData: string;
+    stale: string;
+    missing: string;
+    invalid: string;
+    acquisition: string;
+  };
 }
 
 // The only list of catalogs. Adding a locale is one file plus one entry.

@@ -1,0 +1,61 @@
+import { Component, type ReactNode } from "react";
+import { type BindingResult, resolveBinding } from "../binding/resolve";
+import type { WidgetSpec } from "../config/types";
+import type { SourceDTO } from "../data/protocol";
+import { type Catalog, fill } from "../i18n/catalog";
+import { widgetRegistry } from "./registry";
+import type { RenderContext } from "./types";
+
+interface HostProps extends RenderContext {
+  spec: WidgetSpec;
+  sources: Readonly<Record<string, SourceDTO>>;
+  contracts: Readonly<Record<string, string>>; // source id → the kind it serves
+}
+
+// WidgetHost looks up the widget kind, resolves its bindings and renders it
+// inside its own error boundary. Configuration errors show in the card.
+export function WidgetHost({ spec, text, ...rest }: HostProps) {
+  return (
+    <section className="card" style={{ gridColumn: `span ${spec.width ?? 1}` }}>
+      {spec.title && <h2>{spec.title}</h2>}
+      <Boundary text={text}>{renderWidget({ spec, text, ...rest })}</Boundary>
+    </section>
+  );
+}
+
+function renderWidget({ spec, sources, contracts, now, text }: HostProps): ReactNode {
+  const def = widgetRegistry.get(spec.type);
+  if (!def)
+    return <ConfigError text={text} message={fill(text.unknownWidget, { type: spec.type })} />;
+  const inputs: Record<string, BindingResult> = {};
+  for (const [name, kind] of Object.entries(def.inputs)) {
+    const b = spec.bindings?.[name];
+    if (!b) return <ConfigError text={text} message={fill(text.missingBinding, { name })} />;
+    const contract = contracts[b.source] ?? "";
+    if (kind !== null && contract !== kind) {
+      const message = fill(text.wrongKind, { source: b.source, contract, kind });
+      return <ConfigError text={text} message={message} />;
+    }
+    inputs[name] = resolveBinding(b, sources[b.source], now);
+  }
+  const r = def.render(spec.options ?? {}, inputs, { now, text });
+  return r.ok ? r.value : <ConfigError text={text} message={r.error} />;
+}
+
+function ConfigError({ text, message }: { text: Catalog; message: string }) {
+  return <p className="config-error">{fill(text.configError, { message })}</p>;
+}
+
+class Boundary extends Component<{ children: ReactNode; text: Catalog }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? (
+      <p className="config-error">{this.props.text.widgetFailed}</p>
+    ) : (
+      this.props.children
+    );
+  }
+}

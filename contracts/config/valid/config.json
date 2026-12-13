@@ -42,5 +42,31 @@
   "client": {
     "locale": "en",
     "hidden_disconnect": "5m"
+  },
+  "dashboard": {
+    "title": "Home",
+    "columns": 12,
+    "widgets": [
+      {
+        "type": "metric",
+        "title": "AAA",
+        "width": 3,
+        "options": {
+          "precision": 2
+        },
+        "bindings": {
+          "value": {
+            "source": "example_quotes",
+            "path": "/items/0/price",
+            "transforms": [
+              {
+                "type": "scale",
+                "factor": 2
+              }
+            ]
+          }
+        }
+      }
+    ]
   }
 }

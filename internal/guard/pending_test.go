@@ -5,7 +5,6 @@ package guard
 
 // pendingModules are modules of the backend module table.
 var pendingModules = []string{
-	"internal/jsonptr",
 	"internal/mapping/jq",
 	"internal/plugin",
 	"internal/provider/file",
@@ -16,7 +15,6 @@ var pendingModules = []string{
 var pendingImports = map[string][]string{
 	"cmd/homedash-glance":        {"contracts"},
 	"internal/app":               {"internal/mapping/jq", "internal/plugin", "internal/provider/file", "internal/regular"},
-	"internal/config":            {"internal/jsonptr"},
 	"internal/transport/httpapi": {"internal/plugin", "internal/regular"},
 }
 
@@ -50,16 +48,12 @@ var pendingGuards = []string{
 	"indicators.test.ts",
 	"internal/mapping/jq",
 	"internal/plugin",
-	"registry.test.ts",
 	"testdata/indicators/vectors.json",
 	"testdata/page-fit/vectors.json",
 	"testdata/weekly/vectors.json",
-	"text-attributes.test.ts",
 	"web/src/market",
 	"web/src/plugin-api/index.test.tsx",
 	"web/src/views",
-	"web/src/widgets",
-	"web/src/widgets/types.ts",
 	"weekly.test.ts",
 }
 
@@ -87,7 +81,6 @@ var pendingOwners = []string{
 	"plugin.Catalog.Recipe",
 	"rangeCloses",
 	"ranges",
-	"trading",
 	"usePhone",
 	"useReading",
 	"viewsFor",

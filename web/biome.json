@@ -7,7 +7,7 @@
     "root": ".."
   },
   "files": {
-    "includes": ["src/**", "*.json", "*.ts"]
+    "includes": ["src/**", "!src/kinds", "*.json", "*.ts", "scripts/**"]
   },
   "formatter": {
     "indentStyle": "space",

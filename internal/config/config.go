@@ -26,6 +26,7 @@ type Config struct {
 	Connections map[string]Connection `yaml:"connections"`
 	Sources     map[string]Source     `yaml:"sources"`
 	Client      Client                `yaml:"client"`
+	Dashboard   Dashboard             `yaml:"dashboard"`
 }
 
 // Server holds the listening and request-check settings.
@@ -130,10 +131,8 @@ func (c Config) Validate() error {
 	if l := c.Client.Locale; l != "" && !localePattern.MatchString(l) {
 		errs = append(errs, fmt.Errorf("client.locale: want a BCP 47 tag such as en or zh-CN, got %q", l))
 	}
-	if c.Client.HiddenDisconnect < 0 {
-		errs = append(errs, fmt.Errorf("client.hidden_disconnect: must be positive"))
-	}
 	errs = append(errs, c.validateConnections()...)
 	errs = append(errs, c.validateSources()...)
+	errs = append(errs, c.validateDashboard()...)
 	return errors.Join(errs...)
 }

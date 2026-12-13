@@ -1,0 +1,20 @@
+{
+  "doc": {"a": {"b": [10, {"c": null}]}, "x/y": 1, "m~n": 2, "": 3, "z": false},
+  "cases": [
+    {"ptr": "", "found": true, "value": {"a": {"b": [10, {"c": null}]}, "x/y": 1, "m~n": 2, "": 3, "z": false}},
+    {"ptr": "/a/b/0", "found": true, "value": 10},
+    {"ptr": "/a/b/1/c", "found": true, "value": null},
+    {"ptr": "/x~1y", "found": true, "value": 1},
+    {"ptr": "/m~0n", "found": true, "value": 2},
+    {"ptr": "/", "found": true, "value": 3},
+    {"ptr": "/z", "found": true, "value": false},
+    {"ptr": "/a/b/2", "found": false},
+    {"ptr": "/a/b/01", "found": false},
+    {"ptr": "/a/b/-1", "found": false},
+    {"ptr": "/a/missing", "found": false},
+    {"ptr": "/a/b/0/deeper", "found": false},
+    {"ptr": "/constructor", "found": false},
+    {"ptr": "/a/length", "found": false}
+  ],
+  "invalid": ["a", "/a~", "/a~2"]
+}
