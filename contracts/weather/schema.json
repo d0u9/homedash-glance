@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://homedash-glance.contracts/weather/schema.json",
+  "x-source-kind": true,
+  "title": "homedash.weather",
+  "description": "Current weather and forecasts for places. Units are fixed: temperature °C, wind km/h, precipitation mm, humidity and probability %, wind direction degrees from north. Weather codes are WMO 4677 as used by Open-Meteo. Whether it is day is computed by the consumer from the day's sunrise and sunset.",
+  "type": "object",
+  "required": ["items"],
+  "properties": {
+    "items": {
+      "description": "Places in display order; the first is the primary place. ids are unique.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/Place" }
+    }
+  },
+  "$defs": {
+    "Reading": { "type": ["number", "null"], "description": "null when unknown." },
+    "Code": { "type": ["integer", "null"], "minimum": 0, "maximum": 99, "description": "WMO weather code; null when unknown." },
+    "Place": {
+      "type": "object",
+      "required": ["id", "name", "timezone", "current", "days", "hours", "air"],
+      "properties": {
+        "id": { "$ref": "../common/schema.json#/$defs/Id" },
+        "name": { "$ref": "../common/schema.json#/$defs/Name" },
+        "timezone": { "$ref": "../common/schema.json#/$defs/TimeZone", "description": "The place's time zone: the zone of every Date below." },
+        "current": { "$ref": "#/$defs/Current" },
+        "days": {
+          "description": "Daily forecasts in date order, starting with today in the place's time zone; up to 10.",
+          "type": "array",
+          "maxItems": 10,
+          "items": { "$ref": "#/$defs/Day" }
+        },
+        "hours": {
+          "description": "Hourly forecasts in time order, starting with the hour now is in; up to 48.",
+          "type": "array",
+          "maxItems": 48,
+          "items": { "$ref": "#/$defs/Hour" }
+        },
+        "air": {
+          "description": "Current air quality; null when not available.",
+          "oneOf": [{ "$ref": "#/$defs/Air" }, { "type": "null" }]
+        }
+      }
+    },
+    "Current": {
+      "type": "object",
+      "required": ["time", "weather_code", "temperature", "apparent_temperature", "humidity", "precipitation", "wind_speed", "wind_direction", "wind_gusts", "uv_index"],
+      "properties": {
+        "time": { "$ref": "../common/schema.json#/$defs/Instant", "description": "When these conditions were valid." },
+        "weather_code": { "$ref": "#/$defs/Code" },
+        "temperature": { "$ref": "#/$defs/Reading" },
+        "apparent_temperature": { "$ref": "#/$defs/Reading" },
+        "humidity": { "$ref": "#/$defs/Reading" },
+        "precipitation": { "$ref": "#/$defs/Reading" },
+        "wind_speed": { "$ref": "#/$defs/Reading" },
+        "wind_direction": { "$ref": "#/$defs/Reading" },
+        "wind_gusts": { "$ref": "#/$defs/Reading" },
+        "uv_index": { "$ref": "#/$defs/Reading" }
+      }
+    },
+    "Day": {
+      "type": "object",
+      "required": ["date", "weather_code", "temperature_max", "temperature_min", "precipitation_probability_max", "sunrise", "sunset", "uv_index_max"],
+      "properties": {
+        "date": { "$ref": "../common/schema.json#/$defs/Date" },
+        "weather_code": { "$ref": "#/$defs/Code" },
+        "temperature_max": { "$ref": "#/$defs/Reading" },
+        "temperature_min": { "$ref": "#/$defs/Reading" },
+        "precipitation_probability_max": { "$ref": "#/$defs/Reading" },
+        "sunrise": { "oneOf": [{ "$ref": "../common/schema.json#/$defs/Instant" }, { "type": "null" }], "description": "null in polar day or night." },
+        "sunset": { "oneOf": [{ "$ref": "../common/schema.json#/$defs/Instant" }, { "type": "null" }], "description": "null in polar day or night." },
+        "uv_index_max": { "$ref": "#/$defs/Reading" }
+      }
+    },
+    "Hour": {
+      "type": "object",
+      "required": ["time", "weather_code", "temperature", "precipitation_probability"],
+      "properties": {
+        "time": { "$ref": "../common/schema.json#/$defs/Instant", "description": "The start of the hour." },
+        "weather_code": { "$ref": "#/$defs/Code" },
+        "temperature": { "$ref": "#/$defs/Reading" },
+        "precipitation_probability": { "$ref": "#/$defs/Reading" }
+      }
+    },
+    "Air": {
+      "type": "object",
+      "required": ["time", "us_aqi", "european_aqi", "pm2_5"],
+      "properties": {
+        "time": { "$ref": "../common/schema.json#/$defs/Instant" },
+        "us_aqi": { "$ref": "#/$defs/Reading" },
+        "european_aqi": { "$ref": "#/$defs/Reading" },
+        "pm2_5": { "$ref": "#/$defs/Reading", "description": "µg/m³." }
+      }
+    }
+  }
+}

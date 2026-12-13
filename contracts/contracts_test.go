@@ -115,3 +115,58 @@ func firstLine(s string) string {
 	first, _, _ := strings.Cut(s, "\n")
 	return first
 }
+
+func TestRegistry(t *testing.T) {
+	r, err := NewRegistry(Files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v, ok := r.Version("homedash.sensor"); !ok || v != 1 {
+		t.Errorf("sensor version %d, %v", v, ok)
+	}
+	if _, ok := r.Version("homedash.envelope"); ok {
+		t.Error("an envelope cannot be bound as a source kind")
+	}
+	if _, ok := r.Version("homedash.common"); ok {
+		t.Error("a types contract has no message version")
+	}
+	if err := r.Validate("homedash.sensor", []byte(`{"groups":[],"items":[]}`)); err != nil {
+		t.Errorf("valid data: %v", err)
+	}
+	err = r.Validate("homedash.sensor", []byte(`{"groups":[]}`))
+	if err == nil || !strings.Contains(err.Error(), "items") {
+		t.Errorf("missing items: %v", err)
+	}
+	if r.Validate("example.none", []byte(`{}`)) == nil {
+		t.Error("unknown contract accepted")
+	}
+}
+
+// TestViolationsDoNotQuoteValues: a violation reaches the log, so it holds no
+// value of the document.
+func TestViolationsDoNotQuoteValues(t *testing.T) {
+	all, err := Load(Files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const private = "Private Value"
+	for _, c := range all {
+		if c.Dir != "sensor" {
+			continue
+		}
+		for _, doc := range []string{
+			`{"groups":[{"id":"` + private + `","name":"n"}],"items":[]}`,
+			`{"groups":"` + private + `","items":[]}`,
+		} {
+			vs, err := c.Check([]byte(doc))
+			if err != nil || len(vs) == 0 {
+				t.Fatalf("%s: %v, %v", doc, vs, err)
+			}
+			for _, v := range vs {
+				if strings.Contains(v.Message, private) {
+					t.Errorf("violation quotes the value: %s", v.Message)
+				}
+			}
+		}
+	}
+}

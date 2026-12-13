@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://homedash-glance.contracts/sensor/schema.json",
+  "x-source-kind": true,
+  "title": "homedash.sensor",
+  "description": "Measurements, one item each, optionally grouped (a room, a device). Sensor is a generic kind: each item carries its own unit.",
+  "type": "object",
+  "required": ["groups", "items"],
+  "properties": {
+    "groups": {
+      "description": "Groups items may belong to, in display order.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name"],
+        "properties": {
+          "id": { "$ref": "../common/schema.json#/$defs/Id" },
+          "name": { "$ref": "../common/schema.json#/$defs/Name" }
+        }
+      }
+    },
+    "items": {
+      "description": "Measurements in display order. ids are unique.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/Measurement" }
+    }
+  },
+  "$defs": {
+    "Measurement": {
+      "type": "object",
+      "required": ["id", "name", "group", "quantity", "unit", "value", "updated_at"],
+      "properties": {
+        "id": { "$ref": "../common/schema.json#/$defs/Id" },
+        "name": { "$ref": "../common/schema.json#/$defs/Name" },
+        "group": {
+          "description": "The id of a group in groups, or null.",
+          "oneOf": [{ "$ref": "../common/schema.json#/$defs/Id" }, { "type": "null" }]
+        },
+        "quantity": {
+          "description": "What is measured, for choosing how to show it: temperature, humidity, or another lower-case word.",
+          "$ref": "../common/schema.json#/$defs/Id"
+        },
+        "unit": {
+          "description": "The unit of value as shown, such as °C, %, ppm or W. Temperature is always °C and humidity always %.",
+          "type": "string"
+        },
+        "value": {
+          "description": "The current reading; null when the sensor is unavailable or has no reading.",
+          "type": ["number", "null"]
+        },
+        "updated_at": {
+          "description": "When the sensor last reported, whether or not the value changed; null when unknown.",
+          "oneOf": [{ "$ref": "../common/schema.json#/$defs/Instant" }, { "type": "null" }]
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "quantity": { "const": "temperature" } } },
+          "then": { "properties": { "unit": { "const": "°C" } } }
+        },
+        {
+          "if": { "properties": { "quantity": { "const": "humidity" } } },
+          "then": { "properties": { "unit": { "const": "%" } } }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,17 @@
+id: homedash.calendar
+version: 1
+kind: message
+owner: homedash-glance
+producer: any producer
+consumer: homedash-glance
+schema: schema.json
+invalid:
+  unknown-region.json: /items/0/holidays/0/region
+  thirteenth-month.json: /items/0/lunar/month
+  duplicate-day.json: /items/1/id
+unique:
+  - /regions/*/id
+  - /items/*/id
+references:
+  - from: /items/*/holidays/*/region
+    to: /regions/*/id

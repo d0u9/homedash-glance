@@ -50,7 +50,6 @@ var pendingGuards = []string{
 	"TestSeparatePlugins",
 	"TestSignatureVectors",
 	"TestValidateKinds",
-	"TestViolationsDoNotQuoteValues",
 	"WidgetHost.test.tsx",
 	"boundaries.test.ts",
 	"contracts/layout/vectors.json",

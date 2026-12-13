@@ -1,0 +1,13 @@
+id: homedash.quote
+version: 1
+kind: message
+owner: homedash-glance
+producer: any producer
+consumer: homedash-glance
+schema: schema.json
+invalid:
+  lower-currency.json: /items/0/currency
+  local-time.json: /items/0/as_of
+  missing-session.json: /items/0
+unique:
+  - /items/*/id

@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io/fs"
 	"path"
+	"slices"
 	"strings"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
@@ -26,23 +27,32 @@ var Files embed.FS
 // baseURL is the $id prefix every schema uses; it is resolved inside Files.
 const baseURL = "https://homedash-glance.contracts/"
 
+// Reference declares that each value at From must equal a value at To.
+type Reference struct {
+	From string `yaml:"from"`
+	To   string `yaml:"to"`
+}
+
 // Spec is one contract.yaml.
 type Spec struct {
-	ID       string            `yaml:"id"`
-	Version  int               `yaml:"version"`
-	Kind     string            `yaml:"kind"` // message or types
-	Owner    string            `yaml:"owner"`
-	Producer string            `yaml:"producer"`
-	Consumer string            `yaml:"consumer"`
-	Schema   string            `yaml:"schema"`
-	Invalid  map[string]string `yaml:"invalid"` // sample file: where it must fail
+	ID         string            `yaml:"id"`
+	Version    int               `yaml:"version"`
+	Kind       string            `yaml:"kind"` // message or types
+	Owner      string            `yaml:"owner"`
+	Producer   string            `yaml:"producer"`
+	Consumer   string            `yaml:"consumer"`
+	Schema     string            `yaml:"schema"`
+	Invalid    map[string]string `yaml:"invalid"` // sample file: where it must fail
+	Unique     []string          `yaml:"unique"`
+	References []Reference       `yaml:"references"`
 }
 
 // Contract is a loaded contract: its directory, spec and compiled schema.
 type Contract struct {
-	Dir    string
-	Spec   Spec
-	schema *jsonschema.Schema
+	Dir        string
+	Spec       Spec
+	schema     *jsonschema.Schema
+	sourceKind bool
 }
 
 // Load reads and compiles every contract in fsys.
@@ -53,7 +63,8 @@ func Load(fsys fs.FS) ([]Contract, error) {
 	}
 	c := jsonschema.NewCompiler()
 	c.AssertFormat()
-	c.UseLoader(jsonschema.SchemeURLLoader{"https": fsLoader{fsys}})
+	loader := fsLoader{fsys: fsys, sourceKinds: make(map[string]bool)}
+	c.UseLoader(jsonschema.SchemeURLLoader{"https": loader})
 	out := make([]Contract, 0, len(dirs))
 	for _, f := range dirs {
 		dir := path.Dir(f)
@@ -61,11 +72,12 @@ func Load(fsys fs.FS) ([]Contract, error) {
 		if err != nil {
 			return nil, err
 		}
-		s, err := c.Compile(baseURL + dir + "/" + spec.Schema)
+		url := baseURL + dir + "/" + spec.Schema
+		s, err := c.Compile(url)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", dir, err)
 		}
-		out = append(out, Contract{Dir: dir, Spec: spec, schema: s})
+		out = append(out, Contract{Dir: dir, Spec: spec, schema: s, sourceKind: loader.sourceKinds[url]})
 	}
 	return out, nil
 }
@@ -84,7 +96,10 @@ func readSpec(fsys fs.FS, name string) (Spec, error) {
 	return s, nil
 }
 
-type fsLoader struct{ fsys fs.FS }
+type fsLoader struct {
+	fsys        fs.FS
+	sourceKinds map[string]bool
+}
 
 func (l fsLoader) Load(url string) (any, error) {
 	name, ok := strings.CutPrefix(url, baseURL)
@@ -95,7 +110,11 @@ func (l fsLoader) Load(url string) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return jsonschema.UnmarshalJSON(bytes.NewReader(b))
+	doc, err := jsonschema.UnmarshalJSON(bytes.NewReader(b))
+	if obj, ok := doc.(map[string]any); ok {
+		l.sourceKinds[url] = obj["x-source-kind"] == true
+	}
+	return doc, err
 }
 
 // Violation is one way a document breaks a contract, at a JSON Pointer.
@@ -106,7 +125,8 @@ type Violation struct {
 	Message string
 }
 
-// Check returns every violation of doc against the contract.
+// Check returns every violation of doc against the contract: the schema
+// first, then the declared unique and reference rules.
 func (c Contract) Check(doc []byte) ([]Violation, error) {
 	v, err := jsonschema.UnmarshalJSON(bytes.NewReader(doc))
 	if err != nil {
@@ -119,7 +139,8 @@ func (c Contract) Check(doc []byte) ([]Violation, error) {
 		}
 		return leaves(ve, nil), nil
 	}
-	return nil, nil
+	out := checkUnique(v, c.Spec.Unique)
+	return append(out, checkReferences(v, c.Spec.References)...), nil
 }
 
 func leaves(e *jsonschema.ValidationError, out []Violation) []Violation {
@@ -157,6 +178,74 @@ func pointer(tokens []string) string {
 	return b.String()
 }
 
+func checkUnique(doc any, patterns []string) []Violation {
+	var out []Violation
+	for _, p := range patterns {
+		seen := map[any]bool{}
+		for _, m := range expand(doc, p) {
+			if seen[m.value] {
+				out = append(out, Violation{At: m.at, Message: "value is used twice"})
+			}
+			seen[m.value] = true
+		}
+	}
+	return out
+}
+
+func checkReferences(doc any, refs []Reference) []Violation {
+	var out []Violation
+	for _, r := range refs {
+		targets := expand(doc, r.To)
+		for _, m := range expand(doc, r.From) {
+			if m.value == nil {
+				continue // null references nothing
+			}
+			if !slices.ContainsFunc(targets, func(t match) bool { return t.value == m.value }) {
+				out = append(out, Violation{At: m.at, Message: "value is not one of " + r.To})
+			}
+		}
+	}
+	return out
+}
+
+type match struct {
+	at    string
+	value any
+}
+
+// expand resolves a JSON Pointer whose "*" segments stand for every array
+// element.
+func expand(doc any, pattern string) []match {
+	cur := []match{{at: "", value: doc}}
+	for _, seg := range strings.Split(strings.TrimPrefix(pattern, "/"), "/") {
+		var next []match
+		for _, m := range cur {
+			next = append(next, step(m, seg)...)
+		}
+		cur = next
+	}
+	return cur
+}
+
+func step(m match, seg string) []match {
+	switch v := m.value.(type) {
+	case []any:
+		if seg != "*" {
+			return nil
+		}
+		out := make([]match, len(v))
+		for i, e := range v {
+			out[i] = match{at: fmt.Sprintf("%s/%d", m.at, i), value: e}
+		}
+		return out
+	case map[string]any:
+		if e, ok := v[seg]; ok {
+			return []match{{at: m.at + "/" + seg, value: e}}
+		}
+	}
+	return nil
+}
+
 // Registry is the loaded contracts by id.
 type Registry map[string]Contract
 
@@ -174,6 +263,12 @@ func NewRegistry(fsys fs.FS) (Registry, error) {
 		r[c.Spec.ID] = c
 	}
 	return r, nil
+}
+
+// Version is the version of a source kind, and whether one exists.
+func (r Registry) Version(id string) (int, bool) {
+	c, ok := r[id]
+	return c.Spec.Version, ok && c.sourceKind
 }
 
 // maxReported caps the violations one error lists.

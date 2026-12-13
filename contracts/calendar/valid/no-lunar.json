@@ -1,0 +1,55 @@
+{
+ "timezone": "Asia/Shanghai",
+ "regions": [],
+ "items": [
+  {
+   "id": "2026-12-01",
+   "lunar": null,
+   "solar_term": null,
+   "festivals": [],
+   "holidays": []
+  },
+  {
+   "id": "2026-12-02",
+   "lunar": null,
+   "solar_term": null,
+   "festivals": [],
+   "holidays": []
+  },
+  {
+   "id": "2026-12-03",
+   "lunar": null,
+   "solar_term": null,
+   "festivals": [],
+   "holidays": []
+  },
+  {
+   "id": "2026-12-04",
+   "lunar": null,
+   "solar_term": null,
+   "festivals": [],
+   "holidays": []
+  },
+  {
+   "id": "2026-12-05",
+   "lunar": null,
+   "solar_term": null,
+   "festivals": [],
+   "holidays": []
+  },
+  {
+   "id": "2026-12-06",
+   "lunar": null,
+   "solar_term": null,
+   "festivals": [],
+   "holidays": []
+  },
+  {
+   "id": "2026-12-07",
+   "lunar": null,
+   "solar_term": null,
+   "festivals": [],
+   "holidays": []
+  }
+ ]
+}
