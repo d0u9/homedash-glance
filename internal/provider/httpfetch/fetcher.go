@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"net/url"
 	"time"
 
 	"github.com/d0u9/homedash-glance/internal/data"
@@ -41,17 +40,9 @@ type Fetcher struct {
 	token  string
 }
 
-// New resolves path against baseURL. It makes no request.
-func New(client *http.Client, baseURL, path, token string) (*Fetcher, error) {
-	base, err := url.Parse(baseURL)
-	if err != nil {
-		return nil, err
-	}
-	ref, err := url.Parse(path)
-	if err != nil {
-		return nil, err
-	}
-	return &Fetcher{client: client, url: base.ResolveReference(ref).String(), token: token}, nil
+// New returns a fetcher for an absolute URL. It makes no request.
+func New(client *http.Client, url, token string) *Fetcher {
+	return &Fetcher{client: client, url: url, token: token}
 }
 
 // Fetch implements data.Fetcher. Error messages never include the URL,

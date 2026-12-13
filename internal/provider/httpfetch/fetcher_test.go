@@ -23,16 +23,13 @@ func TestFetch(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	f, err := New(NewClient(), srv.URL+"/", "/webhook/w?d=1", "tok")
-	if err != nil {
-		t.Fatal(err)
-	}
+	f := New(NewClient(), srv.URL+"/webhook/w?d=1", "tok")
 	s, err := f.Fetch(context.Background())
 	if err != nil || string(s.Payload) != `{"t":1}` {
 		t.Fatalf("got %s, %v", s.Payload, err)
 	}
 
-	bad, _ := New(NewClient(), srv.URL, "/webhook/w?d=1", "wrong")
+	bad := New(NewClient(), srv.URL+"/webhook/w?d=1", "wrong")
 	_, err = bad.Fetch(context.Background())
 	var ae *data.AcquisitionError
 	if !errors.As(err, &ae) || ae.Code != data.CodeHTTPStatus || ae.Message != "status 401" {
@@ -44,7 +41,7 @@ func TestUnreachable(t *testing.T) {
 	srv := httptest.NewServer(http.NotFoundHandler())
 	url := srv.URL
 	srv.Close()
-	f, _ := New(NewClient(), url, "/x", "")
+	f := New(NewClient(), url+"/x", "")
 	_, err := f.Fetch(context.Background())
 	var ae *data.AcquisitionError
 	if !errors.As(err, &ae) || ae.Code != data.CodeUnreachable {

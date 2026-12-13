@@ -13,6 +13,9 @@ func TestSources(t *testing.T) {
 		{"valid all", "sources:\n  weather:\n    pull: {connection: n8n, path: /webhook/weather, interval: 1m}\n    fields: all\n", ""},
 		{"valid map", "sources:\n  weather:\n    pull: {connection: n8n, path: /w, interval: 1m}\n    fields: {temp: /main/temp}\n", ""},
 		{"no capability", "sources:\n  weather:\n    fields: all\n", "needs a capability"},
+		{"valid websub", "sources:\n  m:\n    websub: {connection: n8n, hub: /hub, topic: /topics/m}\n    ttl: 1h\n    fields: all\n", "callback_base is required"},
+		{"both blocks", "sources:\n  m:\n    pull: {connection: n8n, path: /w, interval: 1m}\n    websub: {connection: n8n, hub: /hub, topic: /t}\n    fields: all\n", "exclusive"},
+		{"short lease", "sources:\n  m:\n    websub: {connection: n8n, hub: /hub, topic: /t, lease: 5s}\n    fields: all\n", "lease: at least"},
 		{"unknown connection", "sources:\n  w:\n    pull: {connection: nope, path: /w, interval: 1m}\n    fields: all\n", `unknown connection "nope"`},
 		{"short interval", "sources:\n  w:\n    pull: {connection: n8n, path: /w, interval: 10ms}\n    fields: all\n", "interval: at least"},
 		{"zero ttl", "sources:\n  w:\n    pull: {connection: n8n, path: /w, interval: 1m}\n    ttl: 0s\n    fields: all\n", "ttl: must be positive"},
@@ -49,5 +52,17 @@ func TestDefaults(t *testing.T) {
 	}
 	if got := (Pull{}).TimeoutOrDefault(); got != defaultPullTimeout {
 		t.Errorf("timeout %v", got)
+	}
+}
+
+func TestWebSubWithCallbackBase(t *testing.T) {
+	body := strings.Replace(base, "allowed_hosts: [a]\n", "allowed_hosts: [a]\n  callback_base: 'http://dash.example.test:8080'\n", 1) +
+		"sources:\n  m:\n    websub: {connection: n8n, hub: /hub, topic: /topics/m}\n    ttl: 1h\n    fields: all\n"
+	c, err := Load(writeFile(t, body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if w := c.Sources["m"].WebSub; w.LeaseOrDefault() != defaultLease || w.ResyncOrDefault() != defaultResync {
+		t.Fatalf("defaults %+v", w)
 	}
 }

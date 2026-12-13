@@ -1,15 +1,19 @@
 package app
 
 import (
+	"errors"
 	"fmt"
 	"maps"
 	"net/http"
+	"net/url"
 	"os"
 	"slices"
 
 	"github.com/d0u9/homedash-glance/internal/config"
 	"github.com/d0u9/homedash-glance/internal/data"
 	"github.com/d0u9/homedash-glance/internal/provider/httpfetch"
+	"github.com/d0u9/homedash-glance/internal/provider/websub"
+	"github.com/d0u9/homedash-glance/internal/transport/httpapi"
 )
 
 // connection is a Connection resolved for use: its shared client and token.
@@ -37,30 +41,70 @@ func resolveConnections(cfg config.Config) (map[string]connection, error) {
 	return out, nil
 }
 
+// builtSources is the core specs plus the WebSub callbacks to route.
+type builtSources struct {
+	specs     []data.SourceSpec
+	callbacks map[string]httpapi.WebSubCallback
+}
+
 // buildSources turns configured sources into core specs.
-func buildSources(cfg config.Config, conns map[string]connection) ([]data.SourceSpec, error) {
-	var specs []data.SourceSpec
+func buildSources(cfg config.Config, conns map[string]connection) (builtSources, error) {
+	out := builtSources{callbacks: map[string]httpapi.WebSubCallback{}}
 	for _, id := range slices.Sorted(maps.Keys(cfg.Sources)) {
 		src := cfg.Sources[id]
-		conn := conns[src.Pull.Connection]
-		fetcher, err := httpfetch.New(conn.client, conn.baseURL, src.Pull.Path, conn.token)
-		if err != nil {
-			return nil, fmt.Errorf("sources.%s.pull: %w", id, err)
-		}
 		fields := data.AllFields()
 		if !src.Fields.All {
+			var err error
 			if fields, err = data.FieldMap(src.Fields.Map); err != nil {
-				return nil, fmt.Errorf("sources.%s.fields: %w", id, err)
+				return builtSources{}, fmt.Errorf("sources.%s.fields: %w", id, err)
 			}
 		}
-		specs = append(specs, data.SourceSpec{
-			ID:       id,
-			Fetcher:  fetcher,
-			Interval: src.Pull.Interval,
-			Timeout:  src.Pull.TimeoutOrDefault(),
-			TTL:      src.EffectiveTTL(),
-			Fields:   fields,
-		})
+		spec := data.SourceSpec{ID: id, TTL: src.EffectiveTTL(), Fields: fields}
+		if src.WebSub != nil {
+			w, err := buildWatcher(cfg, conns, id, *src.WebSub)
+			if err != nil {
+				return builtSources{}, err
+			}
+			spec.Watcher = w
+			out.callbacks[id] = w
+		} else {
+			conn := conns[src.Pull.Connection]
+			u, err := resolve(conn.baseURL, src.Pull.Path)
+			if err != nil {
+				return builtSources{}, fmt.Errorf("sources.%s.pull: %w", id, err)
+			}
+			spec.Fetcher = httpfetch.New(conn.client, u, conn.token)
+			spec.Interval, spec.Timeout = src.Pull.Interval, src.Pull.TimeoutOrDefault()
+		}
+		out.specs = append(out.specs, spec)
 	}
-	return specs, nil
+	return out, nil
+}
+
+func buildWatcher(cfg config.Config, conns map[string]connection, id string, ws config.WebSub) (*websub.Watcher, error) {
+	conn := conns[ws.Connection]
+	hub, err1 := resolve(conn.baseURL, ws.Hub)
+	topic, err2 := resolve(conn.baseURL, ws.Topic)
+	callback, err3 := resolve(cfg.Server.CallbackBase, httpapi.CallbackPath(id))
+	if err := errors.Join(err1, err2, err3); err != nil {
+		return nil, fmt.Errorf("sources.%s.websub: %w", id, err)
+	}
+	return websub.New(websub.Config{
+		Client: conn.client, Token: conn.token,
+		HubURL: hub, TopicURL: topic, CallbackURL: callback,
+		Lease: ws.LeaseOrDefault(), Resync: ws.ResyncOrDefault(),
+	}), nil
+}
+
+// resolve joins a path (with optional query) onto a base URL.
+func resolve(base, path string) (string, error) {
+	b, err := url.Parse(base)
+	if err != nil {
+		return "", err
+	}
+	p, err := url.Parse(path)
+	if err != nil {
+		return "", err
+	}
+	return b.ResolveReference(p).String(), nil
 }

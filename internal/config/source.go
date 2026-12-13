@@ -19,10 +19,11 @@ type Connection struct {
 	BearerTokenEnv string `yaml:"bearer_token_env"`
 }
 
-// Source is one summary data source. Capability blocks say how it is
-// acquired; only pull exists so far.
+// Source is one summary data source. Exactly one capability block says
+// how it is acquired.
 type Source struct {
 	Pull   *Pull          `yaml:"pull"`
+	WebSub *WebSub        `yaml:"websub"`
 	TTL    *time.Duration `yaml:"ttl"` // nil: default; written 0 is an error
 	Fields Fields         `yaml:"fields"`
 }
@@ -33,6 +34,38 @@ type Pull struct {
 	Path       string        `yaml:"path"`
 	Interval   time.Duration `yaml:"interval"`
 	Timeout    time.Duration `yaml:"timeout"` // 0: default
+}
+
+// WebSub subscribes to an n8n topic. Paths resolve against the
+// connection's base_url.
+type WebSub struct {
+	Connection string        `yaml:"connection"`
+	Hub        string        `yaml:"hub"`
+	Topic      string        `yaml:"topic"`
+	Lease      time.Duration `yaml:"lease"`  // 0: default
+	Resync     time.Duration `yaml:"resync"` // 0: default
+}
+
+const (
+	defaultLease  = 10 * time.Minute
+	defaultResync = time.Hour
+	minLease      = time.Minute
+)
+
+// LeaseOrDefault is the requested lease, or the default.
+func (w WebSub) LeaseOrDefault() time.Duration {
+	if w.Lease == 0 {
+		return defaultLease
+	}
+	return w.Lease
+}
+
+// ResyncOrDefault is the fallback GET period, or the default.
+func (w WebSub) ResyncOrDefault() time.Duration {
+	if w.Resync == 0 {
+		return defaultResync
+	}
+	return w.Resync
 }
 
 // Fields is either `all` or a map from output name to JSON Pointer.
@@ -107,10 +140,15 @@ func (c Config) validateSource(id string, s Source) []error {
 	if !sourceIDPattern.MatchString(id) {
 		errs = append(errs, fmt.Errorf("%s: id must match %s", at, sourceIDPattern))
 	}
-	if s.Pull == nil {
-		errs = append(errs, fmt.Errorf("%s: needs a capability block (pull)", at))
-	} else {
+	switch {
+	case s.Pull == nil && s.WebSub == nil:
+		errs = append(errs, fmt.Errorf("%s: needs a capability block (pull or websub)", at))
+	case s.Pull != nil && s.WebSub != nil:
+		errs = append(errs, fmt.Errorf("%s: pull and websub are exclusive; websub already reads the topic", at))
+	case s.Pull != nil:
 		errs = append(errs, c.validatePull(at+".pull", *s.Pull)...)
+	default:
+		errs = append(errs, c.validateWebSub(at+".websub", *s.WebSub)...)
 	}
 	if s.TTL != nil && *s.TTL <= 0 {
 		errs = append(errs, fmt.Errorf("%s.ttl: must be positive; omit it for never", at))
@@ -139,6 +177,28 @@ func (c Config) validatePull(at string, p Pull) []error {
 	}
 	if p.Timeout < 0 {
 		errs = append(errs, fmt.Errorf("%s.timeout: must be positive", at))
+	}
+	return errs
+}
+
+func (c Config) validateWebSub(at string, w WebSub) []error {
+	var errs []error
+	if _, ok := c.Connections[w.Connection]; !ok {
+		errs = append(errs, fmt.Errorf("%s.connection: unknown connection %q", at, w.Connection))
+	}
+	for name, v := range map[string]string{"hub": w.Hub, "topic": w.Topic} {
+		if _, err := url.Parse(v); err != nil || v == "" {
+			errs = append(errs, fmt.Errorf("%s.%s: want a URL path", at, name))
+		}
+	}
+	if w.Lease != 0 && w.Lease < minLease {
+		errs = append(errs, fmt.Errorf("%s.lease: at least %v", at, minLease))
+	}
+	if w.Resync < 0 {
+		errs = append(errs, fmt.Errorf("%s.resync: must be positive", at))
+	}
+	if c.Server.CallbackBase == "" {
+		errs = append(errs, fmt.Errorf("%s: server.callback_base is required for websub", at))
 	}
 	return errs
 }

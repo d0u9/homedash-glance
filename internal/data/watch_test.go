@@ -1,0 +1,137 @@
+package data
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"sync"
+	"testing"
+	"testing/synctest"
+	"time"
+)
+
+type fakeWatcher struct {
+	mu      sync.Mutex
+	runs    int
+	running bool
+	fail    error
+	sink    Sink
+}
+
+func (w *fakeWatcher) Run(ctx context.Context, sink Sink) error {
+	w.mu.Lock()
+	w.runs++
+	w.running = true
+	w.sink = sink
+	fail := w.fail
+	w.mu.Unlock()
+	defer func() { w.mu.Lock(); w.running = false; w.mu.Unlock() }()
+	if fail != nil {
+		return fail
+	}
+	<-ctx.Done()
+	return nil
+}
+
+func (w *fakeWatcher) state() (int, bool, Sink) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.runs, w.running, w.sink
+}
+
+func sample(version, payload string) Sample {
+	return Sample{Version: version, Payload: json.RawMessage(payload)}
+}
+
+func TestWatcherFollowsClients(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := &fakeWatcher{}
+		svc := NewService([]SourceSpec{{ID: "m", Watcher: w, Fields: AllFields()}})
+		ctx, cancel := context.WithCancel(t.Context())
+		go svc.Run(ctx)
+		synctest.Wait()
+		if runs, _, _ := w.state(); runs != 0 {
+			t.Fatal("watcher started with no client")
+		}
+		sub, _, _ := svc.Subscribe()
+		synctest.Wait()
+		_, running, sink := w.state()
+		if !running {
+			t.Fatal("watcher not running with a client")
+		}
+		if err := sink.Accept(sample("2", `{"p":2}`)); err != nil {
+			t.Fatal(err)
+		}
+		_ = sink.Accept(sample("1", `{"p":1}`)) // older: dropped
+		<-sub.Notify()
+		if got := sub.Drain().Sources["m"].Current; string(got.Payload) != `{"p":2}` {
+			t.Fatalf("current %s, want version 2", got.Payload)
+		}
+		sub.Cancel()
+		synctest.Wait()
+		if _, running, _ := w.state(); running {
+			t.Fatal("watcher still running after client left")
+		}
+		cancel()
+	})
+}
+
+func TestWatcherFailureRestartsWithBackoff(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := &fakeWatcher{fail: &AcquisitionError{Code: CodeSubscribeFailed, Message: "no verification"}}
+		svc := NewService([]SourceSpec{{ID: "m", Watcher: w, Fields: AllFields()}})
+		ctx, cancel := context.WithCancel(t.Context())
+		go svc.Run(ctx)
+		sub, _, _ := svc.Subscribe()
+		<-sub.Notify()
+		if e := sub.Drain().Sources["m"].LastError; e == nil || e.Code != CodeSubscribeFailed {
+			t.Fatalf("error %+v", e)
+		}
+		time.Sleep(9 * time.Second)
+		synctest.Wait()
+		if runs, _, _ := w.state(); runs != 1 {
+			t.Fatalf("runs %d before backoff, want 1", runs)
+		}
+		time.Sleep(time.Second) // failures=1: 5s × 2 = 10s
+		synctest.Wait()
+		if runs, _, _ := w.state(); runs != 2 {
+			t.Fatalf("runs %d after backoff, want 2", runs)
+		}
+		cancel()
+	})
+}
+
+func TestNilReturnIsFailure(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := &fakeWatcher{fail: errors.New("x")}
+		svc := NewService([]SourceSpec{{ID: "m", Watcher: w, Fields: AllFields()}})
+		ctx, cancel := context.WithCancel(t.Context())
+		go svc.Run(ctx)
+		sub, _, _ := svc.Subscribe()
+		<-sub.Notify()
+		if e := sub.Drain().Sources["m"].LastError; e == nil || e.Code != CodeUnreachable {
+			t.Fatalf("error %+v", e)
+		}
+		cancel()
+	})
+}
+
+func TestVersionNewer(t *testing.T) {
+	cases := []struct {
+		a, b string
+		want bool
+	}{
+		{"10", "9", true},
+		{"9", "10", false},
+		{"010", "10", false},
+		{"5", "5", false},
+		{"2026-12-13T08:00:00Z", "2026-12-13T07:00:00Z", true},
+		{"", "5", true},
+		{"5", "", true},
+	}
+	for _, tc := range cases {
+		if got := versionNewer(tc.a, tc.b); got != tc.want {
+			t.Errorf("versionNewer(%q, %q) = %v, want %v", tc.a, tc.b, got, tc.want)
+		}
+	}
+}

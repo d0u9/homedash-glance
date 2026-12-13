@@ -28,6 +28,7 @@ type Options struct {
 	Heartbeat    time.Duration
 	BuildID      string
 	Static       fs.FS
+	WebSub       map[string]WebSubCallback // by source ID
 }
 
 type api struct {
@@ -41,6 +42,8 @@ func New(svc *data.Service, opts Options) *http.Server {
 	mux := http.NewServeMux()
 	mux.Handle("/", http.FileServerFS(opts.Static))
 	mux.HandleFunc("GET /api/v1/events", a.events)
+	mux.HandleFunc("GET "+webSubPrefix+"{source}", a.webSub)
+	mux.HandleFunc("POST "+webSubPrefix+"{source}", a.webSub)
 	mux.HandleFunc("/api/", notFoundJSON)
 	return &http.Server{
 		Addr:              opts.Listen,
