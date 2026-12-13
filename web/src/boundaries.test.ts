@@ -1,8 +1,23 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { expect, it } from "vitest";
 
 const root = new URL(".", import.meta.url).pathname;
+
+function imports(dir: string): { file: string; from: string }[] {
+  return readdirSync(join(root, dir), { recursive: true, encoding: "utf8" })
+    .filter((f) => /\.tsx?$/.test(f) && !f.includes(".test."))
+    .flatMap((f) => {
+      const file = join(root, dir, f);
+      const found = readFileSync(file, "utf8").matchAll(/(?:from|import)\s*\(?\s*"([^"]+)"/g);
+      return Array.from(found, (m) => ({ file: relative(root, file), from: m[1] ?? "" }));
+    });
+}
+
+it("market computation depends on kinds, time and the chart's point type only", () => {
+  const allowed = /^(\.\/\w+|\.\.\/(kinds\/\w+|i18n\/time|chart\/scale))$/;
+  expect(imports("market").filter((i) => !allowed.test(i.from))).toEqual([]);
+});
 
 // owners are the only files that may use a browser effect; everything else
 // is handed what it needs.

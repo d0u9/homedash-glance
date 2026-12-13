@@ -1,9 +1,25 @@
 import { en } from "./en";
 import { zhCN } from "./zh-CN";
 
+// WeatherGroup names a range of WMO weather codes; widgets map codes to
+// groups and catalogs name the groups.
+export type WeatherGroup =
+  | "clear"
+  | "mainlyClear"
+  | "partlyCloudy"
+  | "overcast"
+  | "fog"
+  | "drizzle"
+  | "rain"
+  | "snow"
+  | "showers"
+  | "snowShowers"
+  | "thunderstorm"
+  | "unknown";
+
 // Catalog is every piece of text the page shows. Templates hold {name}
-// placeholders that fill replaces. Dates and numbers come from Intl in the
-// catalog's locale, not from here.
+// placeholders that fill replaces. Dates, weekdays and numbers come from
+// Intl in the catalog's locale, not from here.
 export interface Catalog {
   locale: string;
   connecting: string;
@@ -23,6 +39,23 @@ export interface Catalog {
     invalid: string;
     acquisition: string;
   };
+  calendar: {
+    off: string;
+    workday: string;
+    leap: string;
+    lunarMonths: readonly string[]; // 12 names, month 1 first
+    lunarDays: readonly string[]; // 30 names, day 1 first
+  };
+  weather: Record<WeatherGroup, string> & {
+    feelsLike: string; // {t}
+    humidity: string; // {v}
+    wind: string; // {v}
+    uv: string; // {v}
+    aqi: string; // {v}
+    highLow: string; // {hi} {lo}
+  };
+  quote: { trading: string };
+  sensor: { offline: string };
 }
 
 // The only list of catalogs. Adding a locale is one file plus one entry.

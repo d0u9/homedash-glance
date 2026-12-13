@@ -25,7 +25,12 @@
         }
       },
       "style": {
-        "noJsxLiterals": "error"
+        "noJsxLiterals": {
+          "level": "error",
+          "options": {
+            "allowedStrings": ["°", "%", "/", "° /"]
+          }
+        }
       }
     }
   }

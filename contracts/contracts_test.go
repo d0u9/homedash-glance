@@ -1,8 +1,11 @@
 package contracts
 
 import (
+	"encoding/json"
 	"io/fs"
+	"os"
 	"path"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -139,6 +142,39 @@ func TestRegistry(t *testing.T) {
 	}
 	if r.Validate("example.none", []byte(`{}`)) == nil {
 		t.Error("unknown contract accepted")
+	}
+}
+
+// TestExamplesPassContracts checks every sample under examples/*/samples:
+// the envelope, then its data against the kind it names.
+func TestExamplesPassContracts(t *testing.T) {
+	r, err := NewRegistry(Files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	files, _ := filepath.Glob("../examples/*/samples/*.json")
+	if len(files) == 0 {
+		t.Fatal("no example samples found")
+	}
+	for _, f := range files {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := r.Validate("homedash.envelope", b); err != nil {
+			t.Errorf("%s: %v", f, err)
+			continue
+		}
+		var env struct {
+			Contract string          `json:"contract"`
+			Data     json.RawMessage `json:"data"`
+		}
+		if err := json.Unmarshal(b, &env); err != nil {
+			t.Fatal(err)
+		}
+		if err := r.Validate(env.Contract, env.Data); err != nil {
+			t.Errorf("%s: %v", f, err)
+		}
 	}
 }
 

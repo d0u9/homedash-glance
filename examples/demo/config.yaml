@@ -1,0 +1,30 @@
+# Demo with invented data. Serve the samples, then run the binary:
+#   python3 -m http.server 8090 --bind 127.0.0.1 --directory examples/demo
+#   go run ./cmd/homedash-glance -config examples/demo/config.yaml
+# Each sample is an envelope (contracts/envelope) of the source's kind.
+version: 1
+
+server:
+  listen: 127.0.0.1:8080
+  allowed_hosts: [localhost, 127.0.0.1]
+
+connections:
+  demo: {base_url: "http://127.0.0.1:8090"}
+
+sources:
+  calendar: {contract: homedash.calendar, pull: {connection: demo, path: /samples/calendar.json, interval: 1m}}
+  weather: {contract: homedash.weather, pull: {connection: demo, path: /samples/weather.json, interval: 1m}}
+  markets: {contract: homedash.quote, pull: {connection: demo, path: /samples/quote.json, interval: 30s}}
+  sensors: {contract: homedash.sensor, pull: {connection: demo, path: /samples/sensor.json, interval: 30s}}
+
+client:
+  locale: zh-CN
+
+dashboard:
+  title: Home
+  columns: 12
+  widgets:
+    - {type: calendar, title: Calendar, width: 4, bindings: {data: {source: calendar}}}
+    - {type: weather, title: Weather, width: 8, bindings: {data: {source: weather}}}
+    - {type: markets, title: Markets, width: 6, bindings: {data: {source: markets}}}
+    - {type: sensors, title: At home, width: 6, bindings: {data: {source: sensors}}}
