@@ -26,7 +26,7 @@
       "oneOf": [{ "$ref": "../common/schema.json#/$defs/Instant" }, { "type": "null" }]
     },
     "max_silence_seconds": {
-      "description": "The producer's promise: a newer sample, or the same one again, follows within this many seconds of observed_at. After that the data is expired. null: no promise, the data never expires.",
+      "description": "The producer's promise: a newer sample, or the same one again, follows within this many seconds of observed_at, or of receipt when observed_at is null. After that the data is expired. null: no promise, the data never expires.",
       "type": ["integer", "null"],
       "minimum": 1
     },
