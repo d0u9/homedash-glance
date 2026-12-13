@@ -179,6 +179,9 @@ func checkUnique(doc any, patterns []string) []Violation {
 	for _, p := range patterns {
 		seen := map[any]bool{}
 		for _, m := range expand(doc, p) {
+			if m.value == nil {
+				continue // null is no value, so it repeats freely
+			}
 			if seen[m.value] {
 				out = append(out, Violation{At: m.at, Message: fmt.Sprintf("%v is used twice", m.value)})
 			}

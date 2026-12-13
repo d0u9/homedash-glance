@@ -59,6 +59,7 @@ export interface Catalog {
     noReading: string;
     unmatched: string; // {refs}
     sizeMismatch: string; // {file}
+    loadFailed: string; // {file}
   };
 }
 

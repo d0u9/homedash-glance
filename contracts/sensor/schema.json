@@ -20,7 +20,7 @@
       }
     },
     "items": {
-      "description": "Measurements in display order. ids are unique.",
+      "description": "Measurements in display order. ids, and refs other than null, are unique.",
       "type": "array",
       "items": { "$ref": "#/$defs/Measurement" }
     }

@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"strings"
 	"time"
 )
@@ -67,7 +68,11 @@ func (src *source) mapPayload(payload []byte, now time.Time) ([]byte, *Acquisiti
 	}
 	out, err := src.spec.Mapper.Map(payload)
 	if err != nil {
-		return nil, &AcquisitionError{Code: CodeMappingFailed, Message: err.Error(), At: now}
+		// jq errors quote input values, and the input is the producer's raw
+		// payload, which the mapping exists to filter: the detail goes to
+		// the log only, never to browsers.
+		slog.Warn("mapping failed", "source", src.spec.ID, "err", err)
+		return nil, &AcquisitionError{Code: CodeMappingFailed, Message: "the mapping failed; the server log has the details", At: now}
 	}
 	if len(out) > MaxEntryBytes {
 		return nil, &AcquisitionError{Code: CodeTooLarge, Message: "mapping output exceeds the size limit", At: now}

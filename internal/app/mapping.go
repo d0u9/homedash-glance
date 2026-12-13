@@ -7,15 +7,6 @@ import (
 	"github.com/d0u9/homedash-glance/internal/mapping/jq"
 )
 
-// configRelative resolves a configured directory: a relative path is
-// relative to the configuration file.
-func configRelative(configPath, dir string) string {
-	if dir == "" || filepath.IsAbs(dir) {
-		return dir
-	}
-	return filepath.Join(filepath.Dir(configPath), dir)
-}
-
 // loadMapping reads and compiles one source's jq mapping. The file name
 // was checked by config.Validate, so it cannot leave dir.
 func loadMapping(dir, name string) (*jq.Mapping, error) {

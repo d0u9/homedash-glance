@@ -13,9 +13,11 @@ invalid:
   bad-id.json: /items/0/id
   missing-ref.json: /items/0
   empty-ref.json: /items/0/ref
+  duplicate-ref.json: /items/2/ref
 unique:
   - /groups/*/id
   - /items/*/id
+  - /items/*/ref
 references:
   - from: /items/*/group
     to: /groups/*/id

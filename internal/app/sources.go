@@ -50,11 +50,11 @@ type builtSources struct {
 	callbacks map[string]httpapi.WebSubCallback
 }
 
-// buildSources turns configured sources into core specs. Every source's
-// contract must be a message contract this build implements.
 // dirs are the resolved deployment directories the sources read.
 type dirs struct{ mappings, assets string }
 
+// buildSources turns configured sources into core specs. Every source's
+// contract must be a source kind this build implements.
 func buildSources(cfg config.Config, conns map[string]connection, reg contracts.Registry, d dirs) (builtSources, error) {
 	out := builtSources{callbacks: map[string]httpapi.WebSubCallback{}}
 	for _, id := range slices.Sorted(maps.Keys(cfg.Sources)) {
@@ -74,7 +74,7 @@ func buildSources(cfg config.Config, conns map[string]connection, reg contracts.
 		switch {
 		case src.File != nil:
 			spec.Fetcher = file.New(filepath.Join(d.assets, src.File.Name), src.Contract, version)
-			spec.Interval, spec.Timeout = src.File.IntervalOrDefault(), config.Pull{}.TimeoutOrDefault()
+			spec.Interval, spec.Timeout = src.File.IntervalOrDefault(), src.File.Timeout()
 		case src.WebSub != nil:
 			w, err := buildWatcher(cfg, conns, id, *src.WebSub)
 			if err != nil {

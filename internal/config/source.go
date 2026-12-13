@@ -42,7 +42,13 @@ type File struct {
 	Interval time.Duration `yaml:"interval"` // 0: default
 }
 
-const defaultFileInterval = 30 * time.Second
+const (
+	defaultFileInterval = 30 * time.Second
+	fileReadTimeout     = 5 * time.Second
+)
+
+// Timeout bounds one read of the file.
+func (File) Timeout() time.Duration { return fileReadTimeout }
 
 // IntervalOrDefault is the check period, or the default.
 func (f File) IntervalOrDefault() time.Duration {
@@ -138,6 +144,9 @@ func (c Config) validateSource(id string, s Source) []error {
 	}
 	if s.Mapping != "" && c.MappingsDir == "" {
 		errs = append(errs, fmt.Errorf("%s.mapping: needs mappings_dir", at))
+	}
+	if s.Mapping != "" && s.File != nil {
+		errs = append(errs, fmt.Errorf("%s.mapping: a file source holds the kind's data already; it takes no mapping", at))
 	}
 	return append(errs, c.validateCapability(at, s)...)
 }

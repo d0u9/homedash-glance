@@ -47,8 +47,22 @@ func TestSandbox(t *testing.T) {
 	}
 }
 
+func TestBigIntegersStayExact(t *testing.T) {
+	out, err := run(t, `.n | tostring`, `{"n":1797148800123456789}`)
+	if err != nil || out != `"1797148800123456789"` {
+		t.Fatalf("got %s, %v", out, err)
+	}
+}
+
 func TestCompileError(t *testing.T) {
 	if _, err := Compile("broken.jq", `{`); err == nil || !strings.Contains(err.Error(), "broken.jq") {
 		t.Fatalf("err %v, want the file name", err)
+	}
+}
+
+func TestLateError(t *testing.T) {
+	_, err := run(t, `.,error("late failure")`, "{}")
+	if err == nil || !strings.Contains(err.Error(), "late failure") {
+		t.Fatalf("unexpected error: %v", err)
 	}
 }

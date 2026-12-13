@@ -4,6 +4,7 @@ import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"fmt"
+	"log/slog"
 	"math"
 	"time"
 )
@@ -40,20 +41,25 @@ type envelope struct {
 func (src *source) openEnvelope(raw []byte, now time.Time) (envelope, *AcquisitionError) {
 	spec := src.spec
 	if err := spec.Validator.Validate(EnvelopeContract, raw); err != nil {
-		return envelope{}, rejected(now, "the envelope breaks %s: %v", EnvelopeContract, err)
+		return envelope{}, src.invalidDocument(now, EnvelopeContract, err)
 	}
 	var env envelope
 	if err := json.Unmarshal(raw, &env); err != nil {
-		return envelope{}, rejected(now, "the envelope could not be decoded: %v", err)
+		return envelope{}, src.invalidDocument(now, EnvelopeContract, err)
 	}
 	if env.Contract != spec.Contract || env.ContractVersion != spec.ContractVersion {
+		producer := env.Contract
+		if producer != spec.Contract {
+			slog.Warn("unexpected contract", "source", spec.ID, "contract", producer)
+			producer = "a different contract"
+		}
 		return envelope{}, &AcquisitionError{Code: CodeContractMismatch, At: now, Message: fmt.Sprintf(
 			"the producer sends %s version %d; this source expects %s version %d. "+
 				"Update the producer, change the source's contract, or bridge the old format with a mapping",
-			env.Contract, env.ContractVersion, spec.Contract, spec.ContractVersion)}
+			producer, env.ContractVersion, spec.Contract, spec.ContractVersion)}
 	}
 	if err := spec.Validator.Validate(spec.Contract, env.Data); err != nil {
-		return envelope{}, rejected(now, "data breaks %s version %d: %v", spec.Contract, spec.ContractVersion, err)
+		return envelope{}, src.invalidDocument(now, spec.Contract, err)
 	}
 	return env, nil
 }
@@ -81,4 +87,9 @@ func (env envelope) expiresAt(received time.Time) (*time.Time, *AcquisitionError
 
 func rejected(now time.Time, format string, args ...any) *AcquisitionError {
 	return &AcquisitionError{Code: CodeRejected, Message: fmt.Sprintf(format, args...), At: now}
+}
+
+func (src *source) invalidDocument(now time.Time, contract string, err error) *AcquisitionError {
+	slog.Warn("contract validation failed", "source", src.spec.ID, "contract", contract, "err", err)
+	return rejected(now, "invalid %s document; the server log has the details", contract)
 }

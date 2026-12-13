@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { fileURL } from "../data/protocol";
 import { type Catalog, fill } from "../i18n/catalog";
 import type { HomedashLayout, Marker } from "../kinds/layout";
 import type { HomedashSensor, Measurement } from "../kinds/sensor";
@@ -29,7 +30,8 @@ export function markerAt(image: Size, box: Size, point: Pick<Marker, "x" | "y">)
 export interface Pin {
   marker: Marker;
   name: string;
-  readings: Measurement[]; // in refs order; the first is the primary
+  primary: Measurement | undefined;
+  secondary: Measurement[];
   missing: string[]; // refs no measurement carries
 }
 
@@ -38,18 +40,17 @@ export function pins(layout: HomedashLayout, sensors: HomedashSensor | undefined
   const byRef = new Map<string, Measurement>();
   for (const m of sensors?.items ?? []) if (m.ref !== null) byRef.set(m.ref, m);
   return layout.items.map((marker) => {
-    const readings = marker.refs.flatMap((r) => byRef.get(r) ?? []);
+    const primary = byRef.get(marker.refs[0]);
     return {
       marker,
-      name: marker.name ?? readings[0]?.name ?? marker.refs[0],
-      readings,
+      name: marker.name ?? primary?.name ?? marker.refs[0],
+      primary,
+      secondary: marker.refs.slice(1).flatMap((r) => byRef.get(r) ?? []),
       missing: marker.refs.filter((r) => !byRef.has(r)),
     };
   });
 }
 
-// filesPath is where the server serves assets_dir.
-const filesPath = "/files/";
 // A marker shows its primary reading and up to two more.
 const visibleReadings = 3;
 
@@ -88,7 +89,8 @@ function PinView({
   at: { left: number; top: number };
   text: Catalog;
 }) {
-  const [primary, ...rest] = pin.readings.slice(0, visibleReadings);
+  const { primary } = pin;
+  const rest = pin.secondary.slice(0, visibleReadings - 1);
   const title = pin.missing.length
     ? `${pin.name} · ${fill(text.floorplan.unmatched, { refs: pin.missing.join(", ") })}`
     : pin.name;
@@ -116,8 +118,15 @@ function Plan({
   text: Catalog;
 }) {
   const { ref, size } = useBoxSize();
-  const [badSize, setBadSize] = useState(false);
   const { file, width, height } = layout.floorplan;
+  const src = fileURL(file);
+  // What the browser made of the file: its natural size, or failed. Mismatch
+  // is derived, so a layout that changes the size alone is checked again.
+  const [loaded, setLoaded] = useState<{ file: string; size?: Size }>();
+  const state = loaded?.file === file ? loaded : undefined;
+  const failed = state !== undefined && state.size === undefined;
+  const badSize =
+    state?.size !== undefined && (state.size.width !== width || state.size.height !== height);
   const image = { width, height };
   const r = size.width > 0 ? imageRect(image, size) : undefined;
   return (
@@ -125,22 +134,25 @@ function Plan({
       {r && (
         <img
           className="plan-image"
-          src={filesPath + encodeURIComponent(file)}
+          src={src}
           alt={text.floorplan.alt}
           style={r}
-          onLoad={(e) =>
-            setBadSize(
-              e.currentTarget.naturalWidth !== width || e.currentTarget.naturalHeight !== height,
-            )
-          }
+          onLoad={(e) => {
+            const { naturalWidth, naturalHeight } = e.currentTarget;
+            setLoaded({ file, size: { width: naturalWidth, height: naturalHeight } });
+          }}
+          onError={() => setLoaded({ file })}
         />
       )}
       {r &&
+        state?.size &&
         !badSize &&
+        !failed &&
         pinList.map((p) => (
           <PinView key={p.marker.id} pin={p} at={markerAt(image, size, p.marker)} text={text} />
         ))}
       {badSize && <p className="plan-error">{fill(text.floorplan.sizeMismatch, { file })}</p>}
+      {failed && <p className="plan-error">{fill(text.floorplan.loadFailed, { file })}</p>}
     </div>
   );
 }

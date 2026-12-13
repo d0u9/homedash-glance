@@ -3,6 +3,7 @@
 package jq
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -18,6 +19,12 @@ const Timeout = time.Second
 // Mapping is one compiled jq program. It is sandboxed: gojq gives it no
 // environment variables, no input or inputs and no file or network
 // access, and every run is cut off after Timeout.
+//
+// ponytail: memory is not bounded. One expression such as "x" * 1e9
+// allocates before the time limit can act, and gojq has no allocation
+// hook. Mappings are deployment code the operator trusts, like the
+// configuration; bound it by running mappings in a child process with a
+// memory limit if untrusted mappings ever need to run.
 type Mapping struct {
 	code *gojq.Code
 }
@@ -37,8 +44,11 @@ func Compile(name, src string) (*Mapping, error) {
 
 // Map runs the program on doc. It must produce exactly one value.
 func (m *Mapping) Map(doc []byte) ([]byte, error) {
+	// UseNumber keeps integers beyond 2^53 exact; gojq accepts json.Number.
+	dec := json.NewDecoder(bytes.NewReader(doc))
+	dec.UseNumber()
 	var in any
-	if err := json.Unmarshal(doc, &in); err != nil {
+	if err := dec.Decode(&in); err != nil {
 		return nil, err
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), Timeout)
@@ -48,7 +58,10 @@ func (m *Mapping) Map(doc []byte) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if _, more := iter.Next(); more {
+	if v, more := iter.Next(); more {
+		if err, ok := v.(error); ok {
+			return nil, runError(err)
+		}
 		return nil, errors.New("mapping produced more than one value")
 	}
 	return json.Marshal(out)
@@ -60,10 +73,14 @@ func next(iter gojq.Iter) (any, error) {
 		return nil, errors.New("mapping produced no value")
 	}
 	if err, isErr := v.(error); isErr {
-		if errors.Is(err, context.DeadlineExceeded) {
-			return nil, fmt.Errorf("mapping ran longer than %s", Timeout)
-		}
-		return nil, err
+		return nil, runError(err)
 	}
 	return v, nil
+}
+
+func runError(err error) error {
+	if errors.Is(err, context.DeadlineExceeded) {
+		return fmt.Errorf("mapping ran longer than %s", Timeout)
+	}
+	return err
 }

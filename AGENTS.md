@@ -182,6 +182,7 @@ something without a row adds the row and its owner in the same change.
 | Compute expiry and freshness      | `internal/data` constructors and methods | a stored freshness flag              |
 | Check data against a contract     | the injected contract validator          | hand-written shape checks            |
 | Turn a foreign format into a kind | the source's jq mapping                  | per-source code                      |
+| Read a deployment file            | a `file` source or `/files/` (assets_dir) | reads of deployment paths elsewhere  |
 | Type a kind in TypeScript         | types generated from `contracts/`        | hand-written interfaces              |
 | Show text to a user               | the locale catalog                       | string literals in components        |
 | Outbound HTTP                     | the shared `http.Client` per Connection  | a new client or `http.DefaultClient` |
@@ -223,6 +224,10 @@ Guarded now:
   ones fail where declared: `TestContractSuite` in `contracts`.
 - Example samples pass their contracts: `TestExamplesPassContracts` in
   `contracts`.
+- Fetcher selection: `TestFetchers` in `internal/app`.
+- File sources refuse a canceled fetch and anything but a regular file: `TestCanceledFetch` in `internal/provider/file`.
+- Public validation errors omit input: `TestMappedRejectionDoesNotQuoteData` in `internal/data`.
+- Late mapping errors: `TestLateError` in `internal/mapping/jq`.
 - Floor plan placement follows `contracts/layout/vectors.json`:
   `floorplan.test.ts` in `web/src/widgets`. ha-panel runs the same
   vectors.

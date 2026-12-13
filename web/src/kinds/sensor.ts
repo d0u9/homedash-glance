@@ -53,7 +53,7 @@ export interface HomedashSensor {
     name: string;
   }[];
   /**
-   * Measurements in display order. ids are unique.
+   * Measurements in display order. ids, and refs other than null, are unique.
    */
   items: Measurement[];
 }

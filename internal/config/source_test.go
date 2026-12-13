@@ -24,6 +24,7 @@ func TestSources(t *testing.T) {
 		{"missing contract", "sources:\n  w:\n    pull: {connection: n8n, path: /w, interval: 1m}\n", "contract: required"},
 		{"removed ttl", "sources:\n  w:\n    contract: homedash.weather\n    pull: {connection: n8n, path: /w, interval: 1m}\n    ttl: 1h\n", "field ttl not found"},
 		{"valid mapping", "mappings_dir: m\nsources:\n  w:\n    contract: homedash.weather\n    pull: {connection: n8n, path: /w, interval: 1m}\n    mapping: other-weather.jq\n", ""},
+		{"file with mapping", "assets_dir: a\nmappings_dir: m\nsources:\n  plan:\n    contract: homedash.layout\n    file: {name: layout.json}\n    mapping: plan.jq\n", "takes no mapping"},
 		{"mapping without dir", "sources:\n  w:\n    contract: homedash.weather\n    pull: {connection: n8n, path: /w, interval: 1m}\n    mapping: w.jq\n", "needs mappings_dir"},
 		{"mapping path", "mappings_dir: m\nsources:\n  w:\n    contract: homedash.weather\n    pull: {connection: n8n, path: /w, interval: 1m}\n    mapping: ../w.jq\n", "must be a file name"},
 		{"bad id", "sources:\n  Weather:\n    contract: homedash.weather\n    pull: {connection: n8n, path: /w, interval: 1m}\n", "id must match"},
