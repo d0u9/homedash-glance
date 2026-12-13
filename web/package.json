@@ -9,7 +9,8 @@
     "test": "vitest run --passWithNoTests",
     "lint": "biome check .",
     "format": "biome check --write .",
-    "check": "npm run lint && npm run test && npm run build"
+    "check": "node scripts/gen-kinds.mjs --check && npm run lint && npm run test && npm run build",
+    "kinds": "node scripts/gen-kinds.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",
@@ -20,6 +21,7 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "json-schema-to-typescript": "^16.0.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"

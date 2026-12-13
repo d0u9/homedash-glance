@@ -12,6 +12,7 @@ import (
 // Client holds settings sent to browsers with the snapshot.
 type Client struct {
 	HiddenDisconnect time.Duration `yaml:"hidden_disconnect"` // 0: browser default
+	Locale           string        `yaml:"locale"`            // BCP 47 tag; empty: English
 }
 
 // Dashboard is the single page's widget layout. The backend checks
@@ -96,24 +97,37 @@ func (c Config) validateBinding(at string, b Binding) []error {
 	return errs
 }
 
-// Public is the configuration browsers receive: client settings and the
-// dashboard, never connections, addresses, fields or credentials.
+// Public is the configuration browsers receive: client settings, each
+// source's kind and the dashboard, never connections, addresses or
+// credentials.
 type Public struct {
-	Client    PublicClient `json:"client"`
-	Dashboard Dashboard    `json:"dashboard"`
+	Client    PublicClient            `json:"client"`
+	Sources   map[string]PublicSource `json:"sources"`
+	Dashboard Dashboard               `json:"dashboard"`
+}
+
+// PublicSource is what a browser may know about a source: its kind.
+type PublicSource struct {
+	Contract string `json:"contract"`
 }
 
 // PublicClient carries client settings in protocol units.
 type PublicClient struct {
-	HiddenDisconnect int `json:"hidden_disconnect,omitempty"` // seconds
+	HiddenDisconnect int    `json:"hidden_disconnect,omitempty"` // seconds
+	Locale           string `json:"locale,omitempty"`
 }
 
 // Public returns the browser-facing configuration with defaults applied.
 func (c Config) Public() Public {
 	d := c.Dashboard
 	d.Columns = d.ColumnsOrDefault()
+	sources := make(map[string]PublicSource, len(c.Sources))
+	for id, s := range c.Sources {
+		sources[id] = PublicSource{Contract: s.Contract}
+	}
 	return Public{
-		Client:    PublicClient{HiddenDisconnect: int(c.Client.HiddenDisconnect / time.Second)},
+		Client:    PublicClient{HiddenDisconnect: int(c.Client.HiddenDisconnect / time.Second), Locale: c.Client.Locale},
+		Sources:   sources,
 		Dashboard: d,
 	}
 }

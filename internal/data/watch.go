@@ -3,7 +3,6 @@ package data
 import (
 	"context"
 	"errors"
-	"strings"
 	"time"
 )
 
@@ -75,8 +74,8 @@ type sourceSink struct {
 	src *source
 }
 
-// Accept runs the accept path. A sample whose version is not newer than
-// the current one is dropped silently.
+// Accept runs the accept path. A sample older than the current one is
+// dropped silently.
 func (k sourceSink) Accept(sample Sample) error {
 	now := time.Now()
 	cached, aerr := k.src.prepare(sample, now)
@@ -91,24 +90,4 @@ func (k sourceSink) Accept(sample Sample) error {
 		return aerr
 	}
 	return nil
-}
-
-// versionNewer reports whether version a wins over b. Without both
-// versions the later arrival wins. Digit strings compare as numbers;
-// others compare as strings (RFC 3339 times sort that way).
-func versionNewer(a, b string) bool {
-	if a == "" || b == "" {
-		return true
-	}
-	if isDigits(a) && isDigits(b) {
-		a, b = strings.TrimLeft(a, "0"), strings.TrimLeft(b, "0")
-		if len(a) != len(b) {
-			return len(a) > len(b)
-		}
-	}
-	return a > b
-}
-
-func isDigits(s string) bool {
-	return s != "" && strings.Trim(s, "0123456789") == ""
 }

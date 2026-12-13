@@ -1,18 +1,13 @@
 import type { BindingResult } from "../binding/resolve";
-
-const ISSUE_TEXT = {
-  missing: "no such field",
-  invalid: "invalid value",
-  acquisition: "update failed",
-} as const;
+import type { Catalog } from "../i18n/catalog";
 
 // InputStatus is the shared marker for a binding's freshness and issue.
-export function InputStatus({ input }: { input: BindingResult }) {
+export function InputStatus({ input, text }: { input: BindingResult; text: Catalog }) {
   if (input.freshness === "empty" && !input.issue)
-    return <span className="status">no data yet</span>;
+    return <span className="status">{text.status.noData}</span>;
   const parts: string[] = [];
-  if (input.freshness === "stale") parts.push("stale");
-  if (input.issue) parts.push(ISSUE_TEXT[input.issue]);
+  if (input.freshness === "stale") parts.push(text.status.stale);
+  if (input.issue) parts.push(text.status[input.issue]);
   return parts.length ? (
     <span className={`status ${input.issue ?? ""}`}>{parts.join(" · ")}</span>
   ) : null;

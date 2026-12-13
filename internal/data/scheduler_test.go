@@ -2,7 +2,6 @@ package data
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"sync"
 	"testing"
@@ -24,7 +23,7 @@ func (f *fakeFetcher) Fetch(context.Context) (Sample, error) {
 	if f.err != nil {
 		return Sample{}, f.err
 	}
-	return Sample{Payload: json.RawMessage(f.payload)}, nil
+	return env("1", f.payload), nil
 }
 
 func (f *fakeFetcher) set(payload string, err error) {
@@ -41,7 +40,8 @@ func (f *fakeFetcher) count() int {
 
 func newTestService(f Fetcher) *Service {
 	return NewService([]SourceSpec{{
-		ID: "w", Fetcher: f, Interval: time.Minute, Timeout: time.Second, TTL: 3 * time.Minute, Fields: AllFields(),
+		ID: "w", Fetcher: f, Interval: time.Minute, Timeout: time.Second,
+		Contract: testContract, ContractVersion: 1, Validator: testValidator{},
 	}})
 }
 
@@ -64,7 +64,7 @@ func TestPullOnlyWhileWatched(t *testing.T) {
 		}
 		<-sub.Notify()
 		batch := sub.Drain()
-		if c := batch.Sources["w"].Current; c == nil || string(c.Payload) != `{"t":1}` || c.ExpiresAt == nil {
+		if c := batch.Sources["w"].Current; c == nil || string(c.Data) != `{"t":1}` || c.ExpiresAt == nil {
 			t.Fatalf("first update %+v", batch.Sources["w"])
 		}
 

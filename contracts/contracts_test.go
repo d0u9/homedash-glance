@@ -1,8 +1,11 @@
 package contracts
 
 import (
+	"encoding/json"
 	"io/fs"
+	"os"
 	"path"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -114,4 +117,60 @@ func read(t *testing.T, name string) []byte {
 func firstLine(s string) string {
 	first, _, _ := strings.Cut(s, "\n")
 	return first
+}
+
+func TestRegistry(t *testing.T) {
+	r, err := NewRegistry(Files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v, ok := r.Version("homedash.sensor"); !ok || v != 1 {
+		t.Errorf("sensor version %d, %v", v, ok)
+	}
+	if _, ok := r.Version("homedash.common"); ok {
+		t.Error("a types contract has no message version")
+	}
+	if err := r.Validate("homedash.sensor", []byte(`{"groups":[],"items":[]}`)); err != nil {
+		t.Errorf("valid data: %v", err)
+	}
+	err = r.Validate("homedash.sensor", []byte(`{"groups":[]}`))
+	if err == nil || !strings.Contains(err.Error(), "items") {
+		t.Errorf("missing items: %v", err)
+	}
+	if r.Validate("example.none", []byte(`{}`)) == nil {
+		t.Error("unknown contract accepted")
+	}
+}
+
+// TestExamplesPassContracts checks every sample under examples/*/samples:
+// the envelope, then its data against the kind it names.
+func TestExamplesPassContracts(t *testing.T) {
+	r, err := NewRegistry(Files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	files, _ := filepath.Glob("../examples/*/samples/*.json")
+	if len(files) == 0 {
+		t.Fatal("no example samples found")
+	}
+	for _, f := range files {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := r.Validate("homedash.envelope", b); err != nil {
+			t.Errorf("%s: %v", f, err)
+			continue
+		}
+		var env struct {
+			Contract string          `json:"contract"`
+			Data     json.RawMessage `json:"data"`
+		}
+		if err := json.Unmarshal(b, &env); err != nil {
+			t.Fatal(err)
+		}
+		if err := r.Validate(env.Contract, env.Data); err != nil {
+			t.Errorf("%s: %v", f, err)
+		}
+	}
 }

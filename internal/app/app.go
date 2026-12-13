@@ -10,6 +10,7 @@ import (
 	"runtime/debug"
 	"time"
 
+	"github.com/d0u9/homedash-glance/contracts"
 	"github.com/d0u9/homedash-glance/internal/config"
 	"github.com/d0u9/homedash-glance/internal/data"
 	"github.com/d0u9/homedash-glance/internal/transport/httpapi"
@@ -28,7 +29,11 @@ func Run(ctx context.Context, configPath string) error {
 	if err != nil {
 		return err
 	}
-	built, err := buildSources(cfg, conns)
+	reg, err := contracts.NewRegistry(contracts.Files)
+	if err != nil {
+		return err
+	}
+	built, err := buildSources(cfg, conns, reg)
 	if err != nil {
 		return err
 	}

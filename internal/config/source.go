@@ -7,10 +7,6 @@ import (
 	"regexp"
 	"slices"
 	"time"
-
-	"go.yaml.in/yaml/v4"
-
-	"github.com/d0u9/homedash-glance/internal/jsonptr"
 )
 
 // Connection is an external system's address and credential reference.
@@ -19,13 +15,12 @@ type Connection struct {
 	BearerTokenEnv string `yaml:"bearer_token_env"`
 }
 
-// Source is one summary data source. Exactly one capability block says
-// how it is acquired.
+// Source is one summary data source. Contract names the kind it serves;
+// exactly one capability block says how it is acquired.
 type Source struct {
-	Pull   *Pull          `yaml:"pull"`
-	WebSub *WebSub        `yaml:"websub"`
-	TTL    *time.Duration `yaml:"ttl"` // nil: default; written 0 is an error
-	Fields Fields         `yaml:"fields"`
+	Contract string  `yaml:"contract"`
+	Pull     *Pull   `yaml:"pull"`
+	WebSub   *WebSub `yaml:"websub"`
 }
 
 // Pull fetches the source on an interval.
@@ -68,31 +63,15 @@ func (w WebSub) ResyncOrDefault() time.Duration {
 	return w.Resync
 }
 
-// Fields is either `all` or a map from output name to JSON Pointer.
-type Fields struct {
-	All bool
-	Map map[string]string
-}
-
-// UnmarshalYAML accepts the scalar `all` or a mapping.
-func (f *Fields) UnmarshalYAML(node *yaml.Node) error {
-	if node.Kind == yaml.ScalarNode {
-		if node.Value != "all" {
-			return fmt.Errorf("line %d: fields: want `all` or a mapping, got %q", node.Line, node.Value)
-		}
-		f.All = true
-		return nil
-	}
-	return node.Decode(&f.Map)
-}
-
 const (
 	defaultPullTimeout = 10 * time.Second
 	minPullInterval    = time.Second
-	pullTTLFactor      = 3
 )
 
-var sourceIDPattern = regexp.MustCompile(`^[a-z0-9_-]+$`)
+var (
+	sourceIDPattern = regexp.MustCompile(`^[a-z0-9_-]+$`)
+	contractPattern = regexp.MustCompile(`^[a-z0-9-]+\.[a-z0-9-]+$`)
+)
 
 // TimeoutOrDefault is the pull timeout, or the default.
 func (p Pull) TimeoutOrDefault() time.Duration {
@@ -100,18 +79,6 @@ func (p Pull) TimeoutOrDefault() time.Duration {
 		return defaultPullTimeout
 	}
 	return p.Timeout
-}
-
-// EffectiveTTL is the written TTL, or 3 × interval for pull sources.
-// 0 means the data never expires.
-func (s Source) EffectiveTTL() time.Duration {
-	if s.TTL != nil {
-		return *s.TTL
-	}
-	if s.Pull != nil {
-		return pullTTLFactor * s.Pull.Interval
-	}
-	return 0
 }
 
 func (c Config) validateConnections() []error {
@@ -140,6 +107,9 @@ func (c Config) validateSource(id string, s Source) []error {
 	if !sourceIDPattern.MatchString(id) {
 		errs = append(errs, fmt.Errorf("%s: id must match %s", at, sourceIDPattern))
 	}
+	if !contractPattern.MatchString(s.Contract) {
+		errs = append(errs, fmt.Errorf("%s.contract: required, a kind such as homedash.weather", at))
+	}
 	switch {
 	case s.Pull == nil && s.WebSub == nil:
 		errs = append(errs, fmt.Errorf("%s: needs a capability block (pull or websub)", at))
@@ -149,20 +119,6 @@ func (c Config) validateSource(id string, s Source) []error {
 		errs = append(errs, c.validatePull(at+".pull", *s.Pull)...)
 	default:
 		errs = append(errs, c.validateWebSub(at+".websub", *s.WebSub)...)
-		if s.TTL == nil {
-			errs = append(errs, fmt.Errorf("%s.ttl: required for websub (n8n's max_silence)", at))
-		}
-	}
-	if s.TTL != nil && *s.TTL <= 0 {
-		errs = append(errs, fmt.Errorf("%s.ttl: must be positive; omit it for never", at))
-	}
-	if !s.Fields.All && len(s.Fields.Map) == 0 {
-		errs = append(errs, fmt.Errorf("%s.fields: required (`all` or a mapping)", at))
-	}
-	for _, name := range slices.Sorted(maps.Keys(s.Fields.Map)) {
-		if _, err := jsonptr.Parse(s.Fields.Map[name]); err != nil {
-			errs = append(errs, fmt.Errorf("%s.fields.%s: %w", at, name, err))
-		}
 	}
 	return errs
 }

@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"strconv"
 	"time"
+
+	"github.com/d0u9/homedash-glance/internal/data"
 )
 
 // ServeVerify answers the hub's verification request. It echoes the
@@ -61,11 +63,7 @@ func (w *Watcher) ServePush(rw http.ResponseWriter, r *http.Request) {
 		http.Error(rw, "bad signature", http.StatusUnauthorized)
 		return
 	}
-	sample, err := parseEnvelope(body)
-	if err == nil {
-		err = sink.Accept(sample)
-	}
-	if err != nil {
+	if err := sink.Accept(data.Sample{Payload: body}); err != nil {
 		http.Error(rw, "rejected", http.StatusBadRequest)
 		return
 	}

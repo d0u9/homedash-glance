@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { en } from "../i18n/en";
 import { widgetKinds, widgetRegistry } from "./registry";
 
 it("has unique widget types", () => {
@@ -7,6 +8,6 @@ it("has unique widget types", () => {
 });
 
 it("reports bad options instead of rendering", () => {
-  const r = widgetRegistry.get("metric")?.render({ precision: "two" }, {}, 0);
+  const r = widgetRegistry.get("metric")?.render({ precision: "two" }, {}, { now: 0, text: en });
   expect(r?.ok).toBe(false);
 });

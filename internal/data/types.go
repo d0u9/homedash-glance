@@ -7,18 +7,19 @@ import (
 	"time"
 )
 
-// Sample is one complete piece of data from an acquisition adapter.
+// Sample is one complete envelope (contracts/envelope) from an
+// acquisition adapter, not yet checked.
 type Sample struct {
-	Payload    json.RawMessage
-	Version    string     // optional external monotonic version
-	ObservedAt *time.Time // optional
+	Payload json.RawMessage
 }
 
 // CachedSample is an accepted sample. Immutable after construction.
 type CachedSample struct {
-	Sample
-	ReceivedAt time.Time
-	ExpiresAt  *time.Time // nil means never expires
+	Data        json.RawMessage // the kind's data
+	DataVersion string
+	ObservedAt  *time.Time // nil: the producer does not know
+	ReceivedAt  time.Time
+	ExpiresAt   *time.Time // nil means never expires
 }
 
 // AcquisitionError is the public error of a source.

@@ -21,11 +21,11 @@ function parseOptions(raw: Readonly<Record<string, unknown>>): Parsed<MetricOpti
   return { ok: true, value: { precision: precision as number | undefined, unit } };
 }
 
-function Metric({ inputs, options }: WidgetProps<MetricOptions>) {
+function Metric({ inputs, options, text }: WidgetProps<MetricOptions>) {
   const input = inputs.value;
   if (!input) return null;
   const n = input.hasValue ? toNumber(input.value) : undefined;
-  const fmt = new Intl.NumberFormat(undefined, {
+  const fmt = new Intl.NumberFormat(text.locale, {
     minimumFractionDigits: options.precision,
     maximumFractionDigits: options.precision,
   });
@@ -35,14 +35,14 @@ function Metric({ inputs, options }: WidgetProps<MetricOptions>) {
         {typeof n === "number" ? fmt.format(n) : "–"}
         {options.unit && <span className="unit"> {options.unit}</span>}
       </span>
-      <InputStatus input={input} />
+      <InputStatus input={input} text={text} />
     </div>
   );
 }
 
 export const metric = defineWidget({
   type: "metric",
-  inputs: ["value"],
+  inputs: { value: null },
   parseOptions,
   Component: Metric,
 });

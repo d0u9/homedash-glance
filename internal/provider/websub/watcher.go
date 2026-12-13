@@ -206,11 +206,7 @@ func (w *Watcher) get(ctx context.Context, sink data.Sink) error {
 	if err != nil {
 		return err
 	}
-	sample, err := parseEnvelope(body)
-	if err != nil {
-		return err
-	}
-	return sink.Accept(sample)
+	return sink.Accept(data.Sample{Payload: body})
 }
 
 func (w *Watcher) authorize(req *http.Request) {

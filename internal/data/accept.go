@@ -1,9 +1,11 @@
 package data
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"time"
 )
 
@@ -14,19 +16,20 @@ const MaxEntryBytes = 4 << 20
 
 // Error codes of the browser protocol (architecture §4.3).
 const (
-	CodeTimeout         = "timeout"
-	CodeUnreachable     = "unreachable"
-	CodeHTTPStatus      = "http_status"
-	CodeInvalidJSON     = "invalid_json"
-	CodeTooLarge        = "too_large"
-	CodeRejected        = "rejected"
-	CodeSubscribeFailed = "subscribe_failed"
+	CodeTimeout          = "timeout"
+	CodeUnreachable      = "unreachable"
+	CodeHTTPStatus       = "http_status"
+	CodeInvalidJSON      = "invalid_json"
+	CodeTooLarge         = "too_large"
+	CodeRejected         = "rejected"
+	CodeSubscribeFailed  = "subscribe_failed"
+	CodeContractMismatch = "contract_mismatch"
 )
 
 func (e *AcquisitionError) Error() string { return e.Code + ": " + e.Message }
 
-// prepare runs the lock-free part of the accept path: size, JSON, fields,
-// expiry. Version and request checks happen under the lock in finish.
+// prepare runs the lock-free part of the accept path: size, JSON,
+// contract validation, expiry. The accept rule runs under the lock.
 func (src *source) prepare(sample Sample, now time.Time) (*CachedSample, *AcquisitionError) {
 	if len(sample.Payload) > MaxEntryBytes {
 		return nil, &AcquisitionError{Code: CodeTooLarge, Message: "payload exceeds the size limit", At: now}
@@ -34,23 +37,16 @@ func (src *source) prepare(sample Sample, now time.Time) (*CachedSample, *Acquis
 	if !json.Valid(sample.Payload) {
 		return nil, &AcquisitionError{Code: CodeInvalidJSON, Message: "payload is not valid JSON", At: now}
 	}
-	adapted, err := src.spec.Fields.adapt(sample.Payload)
-	if err != nil {
-		return nil, &AcquisitionError{Code: CodeRejected, Message: "fields could not be applied", At: now}
-	}
-	base := now
-	if sample.ObservedAt != nil {
-		base = *sample.ObservedAt
-	}
-	var expires *time.Time
-	if ttl := src.spec.TTL; ttl > 0 {
-		t := base.Add(ttl)
-		expires = &t
+	env, aerr := src.openEnvelope(sample.Payload, now)
+	if aerr != nil {
+		return nil, aerr
 	}
 	return &CachedSample{
-		Sample:     Sample{Payload: adapted, Version: sample.Version, ObservedAt: sample.ObservedAt},
-		ReceivedAt: now,
-		ExpiresAt:  expires,
+		Data:        env.Data,
+		DataVersion: env.DataVersion,
+		ObservedAt:  env.ObservedAt,
+		ReceivedAt:  now,
+		ExpiresAt:   env.expiresAt(now),
 	}, nil
 }
 
@@ -69,9 +65,10 @@ func toAcquisitionError(err error, now time.Time) *AcquisitionError {
 }
 
 // acceptLocked is the single commit point of the accept path, for pulls
-// and watchers alike. A failure keeps the current data and sets the
-// public error; a sample not newer than the current version is dropped.
-// The caller holds s.mu.
+// and watchers alike, and owns the accept rule. A failure keeps the
+// current data and sets the public error. A larger data_version replaces
+// the sample; an equal one confirms it, clearing the error; a smaller one
+// is dropped. The caller holds s.mu.
 func (s *Service) acceptLocked(src *source, cached *CachedSample, aerr *AcquisitionError) {
 	id := src.spec.ID
 	st := s.states[id]
@@ -81,9 +78,34 @@ func (s *Service) acceptLocked(src *source, cached *CachedSample, aerr *Acquisit
 		s.commitLocked(id, st)
 		return
 	}
-	if cur := st.Current; cur != nil && !versionNewer(cached.Version, cur.Version) {
-		return
+	if cur := st.Current; cur != nil {
+		switch compareVersions(cached.DataVersion, cur.DataVersion) {
+		case -1:
+			return
+		case 0:
+			cached = cur
+		}
 	}
 	src.failures = 0
+	if st.Current == cached && st.LastError == nil {
+		return
+	}
 	s.commitLocked(id, SourceState{Current: cached})
+}
+
+// compareVersions orders data versions like cmp.Compare. Digit strings
+// compare as numbers; others compare as strings (RFC 3339 UTC times sort
+// that way).
+func compareVersions(a, b string) int {
+	if isDigits(a) && isDigits(b) {
+		a, b = strings.TrimLeft(a, "0"), strings.TrimLeft(b, "0")
+		if c := cmp.Compare(len(a), len(b)); c != 0 {
+			return c
+		}
+	}
+	return strings.Compare(a, b)
+}
+
+func isDigits(s string) bool {
+	return s != "" && strings.Trim(s, "0123456789") == ""
 }

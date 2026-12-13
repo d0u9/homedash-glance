@@ -22,7 +22,8 @@ export interface SourceDTO {
 }
 
 export interface PublicConfig {
-  client?: { hidden_disconnect?: number }; // seconds
+  client?: { hidden_disconnect?: number; locale?: string }; // hidden_disconnect in seconds
+  sources?: Record<string, { contract: string }>;
   dashboard?: DashboardSpec;
 }
 

@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/url"
 	"os"
+	"regexp"
 	"time"
 
 	"go.yaml.in/yaml/v4"
@@ -29,6 +30,10 @@ type Server struct {
 	Heartbeat    time.Duration `yaml:"heartbeat"`     // 0 means the default
 	CallbackBase string        `yaml:"callback_base"` // how n8n reaches this server
 }
+
+// localePattern accepts BCP 47 language tags. Which locales have
+// catalogs is the frontend's registry, which falls back to English.
+var localePattern = regexp.MustCompile(`^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$`)
 
 // defaultHeartbeat is the SSE heartbeat period when none is written.
 const defaultHeartbeat = 15 * time.Second
@@ -87,6 +92,9 @@ func (c Config) Validate() error {
 		if u, err := url.Parse(c.Server.CallbackBase); err != nil || !u.IsAbs() || u.Host == "" {
 			errs = append(errs, errors.New("server.callback_base: want an absolute URL"))
 		}
+	}
+	if l := c.Client.Locale; l != "" && !localePattern.MatchString(l) {
+		errs = append(errs, fmt.Errorf("client.locale: want a BCP 47 tag such as en or zh-CN, got %q", l))
 	}
 	errs = append(errs, c.validateConnections()...)
 	errs = append(errs, c.validateSources()...)

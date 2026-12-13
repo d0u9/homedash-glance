@@ -2,7 +2,6 @@ package data
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"sync"
 	"testing"
@@ -39,14 +38,10 @@ func (w *fakeWatcher) state() (int, bool, Sink) {
 	return w.runs, w.running, w.sink
 }
 
-func sample(version, payload string) Sample {
-	return Sample{Version: version, Payload: json.RawMessage(payload)}
-}
-
 func TestWatcherFollowsClients(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w := &fakeWatcher{}
-		svc := NewService([]SourceSpec{{ID: "m", Watcher: w, Fields: AllFields()}})
+		svc := NewService([]SourceSpec{{ID: "m", Watcher: w, Contract: testContract, ContractVersion: 1, Validator: testValidator{}}})
 		ctx, cancel := context.WithCancel(t.Context())
 		go svc.Run(ctx)
 		synctest.Wait()
@@ -59,13 +54,13 @@ func TestWatcherFollowsClients(t *testing.T) {
 		if !running {
 			t.Fatal("watcher not running with a client")
 		}
-		if err := sink.Accept(sample("2", `{"p":2}`)); err != nil {
+		if err := sink.Accept(env("2", `{"p":2}`)); err != nil {
 			t.Fatal(err)
 		}
-		_ = sink.Accept(sample("1", `{"p":1}`)) // older: dropped
+		_ = sink.Accept(env("1", `{"p":1}`)) // older: dropped
 		<-sub.Notify()
-		if got := sub.Drain().Sources["m"].Current; string(got.Payload) != `{"p":2}` {
-			t.Fatalf("current %s, want version 2", got.Payload)
+		if got := sub.Drain().Sources["m"].Current; string(got.Data) != `{"p":2}` {
+			t.Fatalf("current %s, want version 2", got.Data)
 		}
 		sub.Cancel()
 		synctest.Wait()
@@ -79,7 +74,7 @@ func TestWatcherFollowsClients(t *testing.T) {
 func TestWatcherFailureRestartsWithBackoff(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w := &fakeWatcher{fail: &AcquisitionError{Code: CodeSubscribeFailed, Message: "no verification"}}
-		svc := NewService([]SourceSpec{{ID: "m", Watcher: w, Fields: AllFields()}})
+		svc := NewService([]SourceSpec{{ID: "m", Watcher: w, Contract: testContract, ContractVersion: 1, Validator: testValidator{}}})
 		ctx, cancel := context.WithCancel(t.Context())
 		go svc.Run(ctx)
 		sub, _, _ := svc.Subscribe()
@@ -104,7 +99,7 @@ func TestWatcherFailureRestartsWithBackoff(t *testing.T) {
 func TestNilReturnIsFailure(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w := &fakeWatcher{fail: errors.New("x")}
-		svc := NewService([]SourceSpec{{ID: "m", Watcher: w, Fields: AllFields()}})
+		svc := NewService([]SourceSpec{{ID: "m", Watcher: w, Contract: testContract, ContractVersion: 1, Validator: testValidator{}}})
 		ctx, cancel := context.WithCancel(t.Context())
 		go svc.Run(ctx)
 		sub, _, _ := svc.Subscribe()
@@ -114,24 +109,4 @@ func TestNilReturnIsFailure(t *testing.T) {
 		}
 		cancel()
 	})
-}
-
-func TestVersionNewer(t *testing.T) {
-	cases := []struct {
-		a, b string
-		want bool
-	}{
-		{"10", "9", true},
-		{"9", "10", false},
-		{"010", "10", false},
-		{"5", "5", false},
-		{"2026-12-13T08:00:00Z", "2026-12-13T07:00:00Z", true},
-		{"", "5", true},
-		{"5", "", true},
-	}
-	for _, tc := range cases {
-		if got := versionNewer(tc.a, tc.b); got != tc.want {
-			t.Errorf("versionNewer(%q, %q) = %v, want %v", tc.a, tc.b, got, tc.want)
-		}
-	}
 }

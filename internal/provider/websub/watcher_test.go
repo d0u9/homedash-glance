@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -113,7 +114,7 @@ func TestSubscribeGetAndPush(t *testing.T) {
 	go func() { done <- w.Run(ctx, sink) }()
 
 	<-sink.got // initial GET after verification
-	if s := sink.samples[0]; s.Version != "5" || string(s.Payload) != `{"p":5}` || s.ObservedAt == nil {
+	if s := sink.samples[0]; !strings.Contains(string(s.Payload), `"data":{"p":5}`) {
 		t.Fatalf("initial sample %+v", s)
 	}
 	hub.mu.Lock()
@@ -123,7 +124,7 @@ func TestSubscribeGetAndPush(t *testing.T) {
 		t.Fatalf("push status %d", code)
 	}
 	<-sink.got
-	if s := sink.samples[1]; s.Version != "6" {
+	if s := sink.samples[1]; !strings.Contains(string(s.Payload), `"version":6`) {
 		t.Fatalf("pushed sample %+v", s)
 	}
 	if code := hub.push(t, `{"version":7,"data":{}}`, "wrong-secret"); code != http.StatusUnauthorized {

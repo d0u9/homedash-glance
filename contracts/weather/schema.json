@@ -13,7 +13,7 @@
     }
   },
   "$defs": {
-    "Number": { "type": ["number", "null"], "description": "null when unknown." },
+    "Reading": { "type": ["number", "null"], "description": "null when unknown." },
     "Code": { "type": ["integer", "null"], "minimum": 0, "maximum": 99, "description": "WMO weather code; null when unknown." },
     "Place": {
       "type": "object",
@@ -47,14 +47,14 @@
       "properties": {
         "time": { "$ref": "../common/schema.json#/$defs/Instant", "description": "When these conditions were valid." },
         "weather_code": { "$ref": "#/$defs/Code" },
-        "temperature": { "$ref": "#/$defs/Number" },
-        "apparent_temperature": { "$ref": "#/$defs/Number" },
-        "humidity": { "$ref": "#/$defs/Number" },
-        "precipitation": { "$ref": "#/$defs/Number" },
-        "wind_speed": { "$ref": "#/$defs/Number" },
-        "wind_direction": { "$ref": "#/$defs/Number" },
-        "wind_gusts": { "$ref": "#/$defs/Number" },
-        "uv_index": { "$ref": "#/$defs/Number" }
+        "temperature": { "$ref": "#/$defs/Reading" },
+        "apparent_temperature": { "$ref": "#/$defs/Reading" },
+        "humidity": { "$ref": "#/$defs/Reading" },
+        "precipitation": { "$ref": "#/$defs/Reading" },
+        "wind_speed": { "$ref": "#/$defs/Reading" },
+        "wind_direction": { "$ref": "#/$defs/Reading" },
+        "wind_gusts": { "$ref": "#/$defs/Reading" },
+        "uv_index": { "$ref": "#/$defs/Reading" }
       }
     },
     "Day": {
@@ -63,12 +63,12 @@
       "properties": {
         "date": { "$ref": "../common/schema.json#/$defs/Date" },
         "weather_code": { "$ref": "#/$defs/Code" },
-        "temperature_max": { "$ref": "#/$defs/Number" },
-        "temperature_min": { "$ref": "#/$defs/Number" },
-        "precipitation_probability_max": { "$ref": "#/$defs/Number" },
+        "temperature_max": { "$ref": "#/$defs/Reading" },
+        "temperature_min": { "$ref": "#/$defs/Reading" },
+        "precipitation_probability_max": { "$ref": "#/$defs/Reading" },
         "sunrise": { "oneOf": [{ "$ref": "../common/schema.json#/$defs/Instant" }, { "type": "null" }], "description": "null in polar day or night." },
         "sunset": { "oneOf": [{ "$ref": "../common/schema.json#/$defs/Instant" }, { "type": "null" }], "description": "null in polar day or night." },
-        "uv_index_max": { "$ref": "#/$defs/Number" }
+        "uv_index_max": { "$ref": "#/$defs/Reading" }
       }
     },
     "Hour": {
@@ -77,8 +77,8 @@
       "properties": {
         "time": { "$ref": "../common/schema.json#/$defs/Instant", "description": "The start of the hour." },
         "weather_code": { "$ref": "#/$defs/Code" },
-        "temperature": { "$ref": "#/$defs/Number" },
-        "precipitation_probability": { "$ref": "#/$defs/Number" }
+        "temperature": { "$ref": "#/$defs/Reading" },
+        "precipitation_probability": { "$ref": "#/$defs/Reading" }
       }
     },
     "Air": {
@@ -86,9 +86,9 @@
       "required": ["time", "us_aqi", "european_aqi", "pm2_5"],
       "properties": {
         "time": { "$ref": "../common/schema.json#/$defs/Instant" },
-        "us_aqi": { "$ref": "#/$defs/Number" },
-        "european_aqi": { "$ref": "#/$defs/Number" },
-        "pm2_5": { "$ref": "#/$defs/Number", "description": "µg/m³." }
+        "us_aqi": { "$ref": "#/$defs/Reading" },
+        "european_aqi": { "$ref": "#/$defs/Reading" },
+        "pm2_5": { "$ref": "#/$defs/Reading", "description": "µg/m³." }
       }
     }
   }

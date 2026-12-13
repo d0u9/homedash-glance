@@ -1,0 +1,69 @@
+import { en } from "./en";
+import { zhCN } from "./zh-CN";
+
+// WeatherGroup names a range of WMO weather codes; widgets map codes to
+// groups and catalogs name the groups.
+export type WeatherGroup =
+  | "clear"
+  | "mainlyClear"
+  | "partlyCloudy"
+  | "overcast"
+  | "fog"
+  | "drizzle"
+  | "rain"
+  | "snow"
+  | "showers"
+  | "snowShowers"
+  | "thunderstorm"
+  | "unknown";
+
+// Catalog is every piece of text the page shows. Templates hold {name}
+// placeholders that fill replaces. Dates, weekdays and numbers come from
+// Intl in the catalog's locale, not from here.
+export interface Catalog {
+  locale: string;
+  connecting: string;
+  reconnecting: string;
+  disconnected: string;
+  noWidgets: string;
+  configError: string; // {message}
+  widgetFailed: string;
+  wrongKind: string; // {source} {contract} {kind}
+  status: {
+    noData: string;
+    stale: string;
+    missing: string;
+    invalid: string;
+    acquisition: string;
+  };
+  calendar: {
+    off: string;
+    workday: string;
+    leap: string;
+    lunarMonths: readonly string[]; // 12 names, month 1 first
+    lunarDays: readonly string[]; // 30 names, day 1 first
+  };
+  weather: Record<WeatherGroup, string> & {
+    feelsLike: string; // {t}
+    humidity: string; // {v}
+    wind: string; // {v}
+    uv: string; // {v}
+    aqi: string; // {v}
+    highLow: string; // {hi} {lo}
+  };
+  quote: { trading: string };
+  sensor: { offline: string };
+}
+
+// The only list of catalogs. Adding a locale is one file plus one entry.
+export const catalogs: readonly Catalog[] = [en, zhCN];
+
+// catalogFor returns the catalog for a locale, falling back to English.
+export function catalogFor(locale: string | undefined): Catalog {
+  return catalogs.find((c) => c.locale === locale) ?? en;
+}
+
+// fill replaces each {name} in template with params[name].
+export function fill(template: string, params: Readonly<Record<string, string | number>>): string {
+  return template.replace(/\{(\w+)\}/g, (m, k: string) => (k in params ? String(params[k]) : m));
+}

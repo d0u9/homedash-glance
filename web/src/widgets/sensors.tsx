@@ -1,56 +1,69 @@
+import type { Catalog } from "../i18n/catalog";
+import type { HomedashSensor, Measurement } from "../kinds/sensor";
 import { InputStatus } from "./InputStatus";
-import { clock, isRecord } from "./time";
-import { defineWidget, type WidgetProps } from "./types";
+import { clock } from "./time";
+import { defineWidget, kindData, type WidgetProps } from "./types";
 
-// Shape from docs/topics.md §4.
-interface Sensor {
-  name: string;
-  unit: string;
-  value: number | null;
-  humidity: number | null;
-  available: boolean;
-  last_reported: string | null;
+interface Section {
+  id: string;
+  name: string | null; // null: items with no group
+  items: Measurement[];
 }
 
-function Tile({ s }: { s: Sensor }) {
-  const ok = s.available && s.value !== null;
+// sections lists groups in their order, each with its items in item
+// order, then ungrouped items. Empty groups are left out.
+export function sections(data: HomedashSensor): Section[] {
+  const out: Section[] = data.groups.map((g) => ({
+    id: g.id,
+    name: g.name,
+    items: data.items.filter((m) => m.group === g.id),
+  }));
+  out.push({ id: "", name: null, items: data.items.filter((m) => m.group === null) });
+  return out.filter((s) => s.items.length > 0);
+}
+
+function Tile({ m, text }: { m: Measurement; text: Catalog }) {
+  const value = new Intl.NumberFormat(text.locale, { maximumFractionDigits: 1 });
   return (
-    <div className={`sensor ${ok ? "" : "offline"}`}>
-      <span className="muted">{s.name}</span>
+    <div className={`sensor ${m.value === null ? "offline" : ""}`}>
+      <span className="muted">{m.name}</span>
       <span className="sensor-value">
-        {ok ? (s.value as number).toFixed(1) : "–"}
-        <span className="unit">{s.unit}</span>
+        {m.value === null ? "–" : value.format(m.value)}
+        <span className="unit">{m.unit}</span>
       </span>
       <span className="muted small">
-        {!s.available ? "Offline" : s.humidity !== null ? `Humidity ${s.humidity}%` : " "}
-        {s.last_reported && ` · ${clock(s.last_reported)}`}
+        {m.value === null && text.sensor.offline}
+        {m.value !== null && m.updated_at && clock(m.updated_at, text.locale)}
       </span>
     </div>
   );
 }
 
-function Sensors({ inputs }: WidgetProps<Record<string, never>>) {
+function Sensors({ inputs, text }: WidgetProps<Record<string, never>>) {
   const input = inputs.data;
   if (!input) return null;
-  const v = input.hasValue && isRecord(input.value) ? input.value : undefined;
-  const all = isRecord(v?.sensors) ? (v.sensors as Record<string, Sensor>) : {};
-  const order = Array.isArray(v?.order) ? (v.order as string[]) : [];
+  const data = kindData(input, "homedash.sensor");
   return (
     <div>
-      <div className="sensors">
-        {order.map((id) => {
-          const s = all[id];
-          return s && <Tile key={id} s={s} />;
-        })}
-      </div>
-      <InputStatus input={input} />
+      {data &&
+        sections(data).map((s) => (
+          <div key={s.id} className="sensor-group">
+            {s.name && <h3 className="muted small">{s.name}</h3>}
+            <div className="sensors">
+              {s.items.map((m) => (
+                <Tile key={m.id} m={m} text={text} />
+              ))}
+            </div>
+          </div>
+        ))}
+      <InputStatus input={input} text={text} />
     </div>
   );
 }
 
 export const sensors = defineWidget({
   type: "sensors",
-  inputs: ["data"],
+  inputs: { data: "homedash.sensor" },
   parseOptions: () => ({ ok: true, value: {} }),
   Component: Sensors,
 });

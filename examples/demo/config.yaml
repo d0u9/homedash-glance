@@ -1,6 +1,7 @@
-# Demo with invented data. Serve the topics, then run the binary:
+# Demo with invented data. Serve the samples, then run the binary:
 #   python3 -m http.server 8090 --bind 127.0.0.1 --directory examples/demo
 #   go run ./cmd/homedash-glance -config examples/demo/config.yaml
+# Each sample is an envelope (contracts/envelope) of the source's kind.
 version: 1
 
 server:
@@ -11,10 +12,13 @@ connections:
   demo: {base_url: "http://127.0.0.1:8090"}
 
 sources:
-  calendar: {pull: {connection: demo, path: /topics/calendar.json, interval: 1m}, fields: all}
-  weather: {pull: {connection: demo, path: /topics/weather.json, interval: 1m}, fields: all}
-  markets: {pull: {connection: demo, path: /topics/markets.json, interval: 30s}, fields: all}
-  sensors: {pull: {connection: demo, path: /topics/sensors.json, interval: 30s}, fields: all}
+  calendar: {contract: homedash.calendar, pull: {connection: demo, path: /samples/calendar.json, interval: 1m}}
+  weather: {contract: homedash.weather, pull: {connection: demo, path: /samples/weather.json, interval: 1m}}
+  markets: {contract: homedash.quote, pull: {connection: demo, path: /samples/quote.json, interval: 30s}}
+  sensors: {contract: homedash.sensor, pull: {connection: demo, path: /samples/sensor.json, interval: 30s}}
+
+client:
+  locale: zh-CN
 
 dashboard:
   title: Home
@@ -22,5 +26,5 @@ dashboard:
   widgets:
     - {type: calendar, title: Calendar, width: 4, bindings: {data: {source: calendar}}}
     - {type: weather, title: Weather, width: 8, bindings: {data: {source: weather}}}
-    - {type: markets, title: Markets, width: 6, options: {ids: [aaa, bbb, ccc, ddd]}, bindings: {data: {source: markets}}}
+    - {type: markets, title: Markets, width: 6, bindings: {data: {source: markets}}}
     - {type: sensors, title: At home, width: 6, bindings: {data: {source: sensors}}}

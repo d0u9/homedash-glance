@@ -58,7 +58,7 @@ func toSourceDTO(st data.SourceState) sourceDTO {
 	var out sourceDTO
 	if c := st.Current; c != nil {
 		out.Sample = &sampleDTO{
-			Data:       c.Payload,
+			Data:       c.Data,
 			ObservedAt: utcPtr(c.ObservedAt),
 			ReceivedAt: c.ReceivedAt.UTC(),
 			ExpiresAt:  utcPtr(c.ExpiresAt),

@@ -20,8 +20,12 @@ type SourceSpec struct {
 	Watcher  Watcher
 	Interval time.Duration
 	Timeout  time.Duration
-	TTL      time.Duration // 0 means never expires
-	Fields   Fields
+
+	// Contract and ContractVersion are the kind the source declares; every
+	// sample must carry exactly these. Validator checks envelope and data.
+	Contract        string
+	ContractVersion int
+	Validator       Validator
 }
 
 // source is a spec plus its scheduling state, guarded by Service.mu.

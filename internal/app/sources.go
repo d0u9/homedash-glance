@@ -9,6 +9,7 @@ import (
 	"os"
 	"slices"
 
+	"github.com/d0u9/homedash-glance/contracts"
 	"github.com/d0u9/homedash-glance/internal/config"
 	"github.com/d0u9/homedash-glance/internal/data"
 	"github.com/d0u9/homedash-glance/internal/provider/httpfetch"
@@ -47,19 +48,17 @@ type builtSources struct {
 	callbacks map[string]httpapi.WebSubCallback
 }
 
-// buildSources turns configured sources into core specs.
-func buildSources(cfg config.Config, conns map[string]connection) (builtSources, error) {
+// buildSources turns configured sources into core specs. Every source's
+// contract must be a message contract this build implements.
+func buildSources(cfg config.Config, conns map[string]connection, reg contracts.Registry) (builtSources, error) {
 	out := builtSources{callbacks: map[string]httpapi.WebSubCallback{}}
 	for _, id := range slices.Sorted(maps.Keys(cfg.Sources)) {
 		src := cfg.Sources[id]
-		fields := data.AllFields()
-		if !src.Fields.All {
-			var err error
-			if fields, err = data.FieldMap(src.Fields.Map); err != nil {
-				return builtSources{}, fmt.Errorf("sources.%s.fields: %w", id, err)
-			}
+		version, ok := reg.Version(src.Contract)
+		if !ok {
+			return builtSources{}, fmt.Errorf("sources.%s.contract: %s is not a kind this build implements", id, src.Contract)
 		}
-		spec := data.SourceSpec{ID: id, TTL: src.EffectiveTTL(), Fields: fields}
+		spec := data.SourceSpec{ID: id, Contract: src.Contract, ContractVersion: version, Validator: reg}
 		if src.WebSub != nil {
 			w, err := buildWatcher(cfg, conns, id, *src.WebSub)
 			if err != nil {

@@ -1,0 +1,56 @@
+import type { Catalog } from "./catalog";
+
+const DIGITS = ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十"];
+
+export const zhCN: Catalog = {
+  locale: "zh-CN",
+  connecting: "连接中…",
+  reconnecting: "重新连接中…",
+  disconnected: "已断开",
+  noWidgets: "没有配置组件。",
+  configError: "配置错误：{message}",
+  widgetFailed: "组件渲染失败。",
+  wrongKind: "数据源 {source} 提供 {contract}，此输入需要 {kind}",
+  status: {
+    noData: "暂无数据",
+    stale: "已过期",
+    missing: "没有此字段",
+    invalid: "值无效",
+    acquisition: "更新失败",
+  },
+  calendar: {
+    off: "休",
+    workday: "班",
+    leap: "闰",
+    lunarMonths: ["正月", ...DIGITS.slice(1, 10).map((d) => `${d}月`), "冬月", "腊月"],
+    lunarDays: [
+      ...DIGITS.map((d) => `初${d}`),
+      ...DIGITS.slice(0, 9).map((d) => `十${d}`),
+      "二十",
+      ...DIGITS.slice(0, 9).map((d) => `廿${d}`),
+      "三十",
+    ],
+  },
+  weather: {
+    clear: "晴",
+    mainlyClear: "大致晴",
+    partlyCloudy: "多云",
+    overcast: "阴",
+    fog: "雾",
+    drizzle: "毛毛雨",
+    rain: "雨",
+    snow: "雪",
+    showers: "阵雨",
+    snowShowers: "阵雪",
+    thunderstorm: "雷雨",
+    unknown: "未知",
+    feelsLike: "体感 {t}°",
+    humidity: "湿度 {v}%",
+    wind: "风 {v} km/h",
+    uv: "UV {v}",
+    aqi: "AQI {v}",
+    highLow: "最高 {hi}° 最低 {lo}°",
+  },
+  quote: { trading: "交易中" },
+  sensor: { offline: "离线" },
+};

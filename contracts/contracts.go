@@ -6,6 +6,7 @@ package contracts
 import (
 	"bytes"
 	"embed"
+	"errors"
 	"fmt"
 	"io/fs"
 	"path"
@@ -131,7 +132,9 @@ func (c Contract) Check(doc []byte) ([]Violation, error) {
 
 func leaves(e *jsonschema.ValidationError, out []Violation) []Violation {
 	if len(e.Causes) == 0 {
-		return append(out, Violation{At: pointer(e.InstanceLocation), Message: e.Error()})
+		at := pointer(e.InstanceLocation)
+		msg := strings.TrimPrefix(e.Error(), "at '"+at+"': ")
+		return append(out, Violation{At: at, Message: msg})
 	}
 	for _, c := range e.Causes {
 		out = leaves(c, out)
@@ -213,4 +216,51 @@ func step(m match, seg string) []match {
 		}
 	}
 	return nil
+}
+
+// Registry is the loaded contracts by id. It implements the core's
+// Validator.
+type Registry map[string]Contract
+
+// NewRegistry loads every contract in fsys.
+func NewRegistry(fsys fs.FS) (Registry, error) {
+	list, err := Load(fsys)
+	if err != nil {
+		return nil, err
+	}
+	r := make(Registry, len(list))
+	for _, c := range list {
+		r[c.Spec.ID] = c
+	}
+	return r, nil
+}
+
+// Version is the version of a message contract, and whether one exists.
+func (r Registry) Version(id string) (int, bool) {
+	c, ok := r[id]
+	return c.Spec.Version, ok && c.Spec.Kind == "message"
+}
+
+// maxReported caps the violations one error lists.
+const maxReported = 5
+
+// Validate returns nil when doc follows the contract, or an error listing
+// its first violations by JSON Pointer.
+func (r Registry) Validate(id string, doc []byte) error {
+	c, ok := r[id]
+	if !ok {
+		return fmt.Errorf("unknown contract %s", id)
+	}
+	vs, err := c.Check(doc)
+	if err != nil || len(vs) == 0 {
+		return err
+	}
+	parts := make([]string, 0, maxReported+1)
+	for _, v := range vs[:min(len(vs), maxReported)] {
+		parts = append(parts, v.At+": "+v.Message)
+	}
+	if n := len(vs) - maxReported; n > 0 {
+		parts = append(parts, fmt.Sprintf("and %d more", n))
+	}
+	return errors.New(strings.Join(parts, "; "))
 }

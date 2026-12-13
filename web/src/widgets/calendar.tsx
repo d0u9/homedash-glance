@@ -1,111 +1,99 @@
+import type { Catalog } from "../i18n/catalog";
+import type { Day } from "../kinds/calendar";
 import { InputStatus } from "./InputStatus";
-import { isoDate, isRecord } from "./time";
-import { defineWidget, type WidgetProps } from "./types";
+import { formatDate, isoDate, mondayIndex, weekdayNames } from "./time";
+import { defineWidget, kindData, type WidgetProps } from "./types";
 
-// Shapes from docs/topics.md §1.
-interface Holiday {
-  region: string;
-  name: string;
-  off: boolean;
-}
-interface Day {
-  date: string;
-  weekday: number; // 1 = Monday … 7 = Sunday
-  lunar: { label: string; day: number; year: string; zodiac: string };
-  term: string | null;
-  festivals: string[];
-  holidays: Holiday[];
-}
-interface CalendarData {
-  timezone: string;
-  months: Record<string, Day[]>;
-}
+type Text = Catalog["calendar"];
 
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+// lunarName is the lunar month and day, such as 闰四月初五.
+export function lunarName(lunar: NonNullable<Day["lunar"]>, t: Text): string {
+  return `${lunar.leap ? t.leap : ""}${t.lunarMonths[lunar.month - 1]}${t.lunarDays[lunar.day - 1]}`;
+}
 
 // subLabel is the one line under a day number: festival, then solar term,
 // then the lunar day (the month name on the first day of a lunar month).
-export function subLabel(d: Day): string {
+export function subLabel(d: Day, t: Text): string {
   const festival = d.festivals[0];
   if (festival) return festival;
-  if (d.term) return d.term;
-  const label = d.lunar.label;
-  return d.lunar.day === 1 ? label.slice(0, -2) : label.slice(-2);
+  if (d.solar_term) return d.solar_term;
+  if (!d.lunar) return "";
+  if (d.lunar.day === 1) return `${d.lunar.leap ? t.leap : ""}${t.lunarMonths[d.lunar.month - 1]}`;
+  return t.lunarDays[d.lunar.day - 1] ?? "";
 }
 
-// badge marks days off and Chinese make-up working days.
-export function badge(d: Day): string | undefined {
-  if (d.holidays.some((h) => h.off)) return "Off";
-  if (d.holidays.some((h) => !h.off)) return "Work";
+// badge marks days off before make-up working days.
+export function badge(d: Day, t: Text): string | undefined {
+  if (d.holidays.some((h) => h.off)) return t.off;
+  if (d.holidays.some((h) => !h.off)) return t.workday;
   return undefined;
 }
 
-function DayCell({ day, today }: { day: Day; today: string }) {
-  const b = badge(day);
+function DayCell({ day, today, t }: { day: Day; today: string; t: Text }) {
+  const b = badge(day, t);
   const cls = [
     "day",
-    day.date === today && "today",
-    day.weekday >= 6 && "weekend",
-    b === "Off" && "off",
+    day.id === today && "today",
+    mondayIndex(day.id) >= 5 && "weekend",
+    b === t.off && "off",
   ];
   return (
     <div className={cls.filter(Boolean).join(" ")}>
       {b && <span className="badge">{b}</span>}
-      <span className="num">{Number(day.date.slice(8))}</span>
-      <span className="sub">{subLabel(day)}</span>
+      <span className="num">{Number(day.id.slice(8))}</span>
+      <span className="sub">{subLabel(day, t)}</span>
     </div>
   );
 }
 
-function Today({ day }: { day: Day }) {
-  const names = [...day.festivals, ...day.holidays.map((h) => h.name), day.term].filter(Boolean);
+function Today({ day, text }: { day: Day; text: Catalog }) {
+  const names = [...day.festivals, ...day.holidays.map((h) => h.name), day.solar_term];
+  const unique = [...new Set(names.filter(Boolean))];
+  const lunar = day.lunar && `${day.lunar.year} ${lunarName(day.lunar, text.calendar)}`;
   return (
     <div className="cal-head">
       <div className="cal-date">
-        {Number(day.date.slice(5, 7))}/{Number(day.date.slice(8))}
-        <span className="cal-weekday">{WEEKDAYS[day.weekday - 1]}</span>
+        {formatDate(day.id, text.locale, { month: "long", day: "numeric" })}
+        <span className="cal-weekday">{formatDate(day.id, text.locale, { weekday: "long" })}</span>
       </div>
-      <div className="muted">
-        {day.lunar.year} ({day.lunar.zodiac}) {day.lunar.label}
-        {names.length > 0 && ` · ${[...new Set(names)].join(" · ")}`}
-      </div>
+      <div className="muted">{[lunar, ...unique].filter(Boolean).join(" · ")}</div>
     </div>
   );
 }
 
-function Calendar({ inputs, now }: WidgetProps<Record<string, never>>) {
+function Calendar({ inputs, now, text }: WidgetProps<Record<string, never>>) {
   const input = inputs.data;
   if (!input) return null;
-  const data =
-    input.hasValue && isRecord(input.value) ? (input.value as unknown as CalendarData) : undefined;
+  const data = kindData(input, "homedash.calendar");
   const today = data ? isoDate(now, data.timezone) : "";
-  const days = data?.months?.[today.slice(0, 7)] ?? [];
-  const todayDay = days.find((d) => d.date === today);
-  const lead = (days[0]?.weekday ?? 1) - 1;
+  const days = data?.items.filter((d) => d.id.startsWith(today.slice(0, 7))) ?? [];
+  const todayDay = days.find((d) => d.id === today);
+  const lead = days[0] ? mondayIndex(days[0].id) : 0;
   return (
     <div className="calendar">
-      {todayDay && <Today day={todayDay} />}
+      {todayDay && <Today day={todayDay} text={text} />}
       {days.length > 0 && (
         <div className="cal-grid">
-          {WEEKDAYS.map((w) => (
-            <span key={w} className="wd">
+          {weekdayNames(text.locale).map((w, i) => (
+            // Narrow names repeat (S, S); the position is the key.
+            <span key={i} className="wd">
               {w}
             </span>
           ))}
           {lead > 0 && <span style={{ gridColumn: `span ${lead}` }} />}
           {days.map((d) => (
-            <DayCell key={d.date} day={d} today={today} />
+            <DayCell key={d.id} day={d} today={today} t={text.calendar} />
           ))}
         </div>
       )}
-      <InputStatus input={input} />
+      <InputStatus input={input} text={text} />
     </div>
   );
 }
 
 export const calendar = defineWidget({
   type: "calendar",
-  inputs: ["data"],
+  inputs: { data: "homedash.calendar" },
   parseOptions: () => ({ ok: true, value: {} }),
   Component: Calendar,
 });

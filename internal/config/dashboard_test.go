@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-const withSource = base + "sources:\n  m:\n    pull: {connection: n8n, path: /m, interval: 1m}\n    fields: all\n"
+const withSource = base + "sources:\n  m:\n    contract: homedash.quote\n    pull: {connection: n8n, path: /m, interval: 1m}\n"
 
 func TestDashboard(t *testing.T) {
 	cases := []struct{ name, body, wantErr string }{
@@ -33,12 +33,12 @@ func TestDashboard(t *testing.T) {
 }
 
 func TestPublicConfig(t *testing.T) {
-	c, err := Load(writeFile(t, withSource+"client:\n  hidden_disconnect: 2m\ndashboard:\n  title: Home\n  widgets:\n    - type: metric\n      options: {precision: 2}\n      bindings:\n        value: {source: m, path: /qqq}\n"))
+	c, err := Load(writeFile(t, withSource+"client:\n  hidden_disconnect: 2m\n  locale: zh-CN\ndashboard:\n  title: Home\n  widgets:\n    - type: metric\n      options: {precision: 2}\n      bindings:\n        value: {source: m, path: /qqq}\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	b, _ := json.Marshal(c.Public())
-	want := `{"client":{"hidden_disconnect":120},"dashboard":{"title":"Home","columns":12,"widgets":[{"type":"metric","options":{"precision":2},"bindings":{"value":{"source":"m","path":"/qqq"}}}]}}`
+	want := `{"client":{"hidden_disconnect":120,"locale":"zh-CN"},"sources":{"m":{"contract":"homedash.quote"}},"dashboard":{"title":"Home","columns":12,"widgets":[{"type":"metric","options":{"precision":2},"bindings":{"value":{"source":"m","path":"/qqq"}}}]}}`
 	if string(b) != want {
 		t.Fatalf("got  %s\nwant %s", b, want)
 	}

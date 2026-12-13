@@ -41,7 +41,7 @@
           "description": "Prices of the current or last session, for a small chart. At most 200 points.",
           "allOf": [
             { "$ref": "../common/schema.json#/$defs/Series" },
-            { "properties": { "points": { "maxItems": 200 } } }
+            { "properties": { "points": { "type": "array", "maxItems": 200 } } }
           ]
         }
       }

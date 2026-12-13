@@ -201,7 +201,9 @@ something without a row adds the row and its owner in the same change.
   (dev, type generation).
 - A function stays within 60 lines, unless it is one flat table.
 - Run `make check` before every commit: `go vet`, `gofmt`, `go test -race`
-  and, in `web/`, `npm run check` (Biome, Vitest, type check, build).
+  and, in `web/`, `npm run check` (generated kinds current, Biome,
+  Vitest, type check, build). `npm run kinds` regenerates the kind types
+  after a contract changes.
   `npm run format` applies Biome's fixes.
 
 ## Guards
@@ -218,17 +220,23 @@ Guarded now:
   in `internal/guard`.
 - Every contract directory is complete; valid samples pass and invalid
   ones fail where declared: `TestContractSuite` in `contracts`.
+- Example samples pass their contracts: `TestExamplesPassContracts` in
+  `contracts`.
+- Generated kind types are current: `scripts/gen-kinds.mjs --check`, the
+  first step of `npm run check`.
+- Widgets declare a kind for each input: the `InputKinds` type in
+  `web/src/widgets/types.ts` admits only generated kind ids, checked by
+  the type check.
 
 Each rule below gets its test with the first code it applies to; until then
 it is kept by review.
 
 | Rule | Planned guard | Why none yet |
 | ---- | ------------- | ------------ |
-| Examples, demo data and recipes pass their contracts | contract suite test | demo still follows `docs/topics.md` |
+| Mapping recipes pass their contracts | contract suite test | no recipes yet |
 | Every source declares a kind | config schema | no config schema yet |
-| Widgets accept only declared kinds | registry test | kinds not declared yet |
-| Generated kind types are current | generation check | no generation yet |
-| No display strings in components | source scan test | no catalogs yet |
+| The host refuses a binding to another kind | host test | no component test setup yet |
+| No display strings in components | source scan test | not written yet |
 | Only `Sink.Accept` writes the cache | source scan test | not written yet |
 | No `http.DefaultClient`, no real `time.Sleep` in tests | source scan test | not written yet |
 | Only chart renderers import a chart library | import boundary test | no chart code yet |
@@ -247,13 +255,8 @@ Rules no test can see, kept by review:
 A change that cannot keep a rule adds its line here; the change that fixes
 it removes the line.
 
-- Widgets `calendar`, `weather`, `markets` and `sensors` read shapes from
-  `docs/topics.md`, a prose definition, with hand-written types, not the
-  kinds in `contracts/`.
-- Widgets hold display strings and the WMO code table in code.
-- Sources take raw JSON with `fields` projection and no kind; the accept
-  path has no contract validation or mapping.
-- An equal version is dropped without confirming the sample, so
-  `LastError` and failures stay after a successful refetch
-  (`internal/data/accept.go`).
-- `examples/demo` topics follow `docs/topics.md`, not contracts.
+- Configuration error details shown in widget cards (`WidgetHost`,
+  widgets' `parseOptions`) are English literals, not catalog entries.
+- `sources.*.contract` is checked against the build's contracts in
+  `internal/app`, not in `config.Validate`, because `config` does not
+  load contracts.
