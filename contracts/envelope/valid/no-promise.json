@@ -1,0 +1,10 @@
+{
+  "contract": "homedash.sensor",
+  "contract_version": 1,
+  "data_version": "2026-12-13T03:58:00Z",
+  "observed_at": null,
+  "max_silence_seconds": null,
+  "data": {
+    "items": []
+  }
+}

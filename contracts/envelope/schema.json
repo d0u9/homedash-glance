@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://homedash-glance.contracts/envelope/schema.json",
+  "title": "Envelope",
+  "description": "What every sample arrives in, pulled, pushed or read from a file. data is checked against the kind named by contract and contract_version.",
+  "type": "object",
+  "required": ["contract", "contract_version", "data_version", "observed_at", "max_silence_seconds", "data"],
+  "properties": {
+    "contract": {
+      "description": "The kind of data: homedash.<kind> for built-in kinds, <plugin>.<kind> for a plugin's.",
+      "type": "string",
+      "pattern": "^[a-z0-9-]+\\.[a-z0-9-]+$"
+    },
+    "contract_version": {
+      "description": "The version of that kind the data follows.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "data_version": {
+      "description": "Increases whenever data changes. Strings of digits compare as numbers, anything else lexically; an RFC 3339 UTC time of the change is a good choice. An equal value confirms the data already held.",
+      "type": "string",
+      "minLength": 1
+    },
+    "observed_at": {
+      "description": "When the producer last observed this data; null when it does not know. Expiry counts from here.",
+      "oneOf": [{ "$ref": "../common/schema.json#/$defs/Instant" }, { "type": "null" }]
+    },
+    "max_silence_seconds": {
+      "description": "The producer's promise: a newer sample, or the same one again, follows within this many seconds of observed_at. After that the data is expired. null: no promise, the data never expires.",
+      "type": ["integer", "null"],
+      "minimum": 1
+    },
+    "data": {
+      "description": "The kind's data.",
+      "type": "object"
+    }
+  }
+}

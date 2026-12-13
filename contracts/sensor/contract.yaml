@@ -1,0 +1,19 @@
+id: homedash.sensor
+version: 1
+kind: message
+owner: homedash-glance
+producer: any producer
+consumer: homedash-glance
+schema: schema.json
+invalid:
+  missing-group.json: /items/0
+  unknown-group.json: /items/0/group
+  duplicate-id.json: /items/1/id
+  fahrenheit.json: /items/0/unit
+  bad-id.json: /items/0/id
+unique:
+  - /groups/*/id
+  - /items/*/id
+references:
+  - from: /items/*/group
+    to: /groups/*/id

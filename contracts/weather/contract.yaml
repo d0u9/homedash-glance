@@ -1,0 +1,13 @@
+id: homedash.weather
+version: 1
+kind: message
+owner: homedash-glance
+producer: any producer
+consumer: homedash-glance
+schema: schema.json
+invalid:
+  code-out-of-range.json: /items/0/current/weather_code
+  missing-air.json: /items/0
+  date-with-time.json: /items/0/days/0/date
+unique:
+  - /items/*/id

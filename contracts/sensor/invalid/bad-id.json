@@ -1,0 +1,50 @@
+{
+  "groups": [
+    {
+      "id": "living",
+      "name": "Living room"
+    },
+    {
+      "id": "bedroom",
+      "name": "Bedroom"
+    }
+  ],
+  "items": [
+    {
+      "id": "Living Temp",
+      "name": "Temperature",
+      "group": "living",
+      "quantity": "temperature",
+      "unit": "°C",
+      "value": 21.6,
+      "updated_at": "2026-12-13T03:58:00Z"
+    },
+    {
+      "id": "living-hum",
+      "name": "Humidity",
+      "group": "living",
+      "quantity": "humidity",
+      "unit": "%",
+      "value": 52,
+      "updated_at": "2026-12-13T03:58:00Z"
+    },
+    {
+      "id": "bedroom-temp",
+      "name": "Temperature",
+      "group": "bedroom",
+      "quantity": "temperature",
+      "unit": "°C",
+      "value": null,
+      "updated_at": null
+    },
+    {
+      "id": "garage-co2",
+      "name": "Garage CO2",
+      "group": null,
+      "quantity": "co2",
+      "unit": "ppm",
+      "value": 640,
+      "updated_at": "2026-12-13T03:58:00Z"
+    }
+  ]
+}

@@ -52,14 +52,18 @@ The repository holds code, contracts and invented examples only.
   contract's `contract.yaml`.
 - **Contracts owned here live in `contracts/`**, one directory each: its
   `contract.yaml`, schema, rules and vectors, `valid/` and `invalid/`
-  samples. The directory is the list; there is no second index. Shared
+  samples. The directory is the list; there is no second index. What a
+  schema cannot say, unique values and references between fields, is
+  declared in `contract.yaml` (`unique`, `references`) and checked by the
+  same code in `contracts/contracts.go`, never by hand. Shared
   types (times, dates, time zones, `Series`, availability) live once in
   the common schema and are referenced, never repeated.
 - **Field rules.** Every field is required; `null` means unknown or
   unavailable. Fields a consumer can compute are not sent. Extra fields
   are allowed and ignored. Times are RFC 3339 UTC, dates `YYYY-MM-DD`,
   time zones IANA names, ids `[a-z0-9-]+` and stable. A quantity's unit is
-  fixed in its contract; display units are the frontend's choice.
+  fixed in its contract; only a generic kind such as `homedash.sensor`
+  carries a unit per item. Display units are the frontend's choice.
 - **Versions.** Each contract has one integer version, bumped only when a
   field is removed, renamed, retyped or changes meaning. The program
   supports exactly one version of each contract, with no compatibility
@@ -212,14 +216,15 @@ Guarded now:
 - Core imports: `TestCoreImports` in `internal/guard`.
 - Providers and transports never import each other: `TestAdapterImports`
   in `internal/guard`.
+- Every contract directory is complete; valid samples pass and invalid
+  ones fail where declared: `TestContractSuite` in `contracts`.
 
 Each rule below gets its test with the first code it applies to; until then
 it is kept by review.
 
 | Rule | Planned guard | Why none yet |
 | ---- | ------------- | ------------ |
-| Every contract directory is complete; valid samples pass, invalid ones fail where declared | contract suite test | no contracts yet |
-| Examples, demo data and recipes pass their contracts | contract suite test | no contracts yet |
+| Examples, demo data and recipes pass their contracts | contract suite test | demo still follows `docs/topics.md` |
 | Every source declares a kind | config schema | no config schema yet |
 | Widgets accept only declared kinds | registry test | kinds not declared yet |
 | Generated kind types are current | generation check | no generation yet |
@@ -243,8 +248,8 @@ A change that cannot keep a rule adds its line here; the change that fixes
 it removes the line.
 
 - Widgets `calendar`, `weather`, `markets` and `sensors` read shapes from
-  `docs/topics.md`, a prose definition, with hand-written types; there are
-  no contracts yet.
+  `docs/topics.md`, a prose definition, with hand-written types, not the
+  kinds in `contracts/`.
 - Widgets hold display strings and the WMO code table in code.
 - Sources take raw JSON with `fields` projection and no kind; the accept
   path has no contract validation or mapping.

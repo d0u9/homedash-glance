@@ -1,0 +1,11 @@
+id: homedash.envelope
+version: 1
+kind: message
+owner: homedash-glance
+producer: any producer
+consumer: homedash-glance
+schema: schema.json
+invalid:
+  no-data-version.json: ""
+  bad-contract.json: /contract
+  zero-silence.json: /max_silence_seconds

@@ -1,0 +1,216 @@
+// Package contracts holds the contracts homedash-glance owns and checks
+// documents against them. Each directory is one contract: contract.yaml,
+// its schema, and valid and invalid samples. The directory is the list.
+package contracts
+
+import (
+	"bytes"
+	"embed"
+	"fmt"
+	"io/fs"
+	"path"
+	"slices"
+	"strings"
+
+	"github.com/santhosh-tekuri/jsonschema/v6"
+	"go.yaml.in/yaml/v4"
+)
+
+// Files is every contract directory, embedded: the versions this build
+// implements (AGENTS.md, External interfaces).
+//
+//go:embed */contract.yaml */schema.json */valid/*.json */invalid/*.json
+var Files embed.FS
+
+// baseURL is the $id prefix every schema uses; it is resolved inside Files.
+const baseURL = "https://homedash-glance.contracts/"
+
+// Reference declares that each value at From must equal a value at To.
+type Reference struct {
+	From string `yaml:"from"`
+	To   string `yaml:"to"`
+}
+
+// Spec is one contract.yaml.
+type Spec struct {
+	ID         string            `yaml:"id"`
+	Version    int               `yaml:"version"`
+	Kind       string            `yaml:"kind"` // message or types
+	Owner      string            `yaml:"owner"`
+	Producer   string            `yaml:"producer"`
+	Consumer   string            `yaml:"consumer"`
+	Schema     string            `yaml:"schema"`
+	Invalid    map[string]string `yaml:"invalid"` // sample file: where it must fail
+	Unique     []string          `yaml:"unique"`
+	References []Reference       `yaml:"references"`
+}
+
+// Contract is a loaded contract: its directory, spec and compiled schema.
+type Contract struct {
+	Dir    string
+	Spec   Spec
+	schema *jsonschema.Schema
+}
+
+// Load reads and compiles every contract in fsys.
+func Load(fsys fs.FS) ([]Contract, error) {
+	dirs, err := fs.Glob(fsys, "*/contract.yaml")
+	if err != nil {
+		return nil, err
+	}
+	c := jsonschema.NewCompiler()
+	c.AssertFormat()
+	c.UseLoader(jsonschema.SchemeURLLoader{"https": fsLoader{fsys}})
+	out := make([]Contract, 0, len(dirs))
+	for _, f := range dirs {
+		dir := path.Dir(f)
+		spec, err := readSpec(fsys, f)
+		if err != nil {
+			return nil, err
+		}
+		s, err := c.Compile(baseURL + dir + "/" + spec.Schema)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", dir, err)
+		}
+		out = append(out, Contract{Dir: dir, Spec: spec, schema: s})
+	}
+	return out, nil
+}
+
+func readSpec(fsys fs.FS, name string) (Spec, error) {
+	b, err := fs.ReadFile(fsys, name)
+	if err != nil {
+		return Spec{}, err
+	}
+	var s Spec
+	dec := yaml.NewDecoder(bytes.NewReader(b))
+	dec.KnownFields(true)
+	if err := dec.Decode(&s); err != nil {
+		return Spec{}, fmt.Errorf("%s: %w", name, err)
+	}
+	return s, nil
+}
+
+type fsLoader struct{ fsys fs.FS }
+
+func (l fsLoader) Load(url string) (any, error) {
+	name, ok := strings.CutPrefix(url, baseURL)
+	if !ok {
+		return nil, fmt.Errorf("schema %s is outside the contracts", url)
+	}
+	b, err := fs.ReadFile(l.fsys, name)
+	if err != nil {
+		return nil, err
+	}
+	return jsonschema.UnmarshalJSON(bytes.NewReader(b))
+}
+
+// Violation is one way a document breaks a contract, at a JSON Pointer.
+type Violation struct {
+	At      string
+	Message string
+}
+
+// Check returns every violation of doc against the contract: the schema
+// first, then the declared unique and reference rules.
+func (c Contract) Check(doc []byte) ([]Violation, error) {
+	v, err := jsonschema.UnmarshalJSON(bytes.NewReader(doc))
+	if err != nil {
+		return nil, err
+	}
+	if err := c.schema.Validate(v); err != nil {
+		ve, ok := err.(*jsonschema.ValidationError)
+		if !ok {
+			return nil, err
+		}
+		return leaves(ve, nil), nil
+	}
+	out := checkUnique(v, c.Spec.Unique)
+	return append(out, checkReferences(v, c.Spec.References)...), nil
+}
+
+func leaves(e *jsonschema.ValidationError, out []Violation) []Violation {
+	if len(e.Causes) == 0 {
+		return append(out, Violation{At: pointer(e.InstanceLocation), Message: e.Error()})
+	}
+	for _, c := range e.Causes {
+		out = leaves(c, out)
+	}
+	return out
+}
+
+func pointer(tokens []string) string {
+	var b strings.Builder
+	for _, t := range tokens {
+		b.WriteString("/" + strings.NewReplacer("~", "~0", "/", "~1").Replace(t))
+	}
+	return b.String()
+}
+
+func checkUnique(doc any, patterns []string) []Violation {
+	var out []Violation
+	for _, p := range patterns {
+		seen := map[any]bool{}
+		for _, m := range expand(doc, p) {
+			if seen[m.value] {
+				out = append(out, Violation{At: m.at, Message: fmt.Sprintf("%v is used twice", m.value)})
+			}
+			seen[m.value] = true
+		}
+	}
+	return out
+}
+
+func checkReferences(doc any, refs []Reference) []Violation {
+	var out []Violation
+	for _, r := range refs {
+		targets := expand(doc, r.To)
+		for _, m := range expand(doc, r.From) {
+			if m.value == nil {
+				continue // null references nothing
+			}
+			if !slices.ContainsFunc(targets, func(t match) bool { return t.value == m.value }) {
+				out = append(out, Violation{At: m.at, Message: fmt.Sprintf("%v is not one of %s", m.value, r.To)})
+			}
+		}
+	}
+	return out
+}
+
+type match struct {
+	at    string
+	value any
+}
+
+// expand resolves a JSON Pointer whose "*" segments stand for every array
+// element.
+func expand(doc any, pattern string) []match {
+	cur := []match{{at: "", value: doc}}
+	for _, seg := range strings.Split(strings.TrimPrefix(pattern, "/"), "/") {
+		var next []match
+		for _, m := range cur {
+			next = append(next, step(m, seg)...)
+		}
+		cur = next
+	}
+	return cur
+}
+
+func step(m match, seg string) []match {
+	switch v := m.value.(type) {
+	case []any:
+		if seg != "*" {
+			return nil
+		}
+		out := make([]match, len(v))
+		for i, e := range v {
+			out[i] = match{at: fmt.Sprintf("%s/%d", m.at, i), value: e}
+		}
+		return out
+	case map[string]any:
+		if e, ok := v[seg]; ok {
+			return []match{{at: m.at + "/" + seg, value: e}}
+		}
+	}
+	return nil
+}

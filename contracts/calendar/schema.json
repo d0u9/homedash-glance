@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://homedash-glance.contracts/calendar/schema.json",
+  "title": "homedash.calendar",
+  "description": "Days with their public holidays and, where the producer supplies them, Chinese calendar facts. Weekdays, lunar labels and zodiac animals are computed by the consumer.",
+  "type": "object",
+  "required": ["timezone", "regions", "items"],
+  "properties": {
+    "timezone": { "$ref": "../common/schema.json#/$defs/TimeZone", "description": "The zone in which today is decided." },
+    "regions": {
+      "description": "Regions whose holidays are listed, in display order.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name"],
+        "properties": {
+          "id": { "$ref": "../common/schema.json#/$defs/Id" },
+          "name": { "$ref": "../common/schema.json#/$defs/Name" }
+        }
+      }
+    },
+    "items": {
+      "description": "Days in date order, with no gaps. The producer covers at least the current and the next month.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/Day" }
+    }
+  },
+  "$defs": {
+    "Day": {
+      "type": "object",
+      "required": ["id", "lunar", "solar_term", "festivals", "holidays"],
+      "properties": {
+        "id": { "$ref": "../common/schema.json#/$defs/Date", "description": "The date." },
+        "lunar": {
+          "description": "The Chinese lunisolar date; null when the producer does not supply it.",
+          "oneOf": [
+            {
+              "type": "object",
+              "required": ["year", "month", "day", "leap"],
+              "properties": {
+                "year": { "description": "The sexagenary year name, such as 丙午.", "type": "string", "minLength": 2, "maxLength": 2 },
+                "month": { "type": "integer", "minimum": 1, "maximum": 12 },
+                "day": { "type": "integer", "minimum": 1, "maximum": 30 },
+                "leap": { "description": "Whether month is a leap month.", "type": "boolean" }
+              }
+            },
+            { "type": "null" }
+          ]
+        },
+        "solar_term": { "description": "The solar term that starts on this day, such as 冬至; null when none.", "type": ["string", "null"] },
+        "festivals": { "description": "Traditional festivals on this day, such as 春节.", "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "holidays": {
+          "description": "Public holidays and make-up working days on this day, in region order.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["region", "id", "name", "off"],
+            "properties": {
+              "region": { "$ref": "../common/schema.json#/$defs/Id", "description": "The id of a region in regions." },
+              "id": { "description": "Stable for the same holiday every year, such as cn-new-year.", "$ref": "../common/schema.json#/$defs/Id" },
+              "name": { "$ref": "../common/schema.json#/$defs/Name" },
+              "off": { "description": "true: a day off. false: a working day in exchange for one, such as China's 调休.", "type": "boolean" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

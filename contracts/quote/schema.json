@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://homedash-glance.contracts/quote/schema.json",
+  "title": "homedash.quote",
+  "description": "Market instruments: indices, stocks, futures, exchange rates. Change, change percent and whether the market is trading are computed by the consumer from price, previous_close, session and the clock.",
+  "type": "object",
+  "required": ["items"],
+  "properties": {
+    "items": {
+      "description": "Instruments in display order. ids are unique.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/Instrument" }
+    }
+  },
+  "$defs": {
+    "Price": { "type": ["number", "null"], "description": "In the instrument's currency; null when unknown." },
+    "Instrument": {
+      "type": "object",
+      "required": ["id", "name", "symbol", "currency", "timezone", "price", "previous_close", "day_high", "day_low", "high_52w", "low_52w", "as_of", "session", "spark"],
+      "properties": {
+        "id": { "$ref": "../common/schema.json#/$defs/Id" },
+        "name": { "$ref": "../common/schema.json#/$defs/Name" },
+        "symbol": { "description": "The producer's ticker or code, shown as is.", "type": "string", "minLength": 1 },
+        "currency": { "description": "ISO 4217 code of the prices; null when not a price, such as an index.", "type": ["string", "null"], "pattern": "^[A-Z]{3}$" },
+        "timezone": { "$ref": "../common/schema.json#/$defs/TimeZone", "description": "The exchange's time zone." },
+        "price": { "$ref": "#/$defs/Price", "description": "The latest price." },
+        "previous_close": { "$ref": "#/$defs/Price", "description": "The close of the previous session: the base of today's change." },
+        "day_high": { "$ref": "#/$defs/Price" },
+        "day_low": { "$ref": "#/$defs/Price" },
+        "high_52w": { "$ref": "#/$defs/Price" },
+        "low_52w": { "$ref": "#/$defs/Price" },
+        "as_of": {
+          "description": "When price was traded or quoted; null when unknown.",
+          "oneOf": [{ "$ref": "../common/schema.json#/$defs/Instant" }, { "type": "null" }]
+        },
+        "session": {
+          "description": "The current or last regular trading session; null when unknown or the market never closes.",
+          "oneOf": [{ "$ref": "../common/schema.json#/$defs/Interval" }, { "type": "null" }]
+        },
+        "spark": {
+          "description": "Prices of the current or last session, for a small chart. At most 200 points.",
+          "allOf": [
+            { "$ref": "../common/schema.json#/$defs/Series" },
+            { "properties": { "points": { "maxItems": 200 } } }
+          ]
+        }
+      }
+    }
+  }
+}
