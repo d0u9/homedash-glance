@@ -7,8 +7,8 @@
   --muted: #86868b;
   --line: #d2d2d7;
   --accent: #0071e3;
-  --up: #e5484d;
-  --down: #30a46c;
+  --up: #30a46c;
+  --down: #e5484d;
   --off: #e5484d;
   font-family:
     -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
@@ -256,7 +256,7 @@ pre {
   width: 6px;
   height: 6px;
   border-radius: 3px;
-  background: var(--down);
+  background: #30a46c;
   margin-left: 0.4rem;
   vertical-align: middle;
 }
