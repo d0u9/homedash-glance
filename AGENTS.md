@@ -121,14 +121,15 @@ Guarded now:
 
 - Function length: `TestFunctionLength` in `internal/guard`, limit 60
   lines. Never raise the limit.
+- Core imports: `TestCoreImports` in `internal/guard`.
+- Providers and transports never import each other: `TestAdapterImports`
+  in `internal/guard`.
 
 Each rule below gets its test with the first code it applies to; until then
 it is kept by review.
 
 | Rule                                         | Planned guard          | Why none yet  |
 | -------------------------------------------- | ---------------------- | ------------- |
-| `internal/data` imports only the standard library and `internal/jsonptr` | import boundary test | not written yet |
-| Providers and transports never import each other | import boundary test | no code yet |
 | Only `Sink.Accept` writes the cache          | source scan test       | no code yet   |
 | No `http.DefaultClient`, no real `time.Sleep` in tests | source scan test | not written yet |
 | Registry IDs are unique                      | registry test          | no registries yet |

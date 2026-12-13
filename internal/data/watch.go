@@ -64,11 +64,8 @@ func (s *Service) watch(w watchStart) {
 	}
 	src.watchCancel()
 	src.watchCancel = nil
-	src.failures++
+	s.acceptLocked(src, nil, toAcquisitionError(err, now))
 	src.watchNext = now.Add(backoff(0, src.failures))
-	st := s.states[src.spec.ID]
-	st.LastError = toAcquisitionError(err, now)
-	s.commitLocked(src.spec.ID, st)
 	s.signalWake()
 }
 
@@ -83,23 +80,16 @@ type sourceSink struct {
 func (k sourceSink) Accept(sample Sample) error {
 	now := time.Now()
 	cached, aerr := k.src.prepare(sample, now)
-	s, id := k.s, k.src.spec.ID
+	s := k.s
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.closed {
 		return ErrClosed
 	}
-	st := s.states[id]
+	s.acceptLocked(k.src, cached, aerr)
 	if aerr != nil {
-		st.LastError = aerr
-		s.commitLocked(id, st)
 		return aerr
 	}
-	if cur := st.Current; cur != nil && !versionNewer(sample.Version, cur.Version) {
-		return nil
-	}
-	k.src.failures = 0
-	s.commitLocked(id, SourceState{Current: cached})
 	return nil
 }
 

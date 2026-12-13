@@ -149,6 +149,9 @@ func (c Config) validateSource(id string, s Source) []error {
 		errs = append(errs, c.validatePull(at+".pull", *s.Pull)...)
 	default:
 		errs = append(errs, c.validateWebSub(at+".websub", *s.WebSub)...)
+		if s.TTL == nil {
+			errs = append(errs, fmt.Errorf("%s.ttl: required for websub (n8n's max_silence)", at))
+		}
 	}
 	if s.TTL != nil && *s.TTL <= 0 {
 		errs = append(errs, fmt.Errorf("%s.ttl: must be positive; omit it for never", at))
@@ -186,9 +189,9 @@ func (c Config) validateWebSub(at string, w WebSub) []error {
 	if _, ok := c.Connections[w.Connection]; !ok {
 		errs = append(errs, fmt.Errorf("%s.connection: unknown connection %q", at, w.Connection))
 	}
-	for name, v := range map[string]string{"hub": w.Hub, "topic": w.Topic} {
-		if _, err := url.Parse(v); err != nil || v == "" {
-			errs = append(errs, fmt.Errorf("%s.%s: want a URL path", at, name))
+	for _, f := range []struct{ name, v string }{{"hub", w.Hub}, {"topic", w.Topic}} {
+		if _, err := url.Parse(f.v); err != nil || f.v == "" {
+			errs = append(errs, fmt.Errorf("%s.%s: want a URL path", at, f.name))
 		}
 	}
 	if w.Lease != 0 && w.Lease < minLease {

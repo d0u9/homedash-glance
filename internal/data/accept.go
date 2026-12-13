@@ -67,3 +67,23 @@ func toAcquisitionError(err error, now time.Time) *AcquisitionError {
 	}
 	return &AcquisitionError{Code: CodeUnreachable, Message: "request failed", At: now}
 }
+
+// acceptLocked is the single commit point of the accept path, for pulls
+// and watchers alike. A failure keeps the current data and sets the
+// public error; a sample not newer than the current version is dropped.
+// The caller holds s.mu.
+func (s *Service) acceptLocked(src *source, cached *CachedSample, aerr *AcquisitionError) {
+	id := src.spec.ID
+	st := s.states[id]
+	if aerr != nil {
+		st.LastError = aerr
+		src.failures++
+		s.commitLocked(id, st)
+		return
+	}
+	if cur := st.Current; cur != nil && !versionNewer(cached.Version, cur.Version) {
+		return
+	}
+	src.failures = 0
+	s.commitLocked(id, SourceState{Current: cached})
+}

@@ -123,18 +123,12 @@ func (s *Service) finish(d dueFetch, cached *CachedSample, aerr *AcquisitionErro
 		return
 	}
 	src.requestID = 0
-	id := src.spec.ID
-	st := s.states[id]
+	s.acceptLocked(src, cached, aerr)
 	if aerr == nil {
-		st = SourceState{Current: cached}
-		src.failures = 0
 		src.nextRefresh = now.Add(src.spec.Interval)
 	} else {
-		st.LastError = aerr
-		src.failures++
 		src.nextRefresh = now.Add(backoff(src.spec.Interval, src.failures))
 	}
-	s.commitLocked(id, st)
 	s.signalWake()
 }
 

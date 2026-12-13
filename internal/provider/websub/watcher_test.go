@@ -78,7 +78,7 @@ func (h *fakeHub) push(t *testing.T, body string, secret string) int {
 	req.Header.Set("webhook-id", "msg1")
 	req.Header.Set("webhook-timestamp", ts)
 	req.Header.Set("webhook-signature", "v1,"+sig)
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := (&http.Client{}).Do(req)
 	if err != nil {
 		t.Fatal(err)
 	}

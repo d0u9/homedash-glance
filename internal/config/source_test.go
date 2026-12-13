@@ -15,6 +15,7 @@ func TestSources(t *testing.T) {
 		{"no capability", "sources:\n  weather:\n    fields: all\n", "needs a capability"},
 		{"valid websub", "sources:\n  m:\n    websub: {connection: n8n, hub: /hub, topic: /topics/m}\n    ttl: 1h\n    fields: all\n", "callback_base is required"},
 		{"both blocks", "sources:\n  m:\n    pull: {connection: n8n, path: /w, interval: 1m}\n    websub: {connection: n8n, hub: /hub, topic: /t}\n    fields: all\n", "exclusive"},
+		{"websub without ttl", "sources:\n  m:\n    websub: {connection: n8n, hub: /hub, topic: /t}\n    fields: all\n", "ttl: required for websub"},
 		{"short lease", "sources:\n  m:\n    websub: {connection: n8n, hub: /hub, topic: /t, lease: 5s}\n    fields: all\n", "lease: at least"},
 		{"unknown connection", "sources:\n  w:\n    pull: {connection: nope, path: /w, interval: 1m}\n    fields: all\n", `unknown connection "nope"`},
 		{"short interval", "sources:\n  w:\n    pull: {connection: n8n, path: /w, interval: 10ms}\n    fields: all\n", "interval: at least"},
