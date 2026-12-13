@@ -34,7 +34,7 @@ function renderWidget(
     if (!b) return <ConfigError message={`bindings.${name} is required`} />;
     inputs[name] = resolveBinding(b, sources[b.source], serverNow);
   }
-  const r = def.render(spec.options ?? {}, inputs);
+  const r = def.render(spec.options ?? {}, inputs, serverNow);
   return r.ok ? r.value : <ConfigError message={r.error} />;
 }
 

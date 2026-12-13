@@ -6,6 +6,7 @@ export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
 export interface WidgetProps<TOptions> {
   inputs: Readonly<Record<string, BindingResult>>;
   options: TOptions;
+  now: number; // server-corrected clock in ms, for widgets that show "today"
 }
 
 // WidgetDefinition is one widget kind: the bindings it needs, how it reads
@@ -26,6 +27,7 @@ export interface RegisteredWidget {
   render: (
     rawOptions: Readonly<Record<string, unknown>>,
     inputs: Readonly<Record<string, BindingResult>>,
+    now: number,
   ) => Parsed<ReactNode>;
 }
 
@@ -33,10 +35,13 @@ export function defineWidget<T>(def: WidgetDefinition<T>): RegisteredWidget {
   return {
     type: def.type,
     inputs: def.inputs,
-    render: (raw, inputs) => {
+    render: (raw, inputs, now) => {
       const opts = def.parseOptions(raw);
       if (!opts.ok) return opts;
-      return { ok: true, value: createElement(def.Component, { inputs, options: opts.value }) };
+      return {
+        ok: true,
+        value: createElement(def.Component, { inputs, options: opts.value, now }),
+      };
     },
   };
 }

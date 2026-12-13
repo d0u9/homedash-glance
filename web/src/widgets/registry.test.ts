@@ -7,6 +7,6 @@ it("has unique widget types", () => {
 });
 
 it("reports bad options instead of rendering", () => {
-  const r = widgetRegistry.get("metric")?.render({ precision: "two" }, {});
+  const r = widgetRegistry.get("metric")?.render({ precision: "two" }, {}, 0);
   expect(r?.ok).toBe(false);
 });

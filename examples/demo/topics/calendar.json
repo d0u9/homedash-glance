@@ -1,0 +1,973 @@
+{
+ "timezone": "Asia/Shanghai",
+ "regions": [
+  {
+   "id": "xx",
+   "name": "示例地区"
+  },
+  {
+   "id": "cn",
+   "name": "中国",
+   "provisional": false
+  }
+ ],
+ "months": {
+  "2026-12": [
+   {
+    "date": "2026-12-01",
+    "weekday": 2,
+    "lunar": {
+     "label": "十月廿三",
+     "month": 10,
+     "day": 23,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2026-12-02",
+    "weekday": 3,
+    "lunar": {
+     "label": "十月廿四",
+     "month": 10,
+     "day": 24,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2026-12-03",
+    "weekday": 4,
+    "lunar": {
+     "label": "十月廿五",
+     "month": 10,
+     "day": 25,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2026-12-04",
+    "weekday": 5,
+    "lunar": {
+     "label": "十月廿六",
+     "month": 10,
+     "day": 26,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2026-12-05",
+    "weekday": 6,
+    "lunar": {
+     "label": "十月廿七",
+     "month": 10,
+     "day": 27,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2026-12-06",
+    "weekday": 7,
+    "lunar": {
+     "label": "十月廿八",
+     "month": 10,
+     "day": 28,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2026-12-07",
+    "weekday": 1,
+    "lunar": {
+     "label": "十月廿九",
+     "month": 10,
+     "day": 29,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2026-12-08",
+    "weekday": 2,
+    "lunar": {
+     "label": "十月三十",
+     "month": 10,
+     "day": 30,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2026-12-09",
+    "weekday": 3,
+    "lunar": {
+     "label": "十一月初一",
+     "month": 11,
+     "day": 1,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2026-12-10",
+    "weekday": 4,
+    "lunar": {
+     "label": "十一月初二",
+     "month": 11,
+     "day": 2,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2026-12-11",
+    "weekday": 5,
+    "lunar": {
+     "label": "十一月初三",
+     "month": 11,
+     "day": 3,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2026-12-12",
+    "weekday": 6,
+    "lunar": {
+     "label": "十一月初四",
+     "month": 11,
+     "day": 4,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2026-12-13",
+    "weekday": 7,
+    "lunar": {
+     "label": "十一月初五",
+     "month": 11,
+     "day": 5,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2026-12-14",
+    "weekday": 1,
+    "lunar": {
+     "label": "十一月初六",
+     "month": 11,
+     "day": 6,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2026-12-15",
+    "weekday": 2,
+    "lunar": {
+     "label": "十一月初七",
+     "month": 11,
+     "day": 7,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2026-12-16",
+    "weekday": 3,
+    "lunar": {
+     "label": "十一月初八",
+     "month": 11,
+     "day": 8,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2026-12-17",
+    "weekday": 4,
+    "lunar": {
+     "label": "十一月初九",
+     "month": 11,
+     "day": 9,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2026-12-18",
+    "weekday": 5,
+    "lunar": {
+     "label": "十一月初十",
+     "month": 11,
+     "day": 10,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2026-12-19",
+    "weekday": 6,
+    "lunar": {
+     "label": "十一月十一",
+     "month": 11,
+     "day": 11,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2026-12-20",
+    "weekday": 7,
+    "lunar": {
+     "label": "十一月十二",
+     "month": 11,
+     "day": 12,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2026-12-21",
+    "weekday": 1,
+    "lunar": {
+     "label": "十一月十三",
+     "month": 11,
+     "day": 13,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2026-12-22",
+    "weekday": 2,
+    "lunar": {
+     "label": "十一月十四",
+     "month": 11,
+     "day": 14,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": "冬至",
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2026-12-23",
+    "weekday": 3,
+    "lunar": {
+     "label": "十一月十五",
+     "month": 11,
+     "day": 15,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2026-12-24",
+    "weekday": 4,
+    "lunar": {
+     "label": "十一月十六",
+     "month": 11,
+     "day": 16,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2026-12-25",
+    "weekday": 5,
+    "lunar": {
+     "label": "十一月十七",
+     "month": 11,
+     "day": 17,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": [
+     {
+      "region": "xx",
+      "id": "xx-winter-day",
+      "name": "Winter Day",
+      "off": true
+     }
+    ]
+   },
+   {
+    "date": "2026-12-26",
+    "weekday": 6,
+    "lunar": {
+     "label": "十一月十八",
+     "month": 11,
+     "day": 18,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2026-12-27",
+    "weekday": 7,
+    "lunar": {
+     "label": "十一月十九",
+     "month": 11,
+     "day": 19,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2026-12-28",
+    "weekday": 1,
+    "lunar": {
+     "label": "十一月二十",
+     "month": 11,
+     "day": 20,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2026-12-29",
+    "weekday": 2,
+    "lunar": {
+     "label": "十一月廿一",
+     "month": 11,
+     "day": 21,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2026-12-30",
+    "weekday": 3,
+    "lunar": {
+     "label": "十一月廿二",
+     "month": 11,
+     "day": 22,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2026-12-31",
+    "weekday": 4,
+    "lunar": {
+     "label": "十一月廿三",
+     "month": 11,
+     "day": 23,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   }
+  ],
+  "2027-01": [
+   {
+    "date": "2027-01-01",
+    "weekday": 5,
+    "lunar": {
+     "label": "十一月廿四",
+     "month": 11,
+     "day": 24,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": [
+     {
+      "region": "cn",
+      "id": "cn-new-year",
+      "name": "元旦",
+      "off": true
+     }
+    ]
+   },
+   {
+    "date": "2027-01-02",
+    "weekday": 6,
+    "lunar": {
+     "label": "十一月廿五",
+     "month": 11,
+     "day": 25,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2027-01-03",
+    "weekday": 7,
+    "lunar": {
+     "label": "十一月廿六",
+     "month": 11,
+     "day": 26,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2027-01-04",
+    "weekday": 1,
+    "lunar": {
+     "label": "十一月廿七",
+     "month": 11,
+     "day": 27,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": [
+     {
+      "region": "cn",
+      "id": "cn-new-year",
+      "name": "元旦",
+      "off": false
+     }
+    ]
+   },
+   {
+    "date": "2027-01-05",
+    "weekday": 2,
+    "lunar": {
+     "label": "十一月廿八",
+     "month": 11,
+     "day": 28,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": "小寒",
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2027-01-06",
+    "weekday": 3,
+    "lunar": {
+     "label": "十一月廿九",
+     "month": 11,
+     "day": 29,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2027-01-07",
+    "weekday": 4,
+    "lunar": {
+     "label": "十一月三十",
+     "month": 11,
+     "day": 30,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2027-01-08",
+    "weekday": 5,
+    "lunar": {
+     "label": "腊月初一",
+     "month": 12,
+     "day": 1,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2027-01-09",
+    "weekday": 6,
+    "lunar": {
+     "label": "腊月初二",
+     "month": 12,
+     "day": 2,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2027-01-10",
+    "weekday": 7,
+    "lunar": {
+     "label": "腊月初三",
+     "month": 12,
+     "day": 3,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2027-01-11",
+    "weekday": 1,
+    "lunar": {
+     "label": "腊月初四",
+     "month": 12,
+     "day": 4,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2027-01-12",
+    "weekday": 2,
+    "lunar": {
+     "label": "腊月初五",
+     "month": 12,
+     "day": 5,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2027-01-13",
+    "weekday": 3,
+    "lunar": {
+     "label": "腊月初六",
+     "month": 12,
+     "day": 6,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2027-01-14",
+    "weekday": 4,
+    "lunar": {
+     "label": "腊月初七",
+     "month": 12,
+     "day": 7,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2027-01-15",
+    "weekday": 5,
+    "lunar": {
+     "label": "腊月初八",
+     "month": 12,
+     "day": 8,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [
+     "腊八"
+    ],
+    "holidays": []
+   },
+   {
+    "date": "2027-01-16",
+    "weekday": 6,
+    "lunar": {
+     "label": "腊月初九",
+     "month": 12,
+     "day": 9,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2027-01-17",
+    "weekday": 7,
+    "lunar": {
+     "label": "腊月初十",
+     "month": 12,
+     "day": 10,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2027-01-18",
+    "weekday": 1,
+    "lunar": {
+     "label": "腊月十一",
+     "month": 12,
+     "day": 11,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2027-01-19",
+    "weekday": 2,
+    "lunar": {
+     "label": "腊月十二",
+     "month": 12,
+     "day": 12,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2027-01-20",
+    "weekday": 3,
+    "lunar": {
+     "label": "腊月十三",
+     "month": 12,
+     "day": 13,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": "大寒",
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2027-01-21",
+    "weekday": 4,
+    "lunar": {
+     "label": "腊月十四",
+     "month": 12,
+     "day": 14,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2027-01-22",
+    "weekday": 5,
+    "lunar": {
+     "label": "腊月十五",
+     "month": 12,
+     "day": 15,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2027-01-23",
+    "weekday": 6,
+    "lunar": {
+     "label": "腊月十六",
+     "month": 12,
+     "day": 16,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2027-01-24",
+    "weekday": 7,
+    "lunar": {
+     "label": "腊月十七",
+     "month": 12,
+     "day": 17,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2027-01-25",
+    "weekday": 1,
+    "lunar": {
+     "label": "腊月十八",
+     "month": 12,
+     "day": 18,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2027-01-26",
+    "weekday": 2,
+    "lunar": {
+     "label": "腊月十九",
+     "month": 12,
+     "day": 19,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2027-01-27",
+    "weekday": 3,
+    "lunar": {
+     "label": "腊月二十",
+     "month": 12,
+     "day": 20,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2027-01-28",
+    "weekday": 4,
+    "lunar": {
+     "label": "腊月廿一",
+     "month": 12,
+     "day": 21,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2027-01-29",
+    "weekday": 5,
+    "lunar": {
+     "label": "腊月廿二",
+     "month": 12,
+     "day": 22,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2027-01-30",
+    "weekday": 6,
+    "lunar": {
+     "label": "腊月廿三",
+     "month": 12,
+     "day": 23,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   },
+   {
+    "date": "2027-01-31",
+    "weekday": 7,
+    "lunar": {
+     "label": "腊月廿四",
+     "month": 12,
+     "day": 24,
+     "leap": false,
+     "year": "丙午",
+     "zodiac": "马"
+    },
+    "term": null,
+    "festivals": [],
+    "holidays": []
+   }
+  ]
+ }
+}
