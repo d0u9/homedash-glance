@@ -5,7 +5,6 @@ package guard
 
 // pendingModules are modules of the backend module table.
 var pendingModules = []string{
-	"internal/mapping/jq",
 	"internal/plugin",
 	"internal/provider/file",
 	"internal/regular",
@@ -14,7 +13,7 @@ var pendingModules = []string{
 // pendingImports are imports of that table, by module.
 var pendingImports = map[string][]string{
 	"cmd/homedash-glance":        {"contracts"},
-	"internal/app":               {"internal/mapping/jq", "internal/plugin", "internal/provider/file", "internal/regular"},
+	"internal/app":               {"internal/plugin", "internal/provider/file", "internal/regular"},
 	"internal/transport/httpapi": {"internal/plugin", "internal/regular"},
 }
 
@@ -25,7 +24,6 @@ var pendingGuards = []string{
 	"TestDetailMapping",
 	"TestDetailRejects",
 	"TestDetails",
-	"TestErrorsDoNotQuoteInput",
 	"TestExport",
 	"TestJoinedVersionVectors",
 	"TestManifestVectors",
@@ -35,16 +33,13 @@ var pendingGuards = []string{
 	"TestPluginContractSuite",
 	"TestPluginFiles",
 	"TestPluginRegistration",
-	"TestRecipesPassContracts",
 	"TestRejectionLoggedOnce",
-	"TestSandbox",
 	"TestSeparatePlugins",
 	"TestValidateKinds",
 	"contracts/layout/vectors.json",
 	"contracts/topics",
 	"floorplan.test.ts",
 	"indicators.test.ts",
-	"internal/mapping/jq",
 	"internal/plugin",
 	"testdata/indicators/vectors.json",
 	"testdata/page-fit/vectors.json",

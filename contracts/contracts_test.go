@@ -2,6 +2,7 @@ package contracts
 
 import (
 	"encoding/json"
+	"errors"
 	"io/fs"
 	"os"
 	"path"
@@ -9,6 +10,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/d0u9/homedash-glance/internal/mapping/jq"
 )
 
 // TestContractSuite is the contract guard (AGENTS.md, Guards): every
@@ -161,20 +164,56 @@ func TestExamplesPassContracts(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := r.Validate("homedash.envelope", b); err != nil {
+		checkSample(t, r, f, b)
+	}
+}
+
+// TestRecipesPassContracts runs every mapping recipe on its input and
+// checks the result as a native sample.
+func TestRecipesPassContracts(t *testing.T) {
+	r, err := NewRegistry(Files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	recipes, _ := filepath.Glob("../examples/recipes/*/*.jq")
+	if len(recipes) == 0 {
+		t.Fatal("no recipes found")
+	}
+	for _, f := range recipes {
+		src, err1 := os.ReadFile(f)
+		in, err2 := os.ReadFile(filepath.Join(filepath.Dir(f), "input.json"))
+		if err := errors.Join(err1, err2); err != nil {
+			t.Fatal(err)
+		}
+		m, err := jq.Compile(f, string(src))
+		if err != nil {
+			t.Fatal(err)
+		}
+		out, err := m.Map(in)
+		if err != nil {
 			t.Errorf("%s: %v", f, err)
 			continue
 		}
-		var env struct {
-			Contract string          `json:"contract"`
-			Data     json.RawMessage `json:"data"`
-		}
-		if err := json.Unmarshal(b, &env); err != nil {
-			t.Fatal(err)
-		}
-		if err := r.Validate(env.Contract, env.Data); err != nil {
-			t.Errorf("%s: %v", f, err)
-		}
+		checkSample(t, r, f, out)
+	}
+}
+
+// checkSample validates an envelope and its data against the kind it names.
+func checkSample(t *testing.T, r Registry, name string, b []byte) {
+	t.Helper()
+	if err := r.Validate("homedash.envelope", b); err != nil {
+		t.Errorf("%s: %v", name, err)
+		return
+	}
+	var env struct {
+		Contract string          `json:"contract"`
+		Data     json.RawMessage `json:"data"`
+	}
+	if err := json.Unmarshal(b, &env); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Validate(env.Contract, env.Data); err != nil {
+		t.Errorf("%s: %v", name, err)
 	}
 }
 

@@ -44,7 +44,7 @@ func prepare(configPath string) (prepared, error) {
 		return prepared{}, err
 	}
 	log := newLogger(cfg.Log, os.Stderr)
-	built, err := buildSources(cfg, conns, reg, log)
+	built, err := buildSources(cfg, conns, reg, mappingsDir(configPath, cfg.MappingsDir), log)
 	if err != nil {
 		return prepared{}, err
 	}

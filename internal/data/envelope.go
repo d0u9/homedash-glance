@@ -20,6 +20,13 @@ type Validator interface {
 	Validate(contract string, doc []byte) error
 }
 
+// Mapper turns one payload in a producer's own format into an envelope.
+// Implementations bound their own run time and sandbox the program. The
+// error is logged, so it never quotes doc.
+type Mapper interface {
+	Map(doc []byte) ([]byte, error)
+}
+
 // envelope is the decoded form of contracts/envelope.
 type envelope struct {
 	Contract          string         `json:"contract"`

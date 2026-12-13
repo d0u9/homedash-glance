@@ -1,0 +1,26 @@
+package app
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+// TestMappingStaysInDir: a symbolic link does not lead out of mappings_dir.
+func TestMappingStaysInDir(t *testing.T) {
+	dir, outside := t.TempDir(), filepath.Join(t.TempDir(), "x.jq")
+	for path, body := range map[string]string{filepath.Join(dir, "in.jq"): ".", outside: "."} {
+		if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Symlink(outside, filepath.Join(dir, "out.jq")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := loadMapping(dir, "in.jq"); err != nil {
+		t.Error(err)
+	}
+	if _, err := loadMapping(dir, "out.jq"); err == nil {
+		t.Error("followed a link out of the directory")
+	}
+}

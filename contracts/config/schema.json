@@ -139,6 +139,10 @@
                   "topic"
                 ],
                 "additionalProperties": false
+              },
+              "mapping": {
+                "type": "string",
+                "pattern": "^[a-z0-9_-]+\\.jq$"
               }
             },
             "required": [
@@ -257,6 +261,9 @@
           },
           "required": [],
           "additionalProperties": false
+        },
+        "mappings_dir": {
+          "type": "string"
         }
       },
       "required": [

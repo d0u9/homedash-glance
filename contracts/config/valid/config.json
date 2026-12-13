@@ -26,7 +26,8 @@
         "path": "/weather",
         "interval": "1m",
         "timeout": "5s"
-      }
+      },
+      "mapping": "weather.jq"
     },
     "example_quotes": {
       "contract": "homedash.quote",
@@ -68,5 +69,6 @@
         }
       }
     ]
-  }
+  },
+  "mappings_dir": "mappings"
 }
