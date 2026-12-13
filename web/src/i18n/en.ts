@@ -14,6 +14,7 @@ export const en: Catalog = {
     string: "options.{name} must be a string",
   },
   widgetFailed: "This widget failed to render.",
+  wholeKind: "Bind the complete {kind} data without a path or transforms.",
   wrongKind: "source {source} serves {contract}; this input takes {kind}",
   status: {
     noData: "no data yet",

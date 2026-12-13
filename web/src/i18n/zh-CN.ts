@@ -16,6 +16,7 @@ export const zhCN: Catalog = {
     string: "options.{name} 须为字符串",
   },
   widgetFailed: "组件渲染失败。",
+  wholeKind: "请绑定完整的 {kind} 数据，移除路径和转换。",
   wrongKind: "数据源 {source} 提供 {contract}，此输入需要 {kind}",
   status: {
     noData: "暂无数据",

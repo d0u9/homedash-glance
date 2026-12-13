@@ -40,7 +40,6 @@ var pendingGuards = []string{
 	"TestSandbox",
 	"TestSeparatePlugins",
 	"TestValidateKinds",
-	"WidgetHost.test.tsx",
 	"contracts/layout/vectors.json",
 	"contracts/topics",
 	"floorplan.test.ts",
