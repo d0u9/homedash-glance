@@ -29,6 +29,10 @@ export type Measurement = {
    * When the sensor last reported, whether or not the value changed; null when unknown.
    */
   updated_at: string | null;
+  /**
+   * The producer's own id for this sensor, which a layout's refs name to place it; null when the producer has none.
+   */
+  ref: string | null;
 };
 
 /**

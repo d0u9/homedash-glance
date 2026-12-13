@@ -28,7 +28,7 @@
   "$defs": {
     "Measurement": {
       "type": "object",
-      "required": ["id", "name", "group", "quantity", "unit", "value", "updated_at"],
+      "required": ["id", "name", "group", "quantity", "unit", "value", "updated_at", "ref"],
       "properties": {
         "id": { "$ref": "../common/schema.json#/$defs/Id" },
         "name": { "$ref": "../common/schema.json#/$defs/Name" },
@@ -51,6 +51,10 @@
         "updated_at": {
           "description": "When the sensor last reported, whether or not the value changed; null when unknown.",
           "oneOf": [{ "$ref": "../common/schema.json#/$defs/Instant" }, { "type": "null" }]
+        },
+        "ref": {
+          "description": "The producer's own id for this sensor, which a layout's refs name to place it; null when the producer has none.",
+          "oneOf": [{ "$ref": "../common/schema.json#/$defs/Ref" }, { "type": "null" }]
         }
       },
       "allOf": [

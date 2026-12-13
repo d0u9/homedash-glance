@@ -31,6 +31,12 @@
       "type": "string",
       "minLength": 1
     },
+    "Ref": {
+      "description": "A producer's own id for the thing a value is about, such as an entity id of a home automation system. Opaque: compared only for equality.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
     "Series": {
       "description": "A time series: points in time order, each [time, value]. A null value is a gap.",
       "type": "object",

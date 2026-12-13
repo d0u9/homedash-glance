@@ -42,6 +42,7 @@ test("sensor sections follow group order, ungrouped last, empty groups dropped",
     unit: "°C",
     value: 20,
     updated_at: null,
+    ref: null,
   });
   const data: HomedashSensor = {
     groups: [

@@ -11,6 +11,8 @@ invalid:
   duplicate-id.json: /items/1/id
   fahrenheit.json: /items/0/unit
   bad-id.json: /items/0/id
+  missing-ref.json: /items/0
+  empty-ref.json: /items/0/ref
 unique:
   - /groups/*/id
   - /items/*/id

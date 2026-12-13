@@ -36,7 +36,6 @@ var pendingGuards = []string{
 	"TestRejectionLoggedOnce",
 	"TestSeparatePlugins",
 	"TestValidateKinds",
-	"contracts/layout/vectors.json",
 	"contracts/topics",
 	"floorplan.test.ts",
 	"indicators.test.ts",
