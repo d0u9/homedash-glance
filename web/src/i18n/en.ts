@@ -57,5 +57,6 @@ export const en: Catalog = {
     noReading: "no data",
     unmatched: "no reading for {refs}",
     sizeMismatch: "{file} does not have the size the layout gives; export the layout again",
+    loadFailed: "{file} could not be loaded; check assets_dir",
   },
 };

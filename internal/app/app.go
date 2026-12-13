@@ -5,11 +5,15 @@ package app
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io/fs"
 	"log/slog"
+	"maps"
 	"net/http"
 	"os"
+	"path/filepath"
 	"runtime/debug"
+	"slices"
 	"time"
 
 	"github.com/d0u9/homedash-glance/contracts"
@@ -47,6 +51,9 @@ func prepare(configPath string) (prepared, error) {
 	}
 	log := newLogger(cfg.Log, os.Stderr)
 	dirs := dirs{mappings: configRelative(configPath, cfg.MappingsDir), assets: configRelative(configPath, cfg.AssetsDir)}
+	if err := checkDirs(map[string]string{"mappings_dir": dirs.mappings, "assets_dir": dirs.assets}); err != nil {
+		return prepared{}, err
+	}
 	built, err := buildSources(cfg, conns, reg, dirs, log)
 	if err != nil {
 		return prepared{}, err
@@ -117,6 +124,28 @@ func Run(ctx context.Context, configPath string) error {
 	}
 	if err := <-errc; !errors.Is(err, http.ErrServerClosed) {
 		return err
+	}
+	return nil
+}
+
+// configRelative resolves a configured directory: a relative path is
+// relative to the configuration file.
+func configRelative(configPath, dir string) string {
+	if dir == "" || filepath.IsAbs(dir) {
+		return dir
+	}
+	return filepath.Join(filepath.Dir(configPath), dir)
+}
+
+// checkDirs fails when a configured directory is not one, so a wrong path
+// stops startup and check instead of failing sources one by one later.
+func checkDirs(byKey map[string]string) error {
+	for _, key := range slices.Sorted(maps.Keys(byKey)) {
+		if dir := byKey[key]; dir != "" {
+			if info, err := os.Stat(dir); err != nil || !info.IsDir() {
+				return fmt.Errorf("%s: %s is not a directory", key, dir)
+			}
+		}
 	}
 	return nil
 }

@@ -2,6 +2,11 @@
 // unknown fields and unknown events.
 
 import type { DashboardSpec } from "../config/types";
+// fileURL is where the server serves a file of assets_dir, such as a
+// floor plan image a layout names.
+export function fileURL(name: string): string {
+  return `/files/${encodeURIComponent(name)}`;
+}
 
 export interface SampleDTO {
   data: unknown;

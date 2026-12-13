@@ -1,6 +1,7 @@
 package file
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"os"
@@ -39,6 +40,42 @@ func TestFetch(t *testing.T) {
 	}
 }
 
+func TestRestoredOlderFileStillGrows(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "layout.json")
+	f := New(path, "homedash.layout", 1)
+	version := func(body string, mtime time.Time) string {
+		t.Helper()
+		if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(path, mtime, mtime); err != nil {
+			t.Fatal(err)
+		}
+		s, err := f.Fetch(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		var env struct {
+			DataVersion string `json:"data_version"`
+		}
+		if err := json.Unmarshal(s.Payload, &env); err != nil {
+			t.Fatal(err)
+		}
+		return env.DataVersion
+	}
+	newer, older := time.Unix(2000, 0), time.Unix(1000, 0)
+	v1 := version(`{"items":[1]}`, newer)
+	if v1 != "2000000000000" {
+		t.Fatalf("first version %s", v1)
+	}
+	if v := version(`{"items":[1]}`, newer); v != v1 {
+		t.Errorf("unchanged file: version %s, want %s", v, v1)
+	}
+	if v := version(`{"items":[2]}`, older); v != "2000000000001" {
+		t.Errorf("restored older file: version %s, want 2000000000001", v)
+	}
+}
+
 func TestFetchErrors(t *testing.T) {
 	dir := t.TempDir()
 	bad := filepath.Join(dir, "bad.json")
@@ -51,5 +88,17 @@ func TestFetchErrors(t *testing.T) {
 		if !errors.As(err, &ae) || ae.Code != code {
 			t.Errorf("%s: err %v, want %s", filepath.Base(path), err, code)
 		}
+	}
+}
+
+func TestCanceledFetch(t *testing.T) {
+	f := New(t.TempDir(), "homedash.layout", 1)
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, err := f.Fetch(ctx); !errors.Is(err, context.Canceled) {
+		t.Fatalf("canceled: %v", err)
+	}
+	if _, err := f.Fetch(t.Context()); err == nil {
+		t.Fatal("accepted directory")
 	}
 }

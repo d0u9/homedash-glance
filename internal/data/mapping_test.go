@@ -2,6 +2,7 @@ package data
 
 import (
 	"errors"
+	"strings"
 	"testing"
 	"time"
 )
@@ -20,7 +21,7 @@ func TestPrepareMaps(t *testing.T) {
 		wantCode string
 	}{
 		{"maps foreign format", mapperFunc(func([]byte) ([]byte, error) { return native, nil }), ""},
-		{"mapping error", mapperFunc(func([]byte) ([]byte, error) { return nil, errors.New("boom") }), CodeMappingFailed},
+		{"mapping error", mapperFunc(func([]byte) ([]byte, error) { return nil, errors.New("cannot add: string (\"s3cret\")") }), CodeMappingFailed},
 		{"not JSON", mapperFunc(func([]byte) ([]byte, error) { return []byte("{"), nil }), CodeMappingFailed},
 		{"too large", mapperFunc(func([]byte) ([]byte, error) { return make([]byte, MaxEntryBytes+1), nil }), CodeTooLarge},
 		{"maps into a bad envelope", mapperFunc(func([]byte) ([]byte, error) { return []byte(`{}`), nil }), CodeContractMismatch},
@@ -34,6 +35,24 @@ func TestPrepareMaps(t *testing.T) {
 			t.Errorf("%s: got %+v, %v", tc.name, cached, aerr)
 		case tc.wantCode != "" && (aerr == nil || aerr.Code != tc.wantCode):
 			t.Errorf("%s: err %v, want %s", tc.name, aerr, tc.wantCode)
+		case aerr != nil && strings.Contains(aerr.Message, "s3cret"):
+			t.Errorf("%s: the browser message quotes the input: %s", tc.name, aerr.Message)
 		}
+	}
+}
+
+type quotingValidator struct{}
+
+func (quotingValidator) Validate(_ string, doc []byte) error {
+	return errors.New(string(doc))
+}
+
+func TestMappedRejectionDoesNotQuoteData(t *testing.T) {
+	src := testSource()
+	src.spec.Validator = quotingValidator{}
+	src.spec.Mapper = mapperFunc(func(b []byte) ([]byte, error) { return b, nil })
+	_, err := src.prepare(env("1", `{"value":"example-private"}`), time.Now())
+	if err == nil || err.Code != CodeRejected || strings.Contains(err.Message, "example-private") {
+		t.Fatalf("public error %v", err)
 	}
 }

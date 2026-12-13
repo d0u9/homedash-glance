@@ -65,5 +65,6 @@ export const zhCN: Catalog = {
     noReading: "无数据",
     unmatched: "找不到读数：{refs}",
     sizeMismatch: "{file} 的尺寸与布局不符，请重新导出布局",
+    loadFailed: "无法加载 {file}，请检查 assets_dir",
   },
 };

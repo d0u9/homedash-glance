@@ -74,7 +74,7 @@ func buildSources(cfg config.Config, conns map[string]connection, reg contracts.
 		switch {
 		case src.File != nil:
 			spec.Fetcher = file.New(filepath.Join(d.assets, src.File.Name), src.Contract, version)
-			spec.Interval, spec.Timeout = src.File.IntervalOrDefault(), config.Pull{}.TimeoutOrDefault()
+			spec.Interval, spec.Timeout = src.File.IntervalOrDefault(), src.File.Timeout()
 		case src.WebSub != nil:
 			w, err := buildWatcher(cfg, conns, id, *src.WebSub, log)
 			if err != nil {
