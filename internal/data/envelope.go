@@ -1,7 +1,8 @@
 package data
 
 import (
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"fmt"
 	"time"
 )
@@ -19,12 +20,12 @@ type Validator interface {
 
 // envelope is the decoded form of contracts/envelope.
 type envelope struct {
-	Contract          string          `json:"contract"`
-	ContractVersion   int             `json:"contract_version"`
-	DataVersion       string          `json:"data_version"`
-	ObservedAt        *time.Time      `json:"observed_at"`
-	MaxSilenceSeconds *int64          `json:"max_silence_seconds"`
-	Data              json.RawMessage `json:"data"`
+	Contract          string         `json:"contract"`
+	ContractVersion   int            `json:"contract_version"`
+	DataVersion       string         `json:"data_version"`
+	ObservedAt        *time.Time     `json:"observed_at"`
+	MaxSilenceSeconds *int64         `json:"max_silence_seconds"`
+	Data              jsontext.Value `json:"data"`
 }
 
 // openEnvelope checks raw against the envelope contract, then the source's
