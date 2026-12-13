@@ -8,6 +8,7 @@ export const en: Catalog = {
   noWidgets: "No widgets configured.",
   configError: "Configuration error: {message}",
   widgetFailed: "This widget failed to render.",
+  wholeKind: "Bind the complete {kind} data without a path or transforms.",
   wrongKind: "source {source} serves {contract}; this input takes {kind}",
   status: {
     noData: "no data yet",

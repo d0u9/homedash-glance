@@ -28,6 +28,7 @@ export interface Catalog {
   noWidgets: string;
   configError: string; // {message}
   widgetFailed: string;
+  wholeKind: string;
   wrongKind: string; // {source} {contract} {kind}
   status: {
     noData: string;

@@ -35,6 +35,9 @@ function renderWidget({ spec, sources, contracts, now, text }: HostProps): React
       const message = fill(text.wrongKind, { source: b.source, contract, kind });
       return <ConfigError text={text} message={message} />;
     }
+    if (kind !== null && (b.path || b.transforms?.length)) {
+      return <ConfigError text={text} message={fill(text.wholeKind, { kind })} />;
+    }
     inputs[name] = resolveBinding(b, sources[b.source], now);
   }
   const r = def.render(spec.options ?? {}, inputs, { now, text });

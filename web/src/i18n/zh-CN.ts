@@ -10,6 +10,7 @@ export const zhCN: Catalog = {
   noWidgets: "没有配置组件。",
   configError: "配置错误：{message}",
   widgetFailed: "组件渲染失败。",
+  wholeKind: "请绑定完整的 {kind} 数据，移除路径和转换。",
   wrongKind: "数据源 {source} 提供 {contract}，此输入需要 {kind}",
   status: {
     noData: "暂无数据",

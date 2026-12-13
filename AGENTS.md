@@ -214,6 +214,7 @@ Guarded now:
   lines. Never raise the limit.
 - Frontend function length: Biome rule `noExcessiveLinesPerFunction` with
   `maxLines: 60` in `web/biome.json`.
+- Whole-kind bindings require the declared kind and untransformed root: `WidgetHost.test.tsx` in `web/src/widgets`.
 - Widget types are unique: `registry.test.ts` in `web/src/widgets`.
 - Core imports: `TestCoreImports` in `internal/guard`.
 - Providers and transports never import each other: `TestAdapterImports`
@@ -235,7 +236,6 @@ it is kept by review.
 | ---- | ------------- | ------------ |
 | Mapping recipes pass their contracts | contract suite test | no recipes yet |
 | Every source declares a kind | config schema | no config schema yet |
-| The host refuses a binding to another kind | host test | no component test setup yet |
 | No display strings in components | source scan test | not written yet |
 | Only `Sink.Accept` writes the cache | source scan test | not written yet |
 | No `http.DefaultClient`, no real `time.Sleep` in tests | source scan test | not written yet |
