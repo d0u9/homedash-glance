@@ -21,7 +21,7 @@ export interface Envelope {
    */
   observed_at: string | null;
   /**
-   * The producer's promise: a newer sample, or the same one again, follows within this many seconds of observed_at. After that the data is expired. null: no promise, the data never expires.
+   * The producer's promise: a newer sample, or the same one again, follows within this many seconds of observed_at, or of receipt when observed_at is null. After that the data is expired. null: no promise, the data never expires.
    */
   max_silence_seconds: number | null;
   /**
