@@ -74,6 +74,9 @@ instruments, secrets) belong to the configuration repository.
   have one interface and one registry. Generic code iterates the registry
   and never switches on a kind. A Fetcher has one implementation and no
   registry until a second exists.
+- **Frontend is React + TypeScript**, built with Vite. Client state lives
+  in one `Store` (`web/src/data/store.ts`); components read it through
+  `useDash`. Only `web/src/data/client.ts` opens an `EventSource`.
 - **Frontend layers.** `web/src/data/` owns the protocol, connection and
   store; `binding/` turns source fields into widget input; `widgets/`,
   `views/` and `chart/` render. Widgets, views and renderers never fetch,
@@ -112,8 +115,9 @@ something without a row adds the row and its owner in the same change.
 - A new dependency is the user's decision, presented with its maintenance
   state and what breaks without it.
 - A function stays within 60 lines, unless it is one flat table.
-- Run `go vet ./...`, `gofmt -l .` (no output) and `go test -race ./...`
-  before every commit. Frontend checks are added with the frontend.
+- Run `make check` before every commit: `go vet`, `gofmt`, `go test -race`
+  and, in `web/`, `npm run check` (Biome, Vitest, type check, build).
+  `npm run format` applies Biome's fixes.
 
 ## Guards
 
@@ -121,6 +125,8 @@ Guarded now:
 
 - Function length: `TestFunctionLength` in `internal/guard`, limit 60
   lines. Never raise the limit.
+- Frontend function length: Biome rule `noExcessiveLinesPerFunction` with
+  `maxLines: 60` in `web/biome.json`.
 - Core imports: `TestCoreImports` in `internal/guard`.
 - Providers and transports never import each other: `TestAdapterImports`
   in `internal/guard`.

@@ -40,7 +40,7 @@ type api struct {
 func New(svc *data.Service, opts Options) *http.Server {
 	a := &api{svc: svc, opts: opts}
 	mux := http.NewServeMux()
-	mux.Handle("/", http.FileServerFS(opts.Static))
+	mux.Handle("/", cacheHeaders(http.FileServerFS(opts.Static)))
 	mux.HandleFunc("GET /api/v1/events", a.events)
 	mux.HandleFunc("GET "+webSubPrefix+"{source}", a.webSub)
 	mux.HandleFunc("POST "+webSubPrefix+"{source}", a.webSub)
@@ -75,6 +75,19 @@ func hostCheck(allowed []string, next http.Handler) http.Handler {
 		if !slices.ContainsFunc(allowed, func(a string) bool { return strings.EqualFold(a, host) }) {
 			http.Error(w, "forbidden host", http.StatusForbidden)
 			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// cacheHeaders marks hashed build assets immutable and everything else,
+// index.html included, no-cache (architecture §4.6).
+func cacheHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/assets/") {
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		} else {
+			w.Header().Set("Cache-Control", "no-cache")
 		}
 		next.ServeHTTP(w, r)
 	})
