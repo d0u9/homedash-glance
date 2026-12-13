@@ -6,6 +6,7 @@ producer: any producer
 consumer: homedash-glance
 schema: schema.json
 invalid:
+  unknown-zone.json: /timezone
   unknown-region.json: /items/0/holidays/0/region
   thirteenth-month.json: /items/0/lunar/month
   duplicate-day.json: /items/1/id
