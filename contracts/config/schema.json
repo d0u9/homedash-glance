@@ -50,6 +50,69 @@
           },
           "required": [],
           "additionalProperties": false
+        },
+        "connections": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "base_url": {
+                "type": "string",
+                "minLength": 1
+              },
+              "bearer_token_env": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "base_url"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "sources": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "contract": {
+                "type": "string",
+                "pattern": "^[a-z0-9-]+\\.[a-z0-9-]+$"
+              },
+              "pull": {
+                "type": "object",
+                "properties": {
+                  "connection": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "path": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "interval": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "timeout": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "connection",
+                  "path",
+                  "interval"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "contract",
+              "pull"
+            ],
+            "additionalProperties": false
+          }
         }
       },
       "required": [

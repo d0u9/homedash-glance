@@ -37,7 +37,7 @@ func readEvent(t *testing.T, r *bufio.Reader) (string, string) {
 }
 
 func TestEventsSnapshotHeartbeatAndClose(t *testing.T) {
-	svc := data.NewService(slog.New(slog.DiscardHandler))
+	svc := data.NewService(nil, slog.New(slog.DiscardHandler))
 	srv := httptest.NewServer(New(svc, Options{
 		AllowedHosts: []string{"127.0.0.1"},
 		Heartbeat:    50 * time.Millisecond,
@@ -78,7 +78,7 @@ func TestEventsSnapshotHeartbeatAndClose(t *testing.T) {
 }
 
 func TestUnknownAPIPathIsJSON404(t *testing.T) {
-	h := New(data.NewService(slog.New(slog.DiscardHandler)), Options{AllowedHosts: []string{"example.com"}, Static: fstest.MapFS{}}).Handler
+	h := New(data.NewService(nil, slog.New(slog.DiscardHandler)), Options{AllowedHosts: []string{"example.com"}, Static: fstest.MapFS{}}).Handler
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/nope", nil))
 	if rec.Code != http.StatusNotFound || rec.Header().Get("Content-Type") != "application/json" {

@@ -10,5 +10,22 @@
   "log": {
     "level": "info",
     "format": "json"
+  },
+  "connections": {
+    "producer": {
+      "base_url": "http://producer.example.test:5678",
+      "bearer_token_env": "PRODUCER_TOKEN"
+    }
+  },
+  "sources": {
+    "example_weather": {
+      "contract": "homedash.weather",
+      "pull": {
+        "connection": "producer",
+        "path": "/weather",
+        "interval": "1m",
+        "timeout": "5s"
+      }
+    }
   }
 }

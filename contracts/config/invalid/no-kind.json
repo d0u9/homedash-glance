@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "server": {
+    "listen": "127.0.0.1:8080",
+    "allowed_hosts": [
+      "dash.example.test"
+    ],
+    "heartbeat": "15s"
+  },
+  "log": {
+    "level": "info",
+    "format": "json"
+  },
+  "connections": {
+    "producer": {
+      "base_url": "http://producer.example.test:5678",
+      "bearer_token_env": "PRODUCER_TOKEN"
+    }
+  },
+  "sources": {
+    "example_weather": {
+      "pull": {
+        "connection": "producer",
+        "path": "/weather",
+        "interval": "1m",
+        "timeout": "5s"
+      }
+    }
+  }
+}

@@ -10,6 +10,7 @@ import (
 	"runtime/debug"
 	"time"
 
+	"github.com/d0u9/homedash-glance/contracts"
 	"github.com/d0u9/homedash-glance/internal/config"
 	"github.com/d0u9/homedash-glance/internal/data"
 	"github.com/d0u9/homedash-glance/internal/transport/httpapi"
@@ -25,7 +26,23 @@ func Run(ctx context.Context, configPath string) error {
 		return err
 	}
 	log := newLogger(cfg.Log, os.Stderr)
-	svc := data.NewService(log)
+	conns, err := resolveConnections(cfg)
+	if err != nil {
+		return err
+	}
+	reg, err := contracts.NewRegistry(contracts.Files)
+	if err != nil {
+		return err
+	}
+	specs, err := buildSources(cfg, conns, reg)
+	if err != nil {
+		return err
+	}
+	svc := data.NewService(specs, log)
+	runCtx, stopRun := context.WithCancel(ctx)
+	defer stopRun()
+	schedulerDone := make(chan struct{})
+	go func() { svc.Run(runCtx); close(schedulerDone) }()
 	srv := httpapi.New(svc, httpapi.Options{
 		Listen:       cfg.Server.Listen,
 		AllowedHosts: cfg.Server.AllowedHosts,
@@ -34,7 +51,8 @@ func Run(ctx context.Context, configPath string) error {
 		Static:       web.Files(),
 		Log:          log,
 	})
-	log.Info("starting", "listen", cfg.Server.Listen, "allowed_hosts", cfg.Server.AllowedHosts, "build_id", buildID())
+	log.Info("starting", "listen", cfg.Server.Listen, "allowed_hosts", cfg.Server.AllowedHosts,
+		"sources", len(specs), "build_id", buildID())
 
 	errc := make(chan error, 1)
 	go func() { errc <- srv.ListenAndServe() }()
@@ -49,6 +67,8 @@ func Run(ctx context.Context, configPath string) error {
 	// long-lived handlers to wait for (architecture §10).
 	log.Info("shutting down")
 	svc.Close()
+	stopRun()
+	<-schedulerDone
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 	defer cancel()
 	if err := srv.Shutdown(shutdownCtx); err != nil {

@@ -135,7 +135,7 @@ func isStates(e ast.Expr) bool {
 // both reach after prepare.
 func TestCacheWriters(t *testing.T) {
 	allowed := map[string]map[string]bool{
-		"states":       {"NewService": true, "commit": true},
+		"states":       {"NewService": true, "commitLocked": true},
 		"commitLocked": {"acceptLocked": true},
 		"acceptLocked": {"Accept": true, "finish": true, "watch": true},
 	}

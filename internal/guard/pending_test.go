@@ -9,7 +9,6 @@ var pendingModules = []string{
 	"internal/mapping/jq",
 	"internal/plugin",
 	"internal/provider/file",
-	"internal/provider/httpfetch",
 	"internal/provider/websub",
 	"internal/regular",
 }
@@ -17,7 +16,7 @@ var pendingModules = []string{
 // pendingImports are imports of that table, by module.
 var pendingImports = map[string][]string{
 	"cmd/homedash-glance":        {"contracts"},
-	"internal/app":               {"contracts", "internal/mapping/jq", "internal/plugin", "internal/provider/file", "internal/provider/httpfetch", "internal/provider/websub", "internal/regular"},
+	"internal/app":               {"internal/mapping/jq", "internal/plugin", "internal/provider/file", "internal/provider/websub", "internal/regular"},
 	"internal/config":            {"internal/jsonptr"},
 	"internal/transport/httpapi": {"internal/plugin", "internal/regular"},
 }
@@ -26,7 +25,6 @@ var pendingImports = map[string][]string{
 var pendingGuards = []string{
 	"TestCombineDropsWhatIsNotAccepted",
 	"TestCombineKeepsBodies",
-	"TestDecodeErrorDoesNotQuoteData",
 	"TestDetailMapping",
 	"TestDetailRejects",
 	"TestDetails",
@@ -35,7 +33,6 @@ var pendingGuards = []string{
 	"TestExport",
 	"TestJoinedVersionVectors",
 	"TestLeaseVectors",
-	"TestLogsChangesOnly",
 	"TestManifestVectors",
 	"TestMappedRejectionDoesNotQuoteData",
 	"TestPageFitVectors",
@@ -88,17 +85,14 @@ var pendingOwners = []string{
 	"RangeSwitch",
 	"Segmented",
 	"Sink.Accept",
-	"SourceSpec",
 	"Switch",
 	"changePct",
-	"config.ResolveURL",
 	"contracts.WebSubLease",
 	"contracts.WidgetSizes",
 	"data.Envelope",
 	"formatChange",
 	"formatPrice",
 	"hmac.Equal",
-	"http.Client",
 	"impulse",
 	"internal/plugin.Load",
 	"internal/regular.Tree",
@@ -107,7 +101,6 @@ var pendingOwners = []string{
 	"plugin.Catalog.Recipe",
 	"rangeCloses",
 	"ranges",
-	"testing/synctest",
 	"trading",
 	"usePhone",
 	"useReading",

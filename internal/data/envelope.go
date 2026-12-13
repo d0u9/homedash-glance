@@ -1,0 +1,83 @@
+package data
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"time"
+)
+
+// EnvelopeContract is the contract every sample arrives in
+// (contracts/envelope).
+const EnvelopeContract = "homedash.envelope"
+
+// Validator checks a document against a contract this build implements.
+// The core defines it; an adapter implements it and the app injects it.
+// The error is logged, so it never quotes a value of the document.
+type Validator interface {
+	Validate(contract string, doc []byte) error
+}
+
+// envelope is the decoded form of contracts/envelope.
+type envelope struct {
+	Contract          string          `json:"contract"`
+	ContractVersion   int             `json:"contract_version"`
+	DataVersion       string          `json:"data_version"`
+	ObservedAt        *time.Time      `json:"observed_at"`
+	MaxSilenceSeconds *int64          `json:"max_silence_seconds"`
+	Data              json.RawMessage `json:"data"`
+}
+
+// openEnvelope checks raw against the envelope contract, then the source's
+// declared kind and version, then data against that kind.
+func (src *source) openEnvelope(raw []byte, now time.Time) (envelope, *AcquisitionError) {
+	spec := src.spec
+	if err := spec.Validator.Validate(EnvelopeContract, raw); err != nil {
+		return envelope{}, invalidDocument(now, EnvelopeContract, err)
+	}
+	var env envelope
+	if err := json.Unmarshal(raw, &env); err != nil {
+		return envelope{}, invalidDocument(now, EnvelopeContract, errors.New("cannot decode the document"))
+	}
+	if env.Contract != spec.Contract || env.ContractVersion != spec.ContractVersion {
+		producer := env.Contract
+		if producer != spec.Contract {
+			producer = "a different contract"
+		}
+		cause := fmt.Errorf("the producer sends %s version %d, not %s version %d",
+			env.Contract, env.ContractVersion, spec.Contract, spec.ContractVersion)
+		return envelope{}, &AcquisitionError{Code: CodeContractMismatch, At: now, cause: cause, Message: fmt.Sprintf(
+			"the producer sends %s version %d; this source expects %s version %d. "+
+				"Update the producer, change the source's contract, or bridge the old format with a mapping",
+			producer, env.ContractVersion, spec.Contract, spec.ContractVersion)}
+	}
+	if err := spec.Validator.Validate(spec.Contract, env.Data); err != nil {
+		return envelope{}, invalidDocument(now, spec.Contract, err)
+	}
+	return env, nil
+}
+
+// expiresAt is observed_at plus max_silence_seconds, as the producer
+// promises. Without observed_at it counts from receipt; without a promise
+// the data never expires.
+func (env envelope) expiresAt(received time.Time) *time.Time {
+	if env.MaxSilenceSeconds == nil {
+		return nil
+	}
+	base := received
+	if env.ObservedAt != nil {
+		base = *env.ObservedAt
+	}
+	t := base.Add(time.Duration(*env.MaxSilenceSeconds) * time.Second)
+	return &t
+}
+
+// invalidDocument tells browsers only which contract was broken; the log gets
+// the place and the rule.
+func invalidDocument(now time.Time, contract string, err error) *AcquisitionError {
+	return &AcquisitionError{
+		Code: CodeRejected, At: now,
+		Message: fmt.Sprintf("invalid %s document; the server log has the details", contract),
+		cause:   fmt.Errorf("invalid %s document: %w", contract, err),
+	}
+}

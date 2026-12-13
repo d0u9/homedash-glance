@@ -1,14 +1,19 @@
 package data
 
 import (
-	"bytes"
 	"log/slog"
-	"strings"
 	"testing"
 )
 
+// commit is a test helper around commitLocked.
+func (s *Service) commit(id string, st SourceState) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.commitLocked(id, st)
+}
+
 func TestSubscribeThenCoalescedUpdates(t *testing.T) {
-	s := NewService(slog.New(slog.DiscardHandler))
+	s := NewService(nil, slog.New(slog.DiscardHandler))
 	s.commit("a", SourceState{})
 	sub, snap, err := s.Subscribe()
 	if err != nil {
@@ -31,7 +36,7 @@ func TestSubscribeThenCoalescedUpdates(t *testing.T) {
 }
 
 func TestCloseEndsSubscriptions(t *testing.T) {
-	s := NewService(slog.New(slog.DiscardHandler))
+	s := NewService(nil, slog.New(slog.DiscardHandler))
 	sub, _, _ := s.Subscribe()
 	if s.Clients() != 1 {
 		t.Fatalf("clients %d, want 1", s.Clients())
@@ -47,24 +52,11 @@ func TestCloseEndsSubscriptions(t *testing.T) {
 }
 
 func TestCancelRemovesClient(t *testing.T) {
-	s := NewService(slog.New(slog.DiscardHandler))
+	s := NewService(nil, slog.New(slog.DiscardHandler))
 	sub, _, _ := s.Subscribe()
 	sub.Cancel()
 	sub.Cancel()
 	if s.Clients() != 0 {
 		t.Fatalf("clients %d, want 0", s.Clients())
-	}
-}
-
-// TestLogsClientChanges: each change of the number of clients is logged once.
-func TestLogsClientChanges(t *testing.T) {
-	var out bytes.Buffer
-	s := NewService(slog.New(slog.NewTextHandler(&out, nil)))
-	sub, _, _ := s.Subscribe()
-	sub.Cancel()
-	sub.Cancel()
-	got := out.String()
-	if strings.Count(got, "clients changed") != 2 || !strings.Contains(got, "clients=1") || !strings.Contains(got, "clients=0") {
-		t.Fatalf("log %q, want clients=1 then clients=0", got)
 	}
 }

@@ -18,9 +18,11 @@ import (
 
 // Config is what the user wrote. Nothing writes into it after Load.
 type Config struct {
-	Version int    `yaml:"version"`
-	Server  Server `yaml:"server"`
-	Log     Log    `yaml:"log"`
+	Version     int                   `yaml:"version"`
+	Server      Server                `yaml:"server"`
+	Log         Log                   `yaml:"log"`
+	Connections map[string]Connection `yaml:"connections"`
+	Sources     map[string]Source     `yaml:"sources"`
 }
 
 // Server holds the listening and request-check settings.
@@ -112,5 +114,7 @@ func (c Config) Validate() error {
 	if c.Server.Heartbeat < 0 {
 		errs = append(errs, errors.New("server.heartbeat: must be positive"))
 	}
+	errs = append(errs, c.validateConnections()...)
+	errs = append(errs, c.validateSources()...)
 	return errors.Join(errs...)
 }

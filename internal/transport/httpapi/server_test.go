@@ -13,7 +13,7 @@ import (
 
 func TestHostCheck(t *testing.T) {
 	static := fstest.MapFS{"index.html": {Data: []byte("ok")}}
-	h := New(data.NewService(slog.New(slog.DiscardHandler)), Options{
+	h := New(data.NewService(nil, slog.New(slog.DiscardHandler)), Options{
 		AllowedHosts: []string{"dash.example.test", "127.0.0.1", "::1"},
 		Heartbeat:    time.Second,
 		Static:       static,

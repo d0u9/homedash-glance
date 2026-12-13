@@ -13,21 +13,36 @@ var ErrClosed = errors.New("data: service closed")
 // Service owns summary state. One mutex guards it; no network I/O, JSON
 // parsing, logging or blocking send happens while it is held.
 type Service struct {
-	mu     sync.Mutex
-	rev    uint64
-	states map[string]SourceState
-	subs   map[*Subscription]struct{}
-	closed bool
-	log    *slog.Logger
+	mu      sync.Mutex
+	rev     uint64
+	reqSeq  uint64
+	sources map[string]*source
+	states  map[string]SourceState
+	subs    map[*Subscription]struct{}
+	closed  bool
+	log     *slog.Logger
+
+	wake    chan struct{} // capacity 1; wakes the scheduler
+	sem     chan struct{} // bounds concurrent fetches
+	fetches sync.WaitGroup
 }
 
-// NewService returns an empty service.
-func NewService(log *slog.Logger) *Service {
-	return &Service{
-		log:    log,
-		states: map[string]SourceState{},
-		subs:   map[*Subscription]struct{}{},
+// NewService returns a service for the given sources. Every source starts
+// with an empty state, so the first snapshot lists them all.
+func NewService(specs []SourceSpec, log *slog.Logger) *Service {
+	s := &Service{
+		sources: make(map[string]*source, len(specs)),
+		states:  make(map[string]SourceState, len(specs)),
+		subs:    map[*Subscription]struct{}{},
+		log:     log,
+		wake:    make(chan struct{}, 1),
+		sem:     make(chan struct{}, fetchConcurrency),
 	}
+	for _, spec := range specs {
+		s.sources[spec.ID] = &source{spec: spec, log: log.With("source", spec.ID)}
+		s.states[spec.ID] = SourceState{}
+	}
+	return s
 }
 
 // Subscription receives coalesced change notifications for one client.
@@ -50,6 +65,7 @@ func (s *Service) Subscribe() (*Subscription, Snapshot, error) {
 	sub := &Subscription{svc: s, notify: make(chan struct{}, 1), dirty: map[string]struct{}{}}
 	s.subs[sub] = struct{}{}
 	clients = len(s.subs)
+	s.signalWake()
 	return sub, Snapshot{Revision: s.rev, Sources: maps.Clone(s.states)}, nil
 }
 
@@ -80,11 +96,9 @@ func (s *Service) Close() {
 	}
 }
 
-// commit stores a source's new state and marks it dirty for every
-// subscriber. Callers hold no lock.
-func (s *Service) commit(id string, st SourceState) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+// commitLocked stores a source's new state and marks it dirty for every
+// subscriber. The caller holds s.mu.
+func (s *Service) commitLocked(id string, st SourceState) {
 	s.rev++
 	s.states[id] = st
 	for sub := range s.subs {
@@ -125,5 +139,6 @@ func (sub *Subscription) Cancel() {
 		delete(s.subs, sub)
 		clients, changed = len(s.subs), true
 		close(sub.notify)
+		s.signalWake()
 	}
 }

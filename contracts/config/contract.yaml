@@ -8,3 +8,4 @@ schema: schema.json
 invalid:
   no-hosts.json: /server/allowed_hosts
   log-format.json: /log/format
+  no-kind.json: /sources/example_weather

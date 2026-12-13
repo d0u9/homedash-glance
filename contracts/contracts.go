@@ -246,7 +246,8 @@ func step(m match, seg string) []match {
 	return nil
 }
 
-// Registry is the loaded contracts by id.
+// Registry is the loaded contracts by id. It implements the core's
+// Validator.
 type Registry map[string]Contract
 
 // NewRegistry loads every contract in fsys.
