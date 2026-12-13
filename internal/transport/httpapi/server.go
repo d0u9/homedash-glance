@@ -49,6 +49,7 @@ func New(svc *data.Service, opts Options) *http.Server {
 	mux := http.NewServeMux()
 	mux.Handle("/", cacheHeaders(http.FileServerFS(opts.Static)))
 	mux.HandleFunc("GET /api/v1/events", a.events)
+	mux.HandleFunc("GET /api/v1/status", a.status)
 	mux.HandleFunc("GET "+webSubPrefix+"{source}", a.webSub)
 	mux.HandleFunc("POST "+webSubPrefix+"{source}", a.webSub)
 	mux.HandleFunc("/api/", a.notFoundJSON)

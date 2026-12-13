@@ -20,16 +20,16 @@ import (
 
 const shutdownTimeout = 10 * time.Second
 
-// prepared is a checked configuration with everything it needs built, not yet
-// running.
+// prepared is everything startup builds before it serves.
 type prepared struct {
 	cfg   config.Config
 	built builtSources
 	log   *slog.Logger
 }
 
-// prepare loads and checks the configuration and builds its sources. It
-// makes no request.
+// prepare loads and checks the configuration and builds the sources. It
+// does no network I/O. Run and Check both go through it, so check refuses
+// exactly what startup refuses.
 func prepare(configPath string) (prepared, error) {
 	cfg, err := config.Load(configPath)
 	if err != nil {
@@ -49,6 +49,16 @@ func prepare(configPath string) (prepared, error) {
 		return prepared{}, err
 	}
 	return prepared{cfg: cfg, built: built, log: log}, nil
+}
+
+// Check reports whether the configuration would start, and how many
+// sources it declares, without serving.
+func Check(configPath string) (int, error) {
+	p, err := prepare(configPath)
+	if err != nil {
+		return 0, err
+	}
+	return len(p.built.specs), nil
 }
 
 // Run serves until ctx is cancelled or the server fails.
