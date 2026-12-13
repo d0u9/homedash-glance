@@ -8,6 +8,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/d0u9/homedash-glance/internal/data"
 )
 
 // Server timeouts. SSE handlers will lift the write timeout per stream
@@ -19,13 +21,30 @@ const (
 	idleTimeout       = 60 * time.Second
 )
 
+// Options are the settings the HTTP layer needs.
+type Options struct {
+	Listen       string
+	AllowedHosts []string
+	Heartbeat    time.Duration
+	BuildID      string
+	Static       fs.FS
+}
+
+type api struct {
+	svc  *data.Service
+	opts Options
+}
+
 // New builds the HTTP server. It does not start listening.
-func New(listen string, allowedHosts []string, static fs.FS) *http.Server {
+func New(svc *data.Service, opts Options) *http.Server {
+	a := &api{svc: svc, opts: opts}
 	mux := http.NewServeMux()
-	mux.Handle("GET /", http.FileServerFS(static))
+	mux.Handle("/", http.FileServerFS(opts.Static))
+	mux.HandleFunc("GET /api/v1/events", a.events)
+	mux.HandleFunc("/api/", notFoundJSON)
 	return &http.Server{
-		Addr:              listen,
-		Handler:           hostCheck(allowedHosts, securityHeaders(mux)),
+		Addr:              opts.Listen,
+		Handler:           hostCheck(opts.AllowedHosts, securityHeaders(mux)),
 		ReadHeaderTimeout: readHeaderTimeout,
 		ReadTimeout:       readTimeout,
 		WriteTimeout:      writeTimeout,
@@ -33,8 +52,16 @@ func New(listen string, allowedHosts []string, static fs.FS) *http.Server {
 	}
 }
 
-// hostCheck rejects requests whose Host is not allowed, which blocks DNS
-// rebinding. Ports are ignored and names compare case-insensitively.
+// notFoundJSON answers unmatched /api/ paths so they never fall back to
+// the frontend page.
+func notFoundJSON(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusNotFound)
+	_, _ = w.Write([]byte(`{"error":"not_found"}`))
+}
+
+// hostCheck rejects requests whose Host is not allowed with 403, which
+// blocks DNS rebinding. Ports are ignored and names compare case-insensitively.
 func hostCheck(allowed []string, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		host := r.Host
@@ -43,7 +70,7 @@ func hostCheck(allowed []string, next http.Handler) http.Handler {
 		}
 		host = strings.TrimSuffix(strings.TrimPrefix(host, "["), "]")
 		if !slices.ContainsFunc(allowed, func(a string) bool { return strings.EqualFold(a, host) }) {
-			http.Error(w, "misdirected request", http.StatusMisdirectedRequest)
+			http.Error(w, "forbidden host", http.StatusForbidden)
 			return
 		}
 		next.ServeHTTP(w, r)

@@ -7,9 +7,11 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"runtime/debug"
 	"time"
 
 	"github.com/d0u9/homedash-glance/internal/config"
+	"github.com/d0u9/homedash-glance/internal/data"
 	"github.com/d0u9/homedash-glance/internal/transport/httpapi"
 	"github.com/d0u9/homedash-glance/web"
 )
@@ -22,18 +24,29 @@ func Run(ctx context.Context, configPath string) error {
 	if err != nil {
 		return err
 	}
-	srv := httpapi.New(cfg.Server.Listen, cfg.Server.AllowedHosts, web.Files())
-	slog.Info("starting", "listen", cfg.Server.Listen, "allowed_hosts", cfg.Server.AllowedHosts)
+	svc := data.NewService()
+	srv := httpapi.New(svc, httpapi.Options{
+		Listen:       cfg.Server.Listen,
+		AllowedHosts: cfg.Server.AllowedHosts,
+		Heartbeat:    cfg.Server.HeartbeatInterval(),
+		BuildID:      buildID(),
+		Static:       web.Files(),
+	})
+	slog.Info("starting", "listen", cfg.Server.Listen, "allowed_hosts", cfg.Server.AllowedHosts, "build_id", buildID())
 
 	errc := make(chan error, 1)
 	go func() { errc <- srv.ListenAndServe() }()
 	select {
 	case err := <-errc:
+		svc.Close()
 		return err
 	case <-ctx.Done():
 	}
 
+	// Close the core first so SSE streams end; Shutdown then finds no
+	// long-lived handlers to wait for (architecture §10).
 	slog.Info("shutting down")
+	svc.Close()
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 	defer cancel()
 	if err := srv.Shutdown(shutdownCtx); err != nil {
@@ -43,4 +56,29 @@ func Run(ctx context.Context, configPath string) error {
 		return err
 	}
 	return nil
+}
+
+// buildID identifies this binary so browsers reload after an upgrade. It is
+// the VCS revision Go records at build time, marked when the tree was dirty.
+func buildID() string {
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		return "unknown"
+	}
+	var rev, modified string
+	for _, s := range info.Settings {
+		switch s.Key {
+		case "vcs.revision":
+			rev = s.Value
+		case "vcs.modified":
+			modified = s.Value
+		}
+	}
+	if rev == "" {
+		return "dev"
+	}
+	if modified == "true" {
+		return rev + "-dirty"
+	}
+	return rev
 }

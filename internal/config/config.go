@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"time"
 
 	"go.yaml.in/yaml/v4"
 )
@@ -18,8 +19,20 @@ type Config struct {
 
 // Server holds the listening and request-check settings.
 type Server struct {
-	Listen       string   `yaml:"listen"`
-	AllowedHosts []string `yaml:"allowed_hosts"`
+	Listen       string        `yaml:"listen"`
+	AllowedHosts []string      `yaml:"allowed_hosts"`
+	Heartbeat    time.Duration `yaml:"heartbeat"` // 0 means the default
+}
+
+// defaultHeartbeat is the SSE heartbeat period when none is written.
+const defaultHeartbeat = 15 * time.Second
+
+// HeartbeatInterval is the configured heartbeat, or the default.
+func (s Server) HeartbeatInterval() time.Duration {
+	if s.Heartbeat == 0 {
+		return defaultHeartbeat
+	}
+	return s.Heartbeat
 }
 
 // Load reads, decodes and validates the file at path. Unknown keys are errors.
@@ -60,6 +73,9 @@ func (c Config) Validate() error {
 		if h == "" {
 			errs = append(errs, fmt.Errorf("server.allowed_hosts[%d]: empty", i))
 		}
+	}
+	if c.Server.Heartbeat < 0 {
+		errs = append(errs, errors.New("server.heartbeat: must be positive"))
 	}
 	return errors.Join(errs...)
 }
