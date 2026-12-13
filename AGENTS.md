@@ -35,6 +35,40 @@ The repository holds code, contracts and invented examples only.
 - Never copy real payloads, instruments, hostnames or IPs from a running
   producer.
 
+## Scope of action — mandatory
+
+Code and build artifacts are an agent's to change. Anything beyond the
+project's own development and deployment needs the user's explicit
+permission for that action, given in this conversation, every time. A
+broad instruction ("configure it", "do it") does not cover it.
+
+Allowed without asking:
+
+- Change source, contracts, tests, docs and build artifacts in this
+  repository, and in another repository the user named for the task.
+- Build, test and run the program for development on this machine, using
+  the repositories and the session scratchpad.
+- Deploy this project's own parts to the dev host when the task needs it,
+  into what the project already owns there (for example the homedash
+  workflows and data tables in the dev n8n).
+
+Needs permission first:
+
+- This machine: system or user settings, the Keychain or any credential
+  store, login items, shell profiles, global tool configuration (git, npm,
+  Go), installing or removing software, and files outside the
+  repositories and the scratchpad.
+- The dev and test hosts: host settings, Docker networks, containers and
+  services the project does not own, their configuration and environment
+  files, restarts of shared services, and anything of another developer.
+- Any other program's configuration: Home Assistant, n8n settings beyond
+  this project's workflows and tables, browsers, editors.
+- Creating, storing, rotating or revoking credentials and tokens.
+
+When a step needs one of these, stop, say exactly what would change and
+where, and wait. An unauthorised change already made is reported at once,
+and undone only with the user's agreement.
+
 ## External interfaces — mandatory
 
 - **Every exchange with another program goes through a contract.** A
@@ -272,6 +306,8 @@ Rules no test can see, kept by review:
 - No deployment data in the repository: invented data is not detectable by
   pattern.
 - No code written against prose: intent, not a pattern.
+- Scope of action: what an agent changes outside the repositories is not
+  visible to any test in them.
 - WebSub timing and lifecycle in `contracts/websub/rules.yaml` (verification
   window, renewal at 80%, no unsubscribe, a failed push never fails the
   producer): sequences across two programs, not one function's output.
