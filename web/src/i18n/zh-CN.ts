@@ -60,4 +60,10 @@ export const zhCN: Catalog = {
   },
   quote: { trading: "交易中" },
   sensor: { offline: "离线" },
+  floorplan: {
+    alt: "平面图",
+    noReading: "无数据",
+    unmatched: "找不到读数：{refs}",
+    sizeMismatch: "{file} 的尺寸与布局不符，请重新导出布局",
+  },
 };

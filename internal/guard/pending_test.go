@@ -36,7 +36,6 @@ var pendingGuards = []string{
 	"TestSeparatePlugins",
 	"TestValidateKinds",
 	"contracts/topics",
-	"floorplan.test.ts",
 	"indicators.test.ts",
 	"internal/plugin",
 	"testdata/indicators/vectors.json",
@@ -49,7 +48,6 @@ var pendingGuards = []string{
 
 // pendingOwners are names of the ownership table's "Use" column.
 var pendingOwners = []string{
-	"/files/",
 	"Chart",
 	"ChartSpec",
 	"Details.Get",

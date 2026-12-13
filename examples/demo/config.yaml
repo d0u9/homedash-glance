@@ -16,6 +16,11 @@ sources:
   weather: {contract: homedash.weather, pull: {connection: demo, path: /samples/weather.json, interval: 1m}}
   markets: {contract: homedash.quote, pull: {connection: demo, path: /samples/quote.json, interval: 30s}}
   sensors: {contract: homedash.sensor, pull: {connection: demo, path: /samples/sensor.json, interval: 30s}}
+  floorplan: {contract: homedash.layout, file: {name: layout.json}}
+
+# The floor plan's image and layout. The layout is what a layout editor
+# exports; markers find readings by the sensors' ref.
+assets_dir: assets
 
 client:
   locale: zh-CN
@@ -28,3 +33,4 @@ dashboard:
     - {type: weather, title: Weather, width: 8, bindings: {data: {source: weather}}}
     - {type: markets, title: Markets, width: 6, bindings: {data: {source: markets}}}
     - {type: sensors, title: At home, width: 6, bindings: {data: {source: sensors}}}
+    - {type: floorplan, title: Floor plan, width: 12, bindings: {layout: {source: floorplan}, readings: {source: sensors}}}

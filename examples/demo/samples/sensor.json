@@ -34,7 +34,7 @@
         "unit": "%",
         "value": 52,
         "updated_at": "2026-12-13T03:58:00Z",
-        "ref": null
+        "ref": "sensor.living_humidity"
       },
       {
         "id": "bedroom-temp",
@@ -54,7 +54,7 @@
         "unit": "ppm",
         "value": 640,
         "updated_at": "2026-12-13T03:58:00Z",
-        "ref": null
+        "ref": "sensor.garage_co2"
       }
     ]
   }

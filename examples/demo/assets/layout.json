@@ -1,0 +1,15 @@
+{
+  "floorplan": { "file": "floorplan.svg", "width": 1200, "height": 800 },
+  "items": [
+    {
+      "id": "living",
+      "name": "Living room",
+      "x": 0.27,
+      "y": 0.35,
+      "refs": ["sensor.living_temp", "sensor.living_humidity"]
+    },
+    { "id": "bedroom", "name": null, "x": 0.72, "y": 0.3, "refs": ["sensor.bedroom_temp"] },
+    { "id": "garage", "name": null, "x": 0.86, "y": 0.8, "refs": ["sensor.garage_co2"] },
+    { "id": "hall", "name": "Hall", "x": 0.4, "y": 0.75, "refs": ["sensor.hall_temperature"] }
+  ]
+}

@@ -313,3 +313,40 @@ pre {
 .sensor.offline .sensor-value {
   color: var(--muted);
 }
+
+/* Floor plan: the image is placed by imageRect, markers by markerAt. */
+.plan {
+  position: relative;
+  height: clamp(16rem, 50vh, 40rem);
+}
+.plan-image {
+  position: absolute;
+}
+.plan-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  white-space: nowrap;
+  background: var(--bg);
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+  font-variant-numeric: tabular-nums;
+}
+.plan-pin.offline {
+  opacity: 0.6;
+}
+.plan-reading {
+  font-weight: 600;
+}
+.plan-more {
+  display: flex;
+  gap: 0.5rem;
+}
+.plan-error {
+  position: absolute;
+  inset: auto 0 0;
+  text-align: center;
+}
