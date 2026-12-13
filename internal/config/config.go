@@ -23,9 +23,13 @@ type Config struct {
 	Sources     map[string]Source     `yaml:"sources"`
 	// MappingsDir holds the sources' jq mappings. A relative path is
 	// relative to the configuration file.
-	MappingsDir string    `yaml:"mappings_dir"`
-	Client      Client    `yaml:"client"`
-	Dashboard   Dashboard `yaml:"dashboard"`
+	MappingsDir string `yaml:"mappings_dir"`
+	// AssetsDir holds files the browser may read (floor plan images) and
+	// file sources (layouts). A relative path is relative to the
+	// configuration file. The program never writes it.
+	AssetsDir string    `yaml:"assets_dir"`
+	Client    Client    `yaml:"client"`
+	Dashboard Dashboard `yaml:"dashboard"`
 }
 
 // Server holds the listening and request-check settings.

@@ -5,8 +5,10 @@ package app
 import (
 	"context"
 	"errors"
+	"io/fs"
 	"log/slog"
 	"net/http"
+	"os"
 	"runtime/debug"
 	"time"
 
@@ -21,8 +23,9 @@ const shutdownTimeout = 10 * time.Second
 
 // prepared is everything startup builds before it serves.
 type prepared struct {
-	cfg   config.Config
-	built builtSources
+	cfg    config.Config
+	built  builtSources
+	assets string // resolved assets_dir; empty when none
 }
 
 // prepare loads and checks the configuration and builds the sources. It
@@ -41,11 +44,12 @@ func prepare(configPath string) (prepared, error) {
 	if err != nil {
 		return prepared{}, err
 	}
-	built, err := buildSources(cfg, conns, reg, mappingsDir(configPath, cfg.MappingsDir))
+	dirs := dirs{mappings: configRelative(configPath, cfg.MappingsDir), assets: configRelative(configPath, cfg.AssetsDir)}
+	built, err := buildSources(cfg, conns, reg, dirs)
 	if err != nil {
 		return prepared{}, err
 	}
-	return prepared{cfg: cfg, built: built}, nil
+	return prepared{cfg: cfg, built: built, assets: dirs.assets}, nil
 }
 
 // Check reports whether the configuration would start, and how many
@@ -78,6 +82,7 @@ func Run(ctx context.Context, configPath string) error {
 		PublicConfig: cfg.Public(),
 		Static:       web.Files(),
 		WebSub:       built.callbacks,
+		Assets:       assetsFS(p.assets),
 	})
 	slog.Info("starting", "listen", cfg.Server.Listen, "allowed_hosts", cfg.Server.AllowedHosts,
 		"sources", len(built.specs), "build_id", buildID())
@@ -106,6 +111,14 @@ func Run(ctx context.Context, configPath string) error {
 		return err
 	}
 	return nil
+}
+
+// assetsFS is the assets directory for the HTTP layer, or nil without one.
+func assetsFS(dir string) fs.FS {
+	if dir == "" {
+		return nil
+	}
+	return os.DirFS(dir)
 }
 
 // buildID identifies this binary so browsers reload after an upgrade. It is

@@ -7,11 +7,13 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path/filepath"
 	"slices"
 
 	"github.com/d0u9/homedash-glance/contracts"
 	"github.com/d0u9/homedash-glance/internal/config"
 	"github.com/d0u9/homedash-glance/internal/data"
+	"github.com/d0u9/homedash-glance/internal/provider/file"
 	"github.com/d0u9/homedash-glance/internal/provider/httpfetch"
 	"github.com/d0u9/homedash-glance/internal/provider/websub"
 	"github.com/d0u9/homedash-glance/internal/transport/httpapi"
@@ -50,7 +52,10 @@ type builtSources struct {
 
 // buildSources turns configured sources into core specs. Every source's
 // contract must be a message contract this build implements.
-func buildSources(cfg config.Config, conns map[string]connection, reg contracts.Registry, mappingsDir string) (builtSources, error) {
+// dirs are the resolved deployment directories the sources read.
+type dirs struct{ mappings, assets string }
+
+func buildSources(cfg config.Config, conns map[string]connection, reg contracts.Registry, d dirs) (builtSources, error) {
 	out := builtSources{callbacks: map[string]httpapi.WebSubCallback{}}
 	for _, id := range slices.Sorted(maps.Keys(cfg.Sources)) {
 		src := cfg.Sources[id]
@@ -60,20 +65,24 @@ func buildSources(cfg config.Config, conns map[string]connection, reg contracts.
 		}
 		spec := data.SourceSpec{ID: id, Contract: src.Contract, ContractVersion: version, Validator: reg}
 		if src.Mapping != "" {
-			m, err := loadMapping(mappingsDir, src.Mapping)
+			m, err := loadMapping(d.mappings, src.Mapping)
 			if err != nil {
 				return builtSources{}, fmt.Errorf("sources.%s.mapping: %w", id, err)
 			}
 			spec.Mapper = m
 		}
-		if src.WebSub != nil {
+		switch {
+		case src.File != nil:
+			spec.Fetcher = file.New(filepath.Join(d.assets, src.File.Name), src.Contract, version)
+			spec.Interval, spec.Timeout = src.File.IntervalOrDefault(), config.Pull{}.TimeoutOrDefault()
+		case src.WebSub != nil:
 			w, err := buildWatcher(cfg, conns, id, *src.WebSub)
 			if err != nil {
 				return builtSources{}, err
 			}
 			spec.Watcher = w
 			out.callbacks[id] = w
-		} else {
+		default:
 			conn := conns[src.Pull.Connection]
 			u, err := resolve(conn.baseURL, src.Pull.Path)
 			if err != nil {

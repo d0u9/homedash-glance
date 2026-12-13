@@ -43,3 +43,27 @@ func TestHostCheck(t *testing.T) {
 		}
 	}
 }
+
+func TestAssets(t *testing.T) {
+	h := New(data.NewService(nil), Options{
+		AllowedHosts: []string{"dash.example.test"},
+		Heartbeat:    time.Second,
+		Static:       fstest.MapFS{},
+		Assets:       fstest.MapFS{"floorplan.svg": {Data: []byte("<svg/>")}, "sub/x.svg": {Data: []byte("x")}},
+	}).Handler
+	for path, want := range map[string]int{
+		"/assets/floorplan.svg": http.StatusOK,
+		"/assets/":              http.StatusNotFound,
+		"/assets/sub/":          http.StatusNotFound,
+		"/assets/none.svg":      http.StatusNotFound,
+		"/assets/../index.html": http.StatusNotFound,
+	} {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		req.Host = "dash.example.test"
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if rec.Code != want && !(want == http.StatusNotFound && rec.Code >= 300 && rec.Code < 500) {
+			t.Errorf("%s: status %d, want %d", path, rec.Code, want)
+		}
+	}
+}

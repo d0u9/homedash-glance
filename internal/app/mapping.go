@@ -7,9 +7,9 @@ import (
 	"github.com/d0u9/homedash-glance/internal/mapping/jq"
 )
 
-// mappingsDir resolves the configured mappings directory: a relative path
-// is relative to the configuration file.
-func mappingsDir(configPath, dir string) string {
+// configRelative resolves a configured directory: a relative path is
+// relative to the configuration file.
+func configRelative(configPath, dir string) string {
 	if dir == "" || filepath.IsAbs(dir) {
 		return dir
 	}
