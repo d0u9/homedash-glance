@@ -2,6 +2,7 @@
 package httpapi
 
 import (
+	"errors"
 	"io/fs"
 	"log/slog"
 	"net"
@@ -9,6 +10,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/d0u9/homedash-glance/internal/data"
 )
 
 // Server timeouts. SSE handlers will lift the write timeout per stream
@@ -20,24 +23,65 @@ const (
 	idleTimeout       = 60 * time.Second
 )
 
-// New builds the HTTP server. It does not start listening. The server's own
-// errors go to log.
-func New(listen string, allowedHosts []string, static fs.FS, log *slog.Logger) *http.Server {
+// Options are the settings the HTTP layer needs.
+type Options struct {
+	Listen       string
+	AllowedHosts []string
+	Heartbeat    time.Duration
+	BuildID      string
+	Static       fs.FS
+	Log          *slog.Logger // nil: silent
+}
+
+type api struct {
+	svc  *data.Service
+	opts Options
+}
+
+// New builds the HTTP server. It does not start listening.
+func New(svc *data.Service, opts Options) *http.Server {
+	if opts.Log == nil {
+		opts.Log = slog.New(slog.DiscardHandler)
+	}
+	a := &api{svc: svc, opts: opts}
 	mux := http.NewServeMux()
-	mux.Handle("GET /", http.FileServerFS(static))
+	mux.Handle("/", http.FileServerFS(opts.Static))
+	mux.HandleFunc("GET /api/v1/events", a.events)
+	mux.HandleFunc("/api/", a.notFoundJSON)
 	return &http.Server{
-		Addr:              listen,
-		Handler:           hostCheck(allowedHosts, securityHeaders(mux)),
+		Addr:              opts.Listen,
+		Handler:           hostCheck(opts.AllowedHosts, securityHeaders(mux)),
 		ReadHeaderTimeout: readHeaderTimeout,
 		ReadTimeout:       readTimeout,
 		WriteTimeout:      writeTimeout,
 		IdleTimeout:       idleTimeout,
-		ErrorLog:          slog.NewLogLogger(log.Handler(), slog.LevelWarn),
+		ErrorLog:          slog.NewLogLogger(opts.Log.Handler(), slog.LevelWarn),
 	}
 }
 
-// hostCheck rejects requests whose Host is not allowed, which blocks DNS
-// rebinding. Ports are ignored and names compare case-insensitively.
+// notFoundJSON answers unmatched /api/ paths so they never fall back to
+// the frontend page.
+func (a *api) notFoundJSON(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusNotFound)
+	_, err := w.Write([]byte(`{"error":"not_found"}`))
+	a.delivered(err)
+}
+
+// delivered notes a response that could not be written in full. The client
+// went away, so there is no one to tell. A network error is logged without
+// the client's address.
+func (a *api) delivered(err error) {
+	if op, ok := errors.AsType[*net.OpError](err); ok {
+		err = op.Err
+	}
+	if err != nil {
+		a.opts.Log.Debug("response not delivered", "err", err)
+	}
+}
+
+// hostCheck rejects requests whose Host is not allowed with 403, which
+// blocks DNS rebinding. Ports are ignored and names compare case-insensitively.
 func hostCheck(allowed []string, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		host := r.Host
@@ -46,7 +90,7 @@ func hostCheck(allowed []string, next http.Handler) http.Handler {
 		}
 		host = strings.TrimSuffix(strings.TrimPrefix(host, "["), "]")
 		if !slices.ContainsFunc(allowed, func(a string) bool { return strings.EqualFold(a, host) }) {
-			http.Error(w, "misdirected request", http.StatusMisdirectedRequest)
+			http.Error(w, "forbidden host", http.StatusForbidden)
 			return
 		}
 		next.ServeHTTP(w, r)

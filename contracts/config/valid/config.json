@@ -4,7 +4,8 @@
     "listen": "127.0.0.1:8080",
     "allowed_hosts": [
       "dash.example.test"
-    ]
+    ],
+    "heartbeat": "15s"
   },
   "log": {
     "level": "info",

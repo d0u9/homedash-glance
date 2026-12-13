@@ -23,6 +23,10 @@
                 "type": "string",
                 "minLength": 1
               }
+            },
+            "heartbeat": {
+              "type": "string",
+              "minLength": 1
             }
           },
           "required": [

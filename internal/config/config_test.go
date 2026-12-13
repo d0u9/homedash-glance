@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func writeFile(t *testing.T, body string) string {
@@ -26,6 +27,8 @@ func TestLoad(t *testing.T) {
 		{"missing listen", "version: 1\nserver:\n  allowed_hosts: [a]\n", "server.listen: required"},
 		{"listen without port", "version: 1\nserver:\n  listen: 127.0.0.1\n  allowed_hosts: [a]\n", "server.listen:"},
 		{"missing hosts", "version: 1\nserver:\n  listen: :8080\n", "server.allowed_hosts: required"},
+		{"bad heartbeat", "version: 1\nserver:\n  listen: :8080\n  allowed_hosts: [a]\n  heartbeat: soon\n", "heartbeat"},
+		{"negative heartbeat", "version: 1\nserver:\n  listen: :8080\n  allowed_hosts: [a]\n  heartbeat: -1s\n", "server.heartbeat: must be positive"},
 		{"empty host", "version: 1\nserver:\n  listen: :8080\n  allowed_hosts: ['']\n", "allowed_hosts[0]: empty"},
 	}
 	for _, tc := range cases {
@@ -50,5 +53,18 @@ func TestValidateReportsAll(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("error %v, want it to mention %q", err, want)
 		}
+	}
+}
+
+func TestHeartbeatInterval(t *testing.T) {
+	c, err := Load(writeFile(t, "version: 1\nserver:\n  listen: :8080\n  allowed_hosts: [a]\n  heartbeat: 3s\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := c.Server.HeartbeatInterval(); got != 3*time.Second {
+		t.Fatalf("heartbeat %v, want 3s", got)
+	}
+	if got := (Server{}).HeartbeatInterval(); got != defaultHeartbeat {
+		t.Fatalf("default heartbeat %v, want %v", got, defaultHeartbeat)
 	}
 }

@@ -6,11 +6,18 @@ import (
 	"net/http/httptest"
 	"testing"
 	"testing/fstest"
+	"time"
+
+	"github.com/d0u9/homedash-glance/internal/data"
 )
 
 func TestHostCheck(t *testing.T) {
 	static := fstest.MapFS{"index.html": {Data: []byte("ok")}}
-	h := New(":0", []string{"dash.example.test", "127.0.0.1", "::1"}, static, slog.New(slog.DiscardHandler)).Handler
+	h := New(data.NewService(slog.New(slog.DiscardHandler)), Options{
+		AllowedHosts: []string{"dash.example.test", "127.0.0.1", "::1"},
+		Heartbeat:    time.Second,
+		Static:       static,
+	}).Handler
 	cases := []struct {
 		host string
 		want int
@@ -20,9 +27,9 @@ func TestHostCheck(t *testing.T) {
 		{"127.0.0.1:8080", http.StatusOK},
 		{"[::1]:8080", http.StatusOK},
 		{"[::1]", http.StatusOK},
-		{"evil.example.test", http.StatusMisdirectedRequest},
-		{"dash.example.test.evil.example.test", http.StatusMisdirectedRequest},
-		{"", http.StatusMisdirectedRequest},
+		{"evil.example.test", http.StatusForbidden},
+		{"dash.example.test.evil.example.test", http.StatusForbidden},
+		{"", http.StatusForbidden},
 	}
 	for _, tc := range cases {
 		req := httptest.NewRequest(http.MethodGet, "/", nil)

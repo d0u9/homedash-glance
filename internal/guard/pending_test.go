@@ -5,7 +5,6 @@ package guard
 
 // pendingModules are modules of the backend module table.
 var pendingModules = []string{
-	"internal/data",
 	"internal/jsonptr",
 	"internal/mapping/jq",
 	"internal/plugin",
@@ -18,9 +17,9 @@ var pendingModules = []string{
 // pendingImports are imports of that table, by module.
 var pendingImports = map[string][]string{
 	"cmd/homedash-glance":        {"contracts"},
-	"internal/app":               {"contracts", "internal/data", "internal/mapping/jq", "internal/plugin", "internal/provider/file", "internal/provider/httpfetch", "internal/provider/websub", "internal/regular"},
+	"internal/app":               {"contracts", "internal/mapping/jq", "internal/plugin", "internal/provider/file", "internal/provider/httpfetch", "internal/provider/websub", "internal/regular"},
 	"internal/config":            {"internal/jsonptr"},
-	"internal/transport/httpapi": {"internal/data", "internal/plugin", "internal/regular"},
+	"internal/transport/httpapi": {"internal/plugin", "internal/regular"},
 }
 
 // pendingGuards are tests and files docs/guards.md names.
@@ -59,7 +58,6 @@ var pendingGuards = []string{
 	"contracts/websub/vectors.json",
 	"floorplan.test.ts",
 	"indicators.test.ts",
-	"internal/data",
 	"internal/mapping/jq",
 	"internal/plugin",
 	"internal/provider/websub",
@@ -103,7 +101,6 @@ var pendingOwners = []string{
 	"hmac.Equal",
 	"http.Client",
 	"impulse",
-	"internal/data",
 	"internal/plugin.Load",
 	"internal/regular.Tree",
 	"invert",
