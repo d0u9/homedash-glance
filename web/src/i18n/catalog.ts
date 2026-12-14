@@ -50,6 +50,8 @@ export interface Catalog {
     leap: string;
     lunarMonths: readonly string[]; // 12 names, month 1 first
     lunarDays: readonly string[]; // 30 names, day 1 first
+    nextTerm: string;
+    holidays: string;
   };
   weather: Record<WeatherGroup, string> & {
     feelsLike: string; // {t}

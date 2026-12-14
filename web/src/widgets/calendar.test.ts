@@ -1,7 +1,7 @@
-import { expect, test } from "vitest";
+import { describe, expect, it, test } from "vitest";
 import { catalogFor } from "../i18n/catalog";
 import type { Day } from "../kinds/calendar";
-import { badge, lunarName, subLabel } from "./calendar";
+import { badge, lunarName, nextTerm, subLabel, upcomingHolidays } from "./calendar";
 import { mondayIndex, weekdayNames } from "./time";
 
 const t = catalogFor("zh-CN").calendar;
@@ -39,4 +39,38 @@ test("weekdays are computed from the date", () => {
   expect(mondayIndex("2026-12-13")).toBe(6);
   expect(mondayIndex("2026-12-14")).toBe(0);
   expect(weekdayNames("zh-CN")[0]).toBe("一");
+});
+
+describe("coming days", () => {
+  const at = (id: string, extra: Partial<Day> = {}): Day => ({
+    id,
+    lunar: null,
+    solar_term: null,
+    festivals: [],
+    holidays: [],
+    ...extra,
+  });
+  const ny = { region: "cn", id: "cn-new-year", name: "元旦", off: true };
+  const items = [
+    at("2026-12-20"),
+    at("2026-12-22", { solar_term: "冬至" }),
+    at("2027-01-01", { holidays: [ny] }),
+    at("2027-01-02", { holidays: [ny] }),
+    at("2027-01-04", { holidays: [{ ...ny, off: false }] }),
+    at("2027-01-05", { solar_term: "小寒" }),
+  ];
+
+  it("lists each holiday once, at its first day off", () => {
+    expect(upcomingHolidays(items, "2026-12-20", 4)).toEqual([
+      { name: "元旦", date: "2027-01-01", days: 12 },
+    ]);
+  });
+
+  it("finds the next solar term after today", () => {
+    expect(nextTerm(items, "2026-12-22")).toEqual({ name: "小寒", date: "2027-01-05", days: 14 });
+  });
+
+  it("names a day off before its festival", () => {
+    expect(subLabel(items[2] as Day, t)).toBe("元旦");
+  });
 });

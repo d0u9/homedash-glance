@@ -39,7 +39,7 @@ dashboard:
   idle_return: 1m
   pages:
     - widgets:
-        - {type: calendar, title: Calendar, size: xlarge, bindings: {data: {source: calendar}}}
+        - {type: calendar, title: Calendar, size: xlarge, bindings: {data: {source: calendar}, weather: {source: weather}}}
         - {type: floorplan, size: xlarge, bindings: {layout: {source: floorplan}, readings: {source: sensors}}}
         - {type: weather, title: Weather, size: large, bindings: {data: {source: weather}}}
         - {type: markets, title: Stocks, size: large, bindings: {data: {source: stocks}}}

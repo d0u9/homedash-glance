@@ -45,6 +45,7 @@ it("rejects a wrong kind before rendering a plugin widget", () => {
     type,
     inputs: { data: "example-clock.tick" },
     sizes: ["small"],
+    optional: [],
     render: () => {
       throw Error("must not render");
     },
@@ -62,4 +63,29 @@ it("rejects a wrong kind before rendering a plugin widget", () => {
       />,
     ),
   ).toContain("config-error");
+});
+
+it("renders a widget whose optional input is unbound", () => {
+  const registry = builtins();
+  registry.set("x.two", {
+    type: "x.two",
+    inputs: { data: null, extra: null },
+    sizes: ["small"],
+    optional: ["extra"],
+    render: (_, inputs) => ({ ok: true, value: <span>{Object.keys(inputs).join(",")}</span> }),
+  });
+  const html = (bindings: Record<string, { source: string }>) =>
+    renderToStaticMarkup(
+      <WidgetHost
+        registry={registry}
+        area={area}
+        spec={{ type: "x.two", size: "small", bindings }}
+        text={en}
+        now={0}
+        sources={{}}
+        contracts={{}}
+      />,
+    );
+  expect(html({ data: { source: "s" } })).toContain("<span>data</span>");
+  expect(html({ extra: { source: "s" } })).toContain("config-error");
 });
