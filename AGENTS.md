@@ -35,6 +35,24 @@ The repository holds code, contracts and invented examples only.
 - Never copy real payloads, instruments, hostnames or IPs from a running
   producer.
 
+## Language — mandatory
+
+Everything written into the repository is in English: documentation,
+code, identifiers, comments, commit messages, test names, and log and
+error text. The exceptions:
+
+- Data is written in the language of what it describes. Data about
+  China (lunar dates, solar terms, Chinese holidays, Chinese names) is in
+  Chinese; all other data, invented examples included, is in English.
+- Text shown to users lives in the locale catalogs, one per supported
+  language (`en`, `zh-CN`), each in its own language.
+- Test data whose point is non-ASCII text may use any script.
+- Anything else in another language needs the user's explicit
+  instruction for that text.
+
+This covers the repository, not the conversation: answer the user in
+their language.
+
 ## Scope of action — mandatory
 
 Code and build artifacts are an agent's to change. Anything beyond the
@@ -306,6 +324,10 @@ Guarded now:
   `internal/guard`.
 - `time.Sleep` in tests only inside a `synctest` bubble:
   `TestNoRealSleepInTests` in `internal/guard`.
+- Repository language: `TestLanguage` in `internal/guard` fails on
+  Chinese outside the files it allows (data about China, zh-CN catalogs,
+  non-ASCII test data) and on a listed violation that no longer holds
+  Chinese.
 - Every name in the ownership table's "Use" column exists in the code:
   `TestOwnershipTable` in `internal/guard`.
 - A page's widgets fit exactly when their cells fit its capacity:
@@ -338,6 +360,8 @@ Rules no test can see, kept by review:
 - No code written against prose: intent, not a pattern.
 - Scope of action: what an agent changes outside the repositories is not
   visible to any test in them.
+- Language beyond Chinese, and whether Chinese text is data about China:
+  `TestLanguage` sees only Han characters and its file list.
 - WebSub timing and lifecycle in `contracts/websub/rules.yaml` (verification
   window, renewal at 80%, no unsubscribe, a failed push never fails the
   producer): sequences across two programs, not one function's output.
