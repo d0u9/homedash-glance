@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://homedash-glance.contracts/tick/schema.json",
+  "x-source-kind": true,
+  "title": "example-clock.tick",
+  "type": "object",
+  "required": [
+    "items"
+  ],
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "at": {
+            "$ref": "../common/schema.json#/$defs/Instant"
+          }
+        }
+      }
+    }
+  }
+}

@@ -18,16 +18,30 @@ import (
 // contract directory is complete, valid samples pass and invalid samples
 // fail where contract.yaml says.
 func TestContractSuite(t *testing.T) {
-	all, err := Load(Files)
+	contractSuite(t, Files, "homedash")
+}
+
+func TestPluginContractSuite(t *testing.T) {
+	dirs, err := filepath.Glob("../examples/plugins/*/kinds")
+	if err != nil || len(dirs) == 0 {
+		t.Fatal("missing plugin kinds")
+	}
+	for _, d := range dirs {
+		contractSuite(t, os.DirFS(d), filepath.Base(filepath.Dir(d)))
+	}
+}
+
+func contractSuite(t *testing.T, tree fs.FS, owner string) {
+	all, err := Load(tree)
 	if err != nil {
 		t.Fatal(err)
 	}
 	ids := map[string]bool{}
 	for _, c := range all {
 		t.Run(c.Dir, func(t *testing.T) {
-			checkIdentity(t, c, ids)
-			valid := samples(t, c.Dir+"/valid")
-			invalid := samples(t, c.Dir+"/invalid")
+			checkIdentity(t, c, ids, owner)
+			valid := samples(t, tree, c.Dir+"/valid")
+			invalid := samples(t, tree, c.Dir+"/invalid")
 			if c.Spec.Kind == "types" {
 				if len(valid)+len(invalid) > 0 {
 					t.Error("a types contract has no samples")
@@ -38,16 +52,16 @@ func TestContractSuite(t *testing.T) {
 				t.Error("a message contract needs valid and invalid samples")
 			}
 			for _, f := range valid {
-				checkValid(t, c, f)
+				checkValid(t, tree, c, f)
 			}
-			checkInvalid(t, c, invalid)
+			checkInvalid(t, tree, c, invalid)
 		})
 	}
 }
 
-func checkIdentity(t *testing.T, c Contract, ids map[string]bool) {
+func checkIdentity(t *testing.T, c Contract, ids map[string]bool, owner string) {
 	t.Helper()
-	if want := "homedash." + c.Dir; c.Spec.ID != want {
+	if want := owner + "." + c.Dir; c.Spec.ID != want {
 		t.Errorf("id %q, want %q", c.Spec.ID, want)
 	}
 	if ids[c.Spec.ID] {
@@ -64,18 +78,18 @@ func checkIdentity(t *testing.T, c Contract, ids map[string]bool) {
 	}
 }
 
-func samples(t *testing.T, dir string) []string {
+func samples(t *testing.T, tree fs.FS, dir string) []string {
 	t.Helper()
-	names, err := fs.Glob(Files, dir+"/*.json")
+	names, err := fs.Glob(tree, dir+"/*.json")
 	if err != nil {
 		t.Fatal(err)
 	}
 	return names
 }
 
-func checkValid(t *testing.T, c Contract, name string) {
+func checkValid(t *testing.T, tree fs.FS, c Contract, name string) {
 	t.Helper()
-	vs, err := c.Check(read(t, name))
+	vs, err := c.Check(read(t, tree, name))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,7 +98,7 @@ func checkValid(t *testing.T, c Contract, name string) {
 	}
 }
 
-func checkInvalid(t *testing.T, c Contract, files []string) {
+func checkInvalid(t *testing.T, tree fs.FS, c Contract, files []string) {
 	t.Helper()
 	for _, name := range files {
 		base := path.Base(name)
@@ -93,7 +107,7 @@ func checkInvalid(t *testing.T, c Contract, files []string) {
 			t.Errorf("%s is not listed under invalid", base)
 			continue
 		}
-		vs, err := c.Check(read(t, name))
+		vs, err := c.Check(read(t, tree, name))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -108,9 +122,9 @@ func checkInvalid(t *testing.T, c Contract, files []string) {
 	}
 }
 
-func read(t *testing.T, name string) []byte {
+func read(t *testing.T, tree fs.FS, name string) []byte {
 	t.Helper()
-	b, err := fs.ReadFile(Files, name)
+	b, err := fs.ReadFile(tree, name)
 	if err != nil {
 		t.Fatal(err)
 	}

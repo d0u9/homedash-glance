@@ -23,7 +23,6 @@ var pendingGuards = []string{
 	"TestJoinedVersionVectors",
 	"TestPageFitVectors",
 	"TestPluginConflicts",
-	"TestPluginContractSuite",
 	"TestRejectionLoggedOnce",
 	"TestSeparatePlugins",
 	"TestValidateKinds",

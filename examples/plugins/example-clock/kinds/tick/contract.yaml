@@ -1,0 +1,11 @@
+id: example-clock.tick
+version: 1
+kind: message
+owner: example-clock
+producer: example tick source
+consumer: homedash-glance
+schema: schema.json
+invalid:
+  time.json: /items/0/at
+unique:
+  - /items/*/id
