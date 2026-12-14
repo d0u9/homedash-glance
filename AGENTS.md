@@ -266,6 +266,7 @@ Guarded now:
 - Browser manifest vectors, registry conflicts, isolation and same-origin imports: `web/src/widgets/registry.test.ts`.
 - Shared React instance and plugin hooks: `web/src/plugin-api/index.test.tsx`.
 - Plugin public file allowlist, symlinks and CSP: `TestPluginFiles` in `internal/transport/httpapi`.
+- Example plugin contracts, file acquisition and rendering: `TestPluginContractSuite` in `contracts`, `TestPluginFileSource` in `internal/app` and `web/src/plugins/demo.test.tsx`.
 - Plugin manifest vectors and atomic registration: `TestManifestVectors` and `TestPluginRegistration` in `internal/plugin`.
 - WebSub v1 signature bytes and clock skew: `TestSignatureVectors` in
   `internal/provider/websub` runs `contracts/websub/vectors.json`.

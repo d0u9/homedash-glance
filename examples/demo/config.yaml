@@ -1,5 +1,6 @@
 # Demo with invented data. Serve the samples, then run the binary:
-#   python3 -m http.server 8090 --bind 127.0.0.1 --directory examples/demo
+#   The clock and floor plan use local files. For the other cards serve
+#   examples/demo on 127.0.0.1 port 8090 from a local static server.
 #   go run ./cmd/homedash-glance -config examples/demo/config.yaml
 # Each sample is an envelope (contracts/envelope) of the source's kind.
 version: 1
@@ -11,7 +12,9 @@ server:
 connections:
   demo: {base_url: "http://127.0.0.1:8090"}
 
+plugins_dir: ../plugins
 sources:
+  clock: {contract: example-clock.tick, file: {name: tick.json}}
   calendar: {contract: homedash.calendar, pull: {connection: demo, path: /samples/calendar.json, interval: 1m}}
   weather: {contract: homedash.weather, pull: {connection: demo, path: /samples/weather.json, interval: 1m}}
   markets: {contract: homedash.quote, pull: {connection: demo, path: /samples/quote.json, interval: 30s}}
@@ -29,6 +32,7 @@ dashboard:
   title: Home
   columns: 12
   widgets:
+    - {type: example-clock.clock, width: 12, bindings: {data: {source: clock}}}
     - {type: calendar, title: Calendar, width: 4, bindings: {data: {source: calendar}}}
     - {type: weather, title: Weather, width: 8, bindings: {data: {source: weather}}}
     - {type: markets, title: Markets, width: 6, bindings: {data: {source: markets}}}

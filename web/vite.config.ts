@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 
 const entries = {
@@ -7,7 +8,18 @@ const entries = {
 };
 const filename = (entry: string) => entry.split("/").at(-1)?.replace(".ts", "") ?? "";
 
-export default defineConfig(({ command }) => ({
+export default defineConfig(({ command, mode }) => ({
+  resolve: {
+    dedupe: ["react", "react-dom"],
+    alias:
+      mode === "test"
+        ? {
+            "@homedash/plugin-api": fileURLToPath(
+              new URL("./src/plugin-api/index.ts", import.meta.url),
+            ),
+          }
+        : undefined,
+  },
   plugins: [
     {
       name: "plugin-host-map",

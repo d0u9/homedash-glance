@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "../examples/plugins/example-clock",
+    "paths": {
+      "@homedash/plugin-api": ["./plugin-types/plugin-api/index.d.ts"],
+      "react": ["./node_modules/@types/react/index.d.ts"]
+    }
+  },
+  "include": ["../examples/plugins/example-clock/index.ts"]
+}
