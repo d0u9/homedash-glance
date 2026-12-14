@@ -5,11 +5,18 @@ import { en } from "../i18n/en";
 import { builtins } from "./registry";
 import { WidgetHost } from "./WidgetHost";
 
+const area = { landscape: "1 / 1", portrait: "1 / 1" };
+
 function render(binding: BindingSpec, type = "calendar", contract = "homedash.calendar") {
-  const spec = { type, bindings: { [type === "json" ? "value" : "data"]: binding } };
+  const spec = {
+    type,
+    size: "large" as const,
+    bindings: { [type === "json" ? "value" : "data"]: binding },
+  };
   return renderToStaticMarkup(
     <WidgetHost
       registry={builtins()}
+      area={area}
       spec={spec}
       text={en}
       now={0}
@@ -37,6 +44,7 @@ it("rejects a wrong kind before rendering a plugin widget", () => {
   registry.set(type, {
     type,
     inputs: { data: "example-clock.tick" },
+    sizes: ["small"],
     render: () => {
       throw Error("must not render");
     },
@@ -45,7 +53,8 @@ it("rejects a wrong kind before rendering a plugin widget", () => {
     renderToStaticMarkup(
       <WidgetHost
         registry={registry}
-        spec={{ type, bindings: { data: { source: "s" } } }}
+        area={area}
+        spec={{ type, size: "small", bindings: { data: { source: "s" } } }}
         text={en}
         now={0}
         sources={{}}

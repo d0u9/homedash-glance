@@ -61,6 +61,22 @@
         "start": { "$ref": "#/$defs/Instant" },
         "end": { "$ref": "#/$defs/Instant" }
       }
+    },
+    "WidgetSize": {
+      "description": "Widget sizes in cells. A page is two 2×2 halves, side by side in landscape and stacked in portrait; x-shapes gives each size in cells (w across, h down) and x-page-cells is the page capacity.",
+      "enum": [
+        "small",
+        "medium",
+        "large",
+        "xlarge"
+      ],
+      "x-shapes": {
+        "small": { "w": 1, "h": 1 },
+        "medium": { "w": 2, "h": 1 },
+        "large": { "w": 2, "h": 2 },
+        "xlarge": { "w": 4, "h": 2 }
+      },
+      "x-page-cells": 8
     }
   }
 }

@@ -53,27 +53,31 @@
   },
   "dashboard": {
     "title": "Home",
-    "columns": 12,
-    "widgets": [
+    "idle_return": "1m",
+    "pages": [
       {
-        "type": "metric",
-        "title": "AAA",
-        "width": 3,
-        "options": {
-          "precision": 2
-        },
-        "bindings": {
-          "value": {
-            "source": "example_quotes",
-            "path": "/items/0/price",
-            "transforms": [
-              {
-                "type": "scale",
-                "factor": 2
+        "widgets": [
+          {
+            "type": "metric",
+            "title": "AAA",
+            "options": {
+              "precision": 2
+            },
+            "bindings": {
+              "value": {
+                "source": "example_quotes",
+                "path": "/items/0/price",
+                "transforms": [
+                  {
+                    "type": "scale",
+                    "factor": 2
+                  }
+                ]
               }
-            ]
+            },
+            "size": "small"
           }
-        }
+        ]
       }
     ]
   },

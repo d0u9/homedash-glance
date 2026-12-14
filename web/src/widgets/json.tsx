@@ -15,6 +15,7 @@ function Json({ inputs, text }: WidgetProps<Record<string, never>>) {
 // json shows a bound value as formatted JSON, for checking sources.
 export const json = defineWidget({
   type: "json",
+  sizes: ["small", "medium", "large", "xlarge"],
   inputs: { value: null },
   parseOptions: () => ({ ok: true, value: {} }),
   Component: Json,

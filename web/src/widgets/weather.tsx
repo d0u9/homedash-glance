@@ -147,6 +147,7 @@ function Weather({ inputs, now, text }: WidgetProps<Record<string, never>>) {
 
 export const weather = defineWidget({
   type: "weather",
+  sizes: ["large", "xlarge"],
   inputs: { data: "homedash.weather" },
   parseOptions: () => ({ ok: true, value: {} }),
   Component: Weather,

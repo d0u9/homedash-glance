@@ -174,6 +174,7 @@ function FloorPlan({ inputs, text }: WidgetProps<Record<string, never>>) {
 
 export const floorplan = defineWidget({
   type: "floorplan",
+  sizes: ["large", "xlarge"],
   inputs: { layout: "homedash.layout", readings: "homedash.sensor" },
   parseOptions: () => ({ ok: true, value: {} }),
   Component: FloorPlan,

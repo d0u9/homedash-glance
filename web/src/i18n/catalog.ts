@@ -28,6 +28,7 @@ export interface Catalog {
   disconnected: string;
   noWidgets: string;
   unknownWidget: string; // {type}
+  wrongSize: string; // {type} {size} {sizes}
   missingBinding: string; // {name}
   configError: string; // {message}
   option: { integerRange: string; string: string }; // {name} {min} {max}

@@ -10,5 +10,5 @@ invalid:
   log-format.json: /log/format
   no-kind.json: /sources/example_weather
   pull-and-websub.json: /sources/example_quotes
-  binding-source.json: /dashboard/widgets/0/bindings/value
+  binding-source.json: /dashboard/pages/0/widgets/0/bindings/value
   plugins.json: /plugins_dir

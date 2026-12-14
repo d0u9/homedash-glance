@@ -7,6 +7,7 @@ export const en: Catalog = {
   disconnected: "Disconnected",
   noWidgets: "No widgets configured.",
   unknownWidget: 'Unknown widget type "{type}"',
+  wrongSize: '"{type}" has no {size} size; it has {sizes}',
   missingBinding: "Binding {name} is required",
   configError: "Configuration error: {message}",
   option: {

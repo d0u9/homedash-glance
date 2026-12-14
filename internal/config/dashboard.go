@@ -6,6 +6,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/d0u9/homedash-glance/contracts"
 	"github.com/d0u9/homedash-glance/internal/jsonptr"
 )
 
@@ -25,27 +26,33 @@ func (c Client) HiddenDisconnectOrDefault() time.Duration {
 	return c.HiddenDisconnect
 }
 
-// Dashboard is the single page's widget layout. The backend checks
-// structure and references; widget types and options belong to the
-// frontend registry, which reports its own errors in place.
+// Dashboard is a sequence of pages, each one screen of widgets. The
+// backend checks structure, references and that each page's widgets fit;
+// widget types and options belong to the frontend registry, which reports
+// its own errors in place.
 type Dashboard struct {
-	Title   string   `yaml:"title" json:"title,omitempty"`
-	Columns int      `yaml:"columns" json:"columns,omitempty"` // 0: default
-	Widgets []Widget `yaml:"widgets" json:"widgets,omitempty"`
+	Title      string         `yaml:"title" json:"title,omitempty"`
+	IdleReturn *time.Duration `yaml:"idle_return" json:"-"` // nil: default; 0: never
+	Pages      []Page         `yaml:"pages" json:"pages,omitempty"`
 }
 
-// Widget is one card on the dashboard.
+// Page is one screen of widgets, placed in order.
+type Page struct {
+	Widgets []Widget `yaml:"widgets" json:"widgets"`
+}
+
+// Widget is one card on a page.
 type Widget struct {
 	Type     string             `yaml:"type" json:"type,omitempty"`
 	Title    string             `yaml:"title" json:"title,omitempty"`
-	Width    int                `yaml:"width" json:"width,omitempty"` // 0: one column
+	Size     string             `yaml:"size" json:"size,omitempty"`
 	Options  map[string]any     `yaml:"options" json:"options,omitempty"`
 	Bindings map[string]Binding `yaml:"bindings" json:"bindings,omitempty"`
 	Open     *Open              `yaml:"open" json:"open,omitempty"`
 }
 
 // Binding maps a source field to a widget input. Paths point into the
-// source's data.
+// source's data after fields.
 type Binding struct {
 	Source         string           `yaml:"source" json:"source,omitempty"`
 	Path           string           `yaml:"path" json:"path,omitempty"`
@@ -59,36 +66,62 @@ type Open struct {
 	Key  string `yaml:"key" json:"key,omitempty"`
 }
 
-const defaultColumns = 12
+const defaultIdleReturn = time.Minute
 
-// ColumnsOrDefault is the grid width, or the default.
-func (d Dashboard) ColumnsOrDefault() int {
-	if d.Columns == 0 {
-		return defaultColumns
+// IdleReturnOrDefault is how long an idle screen waits before returning
+// to the first page; 0 means it never does.
+func (d Dashboard) IdleReturnOrDefault() time.Duration {
+	if d.IdleReturn == nil {
+		return defaultIdleReturn
 	}
-	return d.Columns
+	return *d.IdleReturn
 }
 
 func (c Config) validateDashboard() []error {
 	var errs []error
-	d := c.Dashboard
-	if d.Columns < 0 {
-		errs = append(errs, fmt.Errorf("dashboard.columns: must be positive"))
+	sizes, err := contracts.WidgetSizes()
+	if err != nil {
+		return []error{err}
 	}
-	for i, w := range d.Widgets {
-		at := fmt.Sprintf("dashboard.widgets[%d]", i)
-		if w.Type == "" {
-			errs = append(errs, fmt.Errorf("%s.type: required", at))
+	if c.Dashboard.IdleReturnOrDefault() < 0 {
+		errs = append(errs, fmt.Errorf("dashboard.idle_return: must not be negative"))
+	}
+	for p, page := range c.Dashboard.Pages {
+		at := fmt.Sprintf("dashboard.pages[%d]", p)
+		if used := PageUse(sizes, page); used > sizes.Page {
+			errs = append(errs, fmt.Errorf("%s: widgets take %d cells, a page holds %d", at, used, sizes.Page))
 		}
-		if w.Width < 0 || w.Width > d.ColumnsOrDefault() {
-			errs = append(errs, fmt.Errorf("%s.width: must be between 1 and %d", at, d.ColumnsOrDefault()))
-		}
-		for _, name := range slices.Sorted(maps.Keys(w.Bindings)) {
-			errs = append(errs, c.validateBinding(at+".bindings."+name, w.Bindings[name])...)
+		for i, w := range page.Widgets {
+			errs = append(errs, c.validateWidget(fmt.Sprintf("%s.widgets[%d]", at, i), sizes, w)...)
 		}
 	}
 	if c.Client.HiddenDisconnect < 0 {
 		errs = append(errs, fmt.Errorf("client.hidden_disconnect: must be positive"))
+	}
+	return errs
+}
+
+// PageUse is the cells a page's widgets take. Placing widgets in order,
+// first fit, into the page's two 2×2 halves succeeds exactly when this is
+// at most the page's capacity (testdata/page-fit/vectors.json).
+func PageUse(sizes contracts.PageCells, page Page) int {
+	used := 0
+	for _, w := range page.Widgets {
+		used += sizes.Cells(w.Size)
+	}
+	return used
+}
+
+func (c Config) validateWidget(at string, sizes contracts.PageCells, w Widget) []error {
+	var errs []error
+	if w.Type == "" {
+		errs = append(errs, fmt.Errorf("%s.type: required", at))
+	}
+	if sizes.Cells(w.Size) == 0 {
+		errs = append(errs, fmt.Errorf("%s.size: want one of %v", at, slices.Sorted(maps.Keys(sizes.Shapes))))
+	}
+	for _, name := range slices.Sorted(maps.Keys(w.Bindings)) {
+		errs = append(errs, c.validateBinding(at+".bindings."+name, w.Bindings[name])...)
 	}
 	return errs
 }
@@ -113,7 +146,13 @@ func (c Config) validateBinding(at string, b Binding) []error {
 type Public struct {
 	Client    PublicClient            `json:"client"`
 	Sources   map[string]PublicSource `json:"sources"`
-	Dashboard Dashboard               `json:"dashboard"`
+	Dashboard PublicDashboard         `json:"dashboard"`
+}
+
+// PublicDashboard is the dashboard with its idle return in seconds.
+type PublicDashboard struct {
+	Dashboard
+	IdleReturn int `json:"idle_return"` // seconds; 0: never
 }
 
 // PublicSource is what a browser may know about a source: its kind.
@@ -129,8 +168,7 @@ type PublicClient struct {
 
 // Public returns the browser-facing configuration with defaults applied.
 func (c Config) Public() Public {
-	d := c.Dashboard
-	d.Columns = d.ColumnsOrDefault()
+	d := PublicDashboard{Dashboard: c.Dashboard, IdleReturn: int(c.Dashboard.IdleReturnOrDefault() / time.Second)}
 	sources := make(map[string]PublicSource, len(c.Sources))
 	for id, s := range c.Sources {
 		sources[id] = PublicSource{Contract: s.Contract}

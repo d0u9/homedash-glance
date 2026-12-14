@@ -37,6 +37,7 @@ function Markets({ inputs, now, text }: WidgetProps<Record<string, never>>) {
 
 export const markets = defineWidget({
   type: "markets",
+  sizes: ["medium", "large"],
   inputs: { data: "homedash.quote" },
   parseOptions: () => ({ ok: true, value: {} }),
   Component: Markets,

@@ -5,6 +5,7 @@ const id = "example-clock";
 
 const clock = defineWidget({
   type: "clock",
+  sizes: ["small", "medium"],
   inputs: {data: "example-clock.tick"},
   parseOptions: () => ({ok:true, value:{}}),
   Component({ inputs, text }) {

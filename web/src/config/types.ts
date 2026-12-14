@@ -2,6 +2,8 @@
 // Values come from the user's file; the frontend validates what the
 // backend does not (widget types, options, transforms, views).
 
+import type { WidgetSize } from "../dashboard/page";
+
 export type TransformSpec =
   { type: "number" } | { type: "scale"; factor: number } | { type: "offset"; value: number };
 
@@ -15,14 +17,18 @@ export interface BindingSpec {
 export interface WidgetSpec {
   type: string;
   title?: string;
-  width?: number;
+  size: WidgetSize;
   options?: Record<string, unknown>;
   bindings?: Record<string, BindingSpec>;
   open?: { view: string; key?: string };
 }
 
+export interface PageSpec {
+  widgets: WidgetSpec[];
+}
+
 export interface DashboardSpec {
   title?: string;
-  columns: number;
-  widgets?: WidgetSpec[];
+  idle_return: number; // seconds; 0: never
+  pages?: PageSpec[];
 }

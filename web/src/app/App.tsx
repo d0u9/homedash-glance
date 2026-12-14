@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { Dashboard } from "../dashboard/Dashboard";
 import type { ConnectionStatus, Store } from "../data/store";
 import { useDash, useServerNow } from "../data/useDash";
@@ -22,12 +22,12 @@ export function App({ store, plugins }: { store: Store; plugins: Bootstrap }) {
     () => Object.fromEntries(Object.entries(sources ?? {}).map(([id, s]) => [id, s.contract])),
     [sources],
   );
+  useEffect(() => {
+    if (dashboard?.title) document.title = dashboard.title;
+  }, [dashboard?.title]);
   return (
     <main lang={text.locale}>
-      <header>
-        <h1>{dashboard?.title ?? document.title}</h1>
-        <span className="connection">{notice(state.connection, plugins.listFailed, text)}</span>
-      </header>
+      <span className="connection">{notice(state.connection, plugins.listFailed, text)}</span>
       {state.revision === null || !dashboard ? (
         <p>{text.connecting}</p>
       ) : (

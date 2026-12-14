@@ -1,5 +1,6 @@
 import { type ComponentType, createElement, type ReactNode } from "react";
 import type { BindingResult } from "../binding/resolve";
+import type { WidgetSize } from "../dashboard/page";
 import type { Catalog } from "../i18n/catalog";
 import type { KindId, Kinds } from "../kinds";
 
@@ -13,6 +14,7 @@ export type InputKinds<K extends string = KindId> = Readonly<Record<string, K | 
 export interface RenderContext {
   now: number; // server-corrected clock in ms, for widgets that show "today"
   text: Catalog;
+  size: WidgetSize; // the size this card has on its page
 }
 
 export interface WidgetProps<TOptions> extends RenderContext {
@@ -26,6 +28,8 @@ export interface WidgetProps<TOptions> extends RenderContext {
 export interface WidgetDefinition<TOptions, K extends string = KindId> {
   type: string;
   inputs: InputKinds<K>;
+  // sizes the widget is designed for; the host refuses any other.
+  sizes: readonly WidgetSize[];
   // parseOptions reports errors in the page's language, from text.
   parseOptions: (raw: Readonly<Record<string, unknown>>, text: Catalog) => Parsed<TOptions>;
   Component: ComponentType<WidgetProps<TOptions>>;
@@ -36,6 +40,7 @@ export interface WidgetDefinition<TOptions, K extends string = KindId> {
 export interface RegisteredWidget<K extends string = string> {
   type: string;
   inputs: InputKinds<K>;
+  sizes: readonly WidgetSize[];
   render: (
     rawOptions: Readonly<Record<string, unknown>>,
     inputs: Readonly<Record<string, BindingResult>>,
@@ -53,6 +58,7 @@ export function registerWidget<T, K extends string>(
   return {
     type: def.type,
     inputs: def.inputs,
+    sizes: def.sizes,
     render: (raw, inputs, ctx) => {
       const opts = def.parseOptions(raw, ctx.text);
       if (!opts.ok) return opts;

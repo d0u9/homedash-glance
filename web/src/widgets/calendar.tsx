@@ -93,6 +93,7 @@ function Calendar({ inputs, now, text }: WidgetProps<Record<string, never>>) {
 
 export const calendar = defineWidget({
   type: "calendar",
+  sizes: ["large", "xlarge"],
   inputs: { data: "homedash.calendar" },
   parseOptions: () => ({ ok: true, value: {} }),
   Component: Calendar,

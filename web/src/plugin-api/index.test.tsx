@@ -13,13 +13,14 @@ it("shares React and the hook dispatcher with the host", () => {
   const widget = defineWidget({
     type: "example",
     inputs: {},
+    sizes: ["small"],
     parseOptions: () => ({ ok: true, value: {} }),
     Component() {
       const [value] = useState(7);
       return <span>{value}</span>;
     },
   });
-  const rendered = widget.render({}, {}, { text: en, now: 0 });
+  const rendered = widget.render({}, {}, { text: en, now: 0, size: "small" });
   expect(rendered.ok && renderToStaticMarkup(rendered.value)).toBe("<span>7</span>");
 });
 
