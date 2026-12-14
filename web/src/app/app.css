@@ -881,3 +881,33 @@ main[lang^="zh"] .spark.down polyline {
 .day:focus:not(:focus-visible) {
   outline: none;
 }
+/* The floor plan takes the card but a fixed column on the right for the
+   readings, with a small margin; the image scales uniformly to whichever
+   side it fills first. The title floats over the image's top left, where
+   the image leaves room. */
+.card[data-widget="floorplan"] {
+  padding: 8px 20px 8px 8px;
+}
+.card[data-widget="floorplan"] > h2 {
+  position: absolute;
+  top: 16px;
+  left: 20px;
+  z-index: 1;
+}
+.card[data-widget="floorplan"] .floorplan.wide {
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: 16px;
+}
+.card[data-widget="floorplan"] .plan-legend {
+  align-self: start;
+  /* Starts below the title's line, where other cards' content starts:
+     the title's top offset and line, less the card's top padding. */
+  padding-top: calc(16px + 11px * 1.6 + 8px - 8px);
+  grid-gap: 8px;
+  gap: 8px;
+  font-size: 12px;
+  overflow: hidden;
+}
+.card[data-widget="floorplan"] .sensor-row {
+  padding: 3px 0;
+}

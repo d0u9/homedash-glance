@@ -4,6 +4,7 @@ import { type Catalog, fill } from "../i18n/catalog";
 import type { HomedashLayout, Marker } from "../kinds/layout";
 import type { HomedashSensor, Measurement } from "../kinds/sensor";
 import { InputStatus } from "./InputStatus";
+import { SensorList } from "./sensors";
 import { defineWidget, kindData, type WidgetProps } from "./types";
 
 export interface Size {
@@ -164,30 +165,8 @@ function Plan({
   );
 }
 
-// Legend lists each marker's readings beside the plan, in layout order.
-function Legend({ pinList, text }: { pinList: Pin[]; text: Catalog }) {
-  return (
-    <div className="plan-legend">
-      {pinList.map((p) => (
-        <div key={p.marker.id} className="sensor-row">
-          <span>{p.name}</span>
-          {p.primary ? (
-            <span className="plan-legend-values">
-              {[p.primary, ...p.secondary].map((m) => (
-                <Reading key={m.id} m={m} text={text} />
-              ))}
-            </span>
-          ) : (
-            <span className="muted small">{text.floorplan.noReading}</span>
-          )}
-        </div>
-      ))}
-    </div>
-  );
-}
-
 // FloorPlan shows the plan; xlarge, wider than a plan usually is, lists
-// the readings beside it.
+// every reading beside it, by group.
 function FloorPlan({ inputs, text, size }: WidgetProps<Record<string, never>>) {
   const layoutInput = inputs.layout;
   const readingsInput = inputs.readings;
@@ -199,7 +178,11 @@ function FloorPlan({ inputs, text, size }: WidgetProps<Record<string, never>>) {
   return (
     <div className={wide ? "floorplan wide" : "floorplan"}>
       {layout && <Plan layout={layout} pinList={pinList} text={text} />}
-      {layout && wide && <Legend pinList={pinList} text={text} />}
+      {wide && readings && (
+        <div className="plan-legend sensor-groups">
+          <SensorList data={readings} text={text} />
+        </div>
+      )}
       <InputStatus input={layoutInput} text={text} />
       <InputStatus input={readingsInput} text={text} />
     </div>

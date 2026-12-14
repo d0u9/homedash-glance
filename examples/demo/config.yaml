@@ -45,7 +45,7 @@ dashboard:
   pages:
     - widgets:
         - {type: calendar, title: Today, size: xlarge, bindings: {data: {source: calendar}, weather: {source: weather}}}
-        - {type: floorplan, size: xlarge, bindings: {layout: {source: floorplan}, readings: {source: sensors}}}
+        - {type: floorplan, title: Home, size: xlarge, bindings: {layout: {source: floorplan}, readings: {source: sensors}}}
         - {type: weather, title: Weather, size: large, bindings: {data: {source: weather}}}
         - {type: markets, title: Stocks, size: large, options: {history: bars}, bindings: {data: {source: stocks}}}
         # An empty slot for a server status card: its kind does not exist yet.
@@ -57,7 +57,7 @@ dashboard:
       pages:
         - widgets:
             - {type: weather, title: Weather, size: xlarge, bindings: {data: {source: weather}}}
-            - {type: floorplan, size: xlarge, bindings: {layout: {source: floorplan}, readings: {source: sensors}}}
+            - {type: floorplan, title: Home, size: xlarge, bindings: {layout: {source: floorplan}, readings: {source: sensors}}}
             - {type: calendar, title: Calendar, size: large, bindings: {data: {source: calendar}}}
             - {type: markets, title: Rates and commodities, size: large, options: {history: bars, pairs: true}, bindings: {data: {source: macro}}}
             - {type: markets, title: Stocks, size: large, options: {history: bars}, bindings: {data: {source: stocks}}}

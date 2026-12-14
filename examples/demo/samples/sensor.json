@@ -55,6 +55,36 @@
         "value": 640,
         "updated_at": "2026-12-13T03:58:00Z",
         "ref": "sensor.garage_co2"
+      },
+      {
+        "id": "bedroom-hum",
+        "name": "Humidity",
+        "group": "bedroom",
+        "quantity": "humidity",
+        "unit": "%",
+        "value": 48,
+        "updated_at": "2026-12-13T03:58:00Z",
+        "ref": "sensor.bedroom_humidity"
+      },
+      {
+        "id": "phone-battery",
+        "name": "Phone battery",
+        "group": null,
+        "quantity": "battery",
+        "unit": "%",
+        "value": 76,
+        "updated_at": "2026-12-13T03:58:00Z",
+        "ref": "sensor.phone_battery"
+      },
+      {
+        "id": "tablet-battery",
+        "name": "Tablet battery",
+        "group": null,
+        "quantity": "battery",
+        "unit": "%",
+        "value": 41,
+        "updated_at": "2026-12-13T03:58:00Z",
+        "ref": "sensor.tablet_battery"
       }
     ]
   }

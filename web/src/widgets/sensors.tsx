@@ -38,21 +38,30 @@ function Row({ m, text }: { m: Measurement; text: Catalog }) {
   );
 }
 
+// SensorList shows readings by group, then the ungrouped ones. The floor
+// plan lists its readings with it too.
+export function SensorList({ data, text }: { data: HomedashSensor; text: Catalog }) {
+  return (
+    <>
+      {sections(data).map((s) => (
+        <div key={s.id} className="sensor-group">
+          {s.name && <h3 className="muted small">{s.name}</h3>}
+          {s.items.map((m) => (
+            <Row key={m.id} m={m} text={text} />
+          ))}
+        </div>
+      ))}
+    </>
+  );
+}
+
 function Sensors({ inputs, text }: WidgetProps<Record<string, never>>) {
   const input = inputs.data;
   if (!input) return null;
   const data = kindData(input, "homedash.sensor");
   return (
     <div className="sensor-groups">
-      {data &&
-        sections(data).map((s) => (
-          <div key={s.id} className="sensor-group">
-            {s.name && <h3 className="muted small">{s.name}</h3>}
-            {s.items.map((m) => (
-              <Row key={m.id} m={m} text={text} />
-            ))}
-          </div>
-        ))}
+      {data && <SensorList data={data} text={text} />}
       <InputStatus input={input} text={text} />
     </div>
   );
