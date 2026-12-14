@@ -11,6 +11,7 @@ export interface BindingResult {
   freshness: Freshness;
   issue?: BindingIssue;
   observedAt?: string;
+  receivedAt?: string; // when this server took the sample in
 }
 
 // resolveBinding is the one rule that turns a source's state into a widget
@@ -38,6 +39,7 @@ export function resolveBinding(
     freshness: f,
     issue: acquisition,
     observedAt: observedAt(spec, src),
+    receivedAt: src.sample.received_at,
   };
 }
 

@@ -34,6 +34,14 @@ export function hour(iso: string, locale: string, timeZone: string): string {
   return new Date(iso).toLocaleTimeString(locale, { timeZone, hour: "numeric", hourCycle: "h23" });
 }
 
+// localHour is the hour of the day, 0 to 23, of an RFC 3339 time in the
+// time zone.
+export function localHour(iso: string, timeZone: string): number {
+  return Number(
+    new Date(iso).toLocaleTimeString("en-GB", { timeZone, hour: "numeric", hourCycle: "h23" }),
+  );
+}
+
 const utcDay = (date: string) => new Date(`${date}T00:00:00Z`);
 
 // mondayIndex is the weekday of a YYYY-MM-DD date, Monday 0 … Sunday 6.

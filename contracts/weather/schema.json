@@ -31,9 +31,9 @@
           "items": { "$ref": "#/$defs/Day" }
         },
         "hours": {
-          "description": "Hourly forecasts in time order, starting with the hour now is in; up to 48.",
+          "description": "Hourly forecasts in time order, starting with the hour now is in; up to 144 (today and the next five days).",
           "type": "array",
-          "maxItems": 48,
+          "maxItems": 144,
           "items": { "$ref": "#/$defs/Hour" }
         },
         "air": {

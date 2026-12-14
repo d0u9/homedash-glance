@@ -24,6 +24,8 @@ export const en: Catalog = {
     stale: "stale",
     missing: "no such field",
     invalid: "invalid value",
+    updated: "Updated {t}",
+    justUpdated: "Updated just now",
     acquisition: "update failed",
   },
   calendar: {

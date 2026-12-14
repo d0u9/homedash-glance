@@ -1,8 +1,9 @@
+import { useState } from "react";
 import { LineChart } from "../chart/LineChart";
 import { type Catalog, fill, type WeatherGroup } from "../i18n/catalog";
 import type { Place } from "../kinds/weather";
-import { InputStatus } from "./InputStatus";
-import { clock, formatDate, hour, round } from "./time";
+import { InputStatus, Updated } from "./InputStatus";
+import { clock, formatDate, hour, inDays, isoDate, localHour, round } from "./time";
 import { defineWidget, kindData, type WidgetProps } from "./types";
 
 // WMO weather codes, one flat table: [upper bound of the code range, group, icon].
@@ -126,25 +127,135 @@ function Next24({ p, now, text }: { p: Place; now: number; text: Catalog }) {
   );
 }
 
-// Cities lists the other places: name, condition and today's range.
-function Cities({ places, text }: { places: Place[]; text: Catalog }) {
+// rainBlocks splits a local day into blocks of size hours and gives each
+// block's highest rain chance, or null where no hour of it is known.
+export function rainBlocks(p: Place, date: string, size: number): (number | null)[] {
+  const out: (number | null)[] = Array.from({ length: 24 / size }, () => null);
+  for (const h of p.hours) {
+    if (h.precipitation_probability === null) continue;
+    if (isoDate(Date.parse(h.time), p.timezone) !== date) continue;
+    const i = Math.floor(localHour(h.time, p.timezone) / size);
+    out[i] = Math.max(out[i] ?? 0, h.precipitation_probability);
+  }
+  return out;
+}
+
+// daysFrom are the place's days from date on, at most n.
+export function daysFrom(p: Place, date: string, n: number): Place["days"] {
+  return p.days.filter((d) => d.date >= date).slice(0, n);
+}
+
+// DayChart is one local day: the hourly temperature as a line over its
+// rain chance in four-hour blocks. x is the local hour.
+function DayChart({ p, date }: { p: Place; date: string }) {
+  const hours = p.hours.filter((h) => isoDate(Date.parse(h.time), p.timezone) === date);
   return (
-    <div className="wx-cities">
-      {places.map((p) => {
-        const w = wmo(p.current.weather_code);
-        const d = p.days[0];
-        return (
-          <div key={p.id} className="wx-city">
-            <span>{p.name}</span>
+    <LineChart
+      className="wx-day"
+      lines={[
+        {
+          points: hours.map((h) => [localHour(h.time, p.timezone), h.temperature] as const),
+          className: "temp",
+        },
+      ]}
+      bars={{
+        points: rainBlocks(p, date, 4).map((v, i) => [i * 4 + 2, v] as const),
+        max: 100,
+      }}
+    />
+  );
+}
+
+// Five shows the local place's five days after today (today is the
+// calendar's) as columns, the first named tomorrow, each with its
+// temperature over its rain chance.
+function Five({ p, today, locale }: { p: Place; today: string; locale: string }) {
+  return (
+    <div className="wx-five">
+      {daysFrom(p, today, 6)
+        .slice(1)
+        .map((d, i) => (
+          <div key={d.date}>
             <span className="muted">
-              {w.icon} {text.weather[w.group]}
+              {i === 0 ? inDays(1, locale) : formatDate(d.date, locale, { weekday: "short" })}
             </span>
-            <span className="num">
-              {d ? `${round(d.temperature_min)}–${round(d.temperature_max)}°` : "–"}
-            </span>
+            <span className="wx-five-icon">{wmo(d.weather_code).icon}</span>
+            <span>{`${round(d.temperature_max)}°`}</span>
+            <span className="muted">{`${round(d.temperature_min)}°`}</span>
+            <DayChart p={p} date={d.date} />
           </div>
-        );
-      })}
+        ))}
+    </div>
+  );
+}
+
+// Spark is a small line over a local day's hours.
+function Spark({ hours, value, className }: SparkProps) {
+  return (
+    <LineChart
+      className={`wx-spark ${className}`}
+      lines={[{ points: hours.map((h) => [Date.parse(h.time), value(h)] as const), className }]}
+    />
+  );
+}
+
+interface SparkProps {
+  hours: Place["hours"];
+  value: (h: Place["hours"][number]) => number | null;
+  className: string;
+}
+
+// Range is a day's high and low, high first; the low is muted.
+function Range({ hi, lo }: { hi: number | null; lo: number | null }) {
+  return (
+    <span className="num">
+      {`${round(hi)}° / `}
+      <span className="muted">{`${round(lo)}°`}</span>
+    </span>
+  );
+}
+
+interface CityProps {
+  p: Place;
+  today: string;
+  open: boolean;
+  onToggle: () => void;
+  text: Catalog;
+}
+
+// City is one followed place: now, today's temperature and rain chance as
+// two lines laid over each other, each on its own scale, and today's range; opened, its next three days.
+function City({ p, today, open, onToggle, text }: CityProps) {
+  const w = wmo(p.current.weather_code);
+  const d = p.days.find((x) => x.date === today);
+  const hours = p.hours.filter((h) => isoDate(Date.parse(h.time), p.timezone) === today);
+  return (
+    <div className={open ? "wx-city open" : "wx-city"}>
+      <button type="button" className="wx-city-row" onClick={onToggle}>
+        <span className="wx-city-name">{p.name}</span>
+        <span>{`${w.icon} ${round(p.current.temperature)}°`}</span>
+        <span className="wx-sparks">
+          <Spark hours={hours} value={(h) => h.temperature} className="temp" />
+          <Spark hours={hours} value={(h) => h.precipitation_probability} className="rain" />
+        </span>
+        <Range hi={d?.temperature_max ?? null} lo={d?.temperature_min ?? null} />
+      </button>
+      {open && (
+        <div className="wx-city-days">
+          {daysFrom(p, today, 4)
+            .slice(1)
+            .map((x) => (
+              <div key={x.date} className="wx-city-day">
+                <span className="muted">
+                  {formatDate(x.date, text.locale, { weekday: "short" })}
+                </span>
+                <span>{wmo(x.weather_code).icon}</span>
+                <span className="muted">{`${round(x.precipitation_probability_max)}%`}</span>
+                <Range hi={x.temperature_max} lo={x.temperature_min} />
+              </div>
+            ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -166,8 +277,8 @@ function Week({ p, locale }: { p: Place; locale: string }) {
   );
 }
 
-// Weather shows the first place as the local one: large has today, its
-// facts, the coming day as a chart and the other places as a list; xlarge
+// Weather shows the first place as the local one: large has its next five
+// days above the followed places, each a row that opens to three days; xlarge
 // has today and the coming hours above the week in columns.
 // Brief is the local weather at a glance: now, facts and the next 24
 // hours. The calendar shows it too.
@@ -184,6 +295,7 @@ export function Brief({ p, now, text }: { p: Place; now: number; text: Catalog }
 }
 
 function Weather({ inputs, now, text, size }: WidgetProps<Record<string, never>>) {
+  const [open, setOpen] = useState<string>();
   const input = inputs.data;
   if (!input) return null;
   const [first, ...rest] = kindData(input, "homedash.weather")?.items ?? [];
@@ -201,10 +313,22 @@ function Weather({ inputs, now, text, size }: WidgetProps<Record<string, never>>
       )}
       {first && !wide && (
         <>
-          <Brief p={first} now={now} text={text} />
-          <Cities places={rest} text={text} />
+          <Five p={first} today={isoDate(now, first.timezone)} locale={text.locale} />
+          <div className="wx-cities">
+            {rest.map((p) => (
+              <City
+                key={p.id}
+                p={p}
+                today={isoDate(now, p.timezone)}
+                open={open === p.id}
+                onToggle={() => setOpen(open === p.id ? undefined : p.id)}
+                text={text}
+              />
+            ))}
+          </div>
         </>
       )}
+      <Updated input={input} now={now} text={text} />
       <InputStatus input={input} text={text} />
     </div>
   );

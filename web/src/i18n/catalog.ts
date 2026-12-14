@@ -42,6 +42,8 @@ export interface Catalog {
     stale: string;
     missing: string;
     invalid: string;
+    updated: string;
+    justUpdated: string;
     acquisition: string;
   };
   calendar: {

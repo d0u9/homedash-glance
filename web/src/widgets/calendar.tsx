@@ -3,7 +3,7 @@ import type { Catalog } from "../i18n/catalog";
 import type { Day } from "../kinds/calendar";
 import type { Place } from "../kinds/weather";
 import { InputStatus } from "./InputStatus";
-import { daysUntil, formatDate, inDays, isoDate, mondayIndex, round, weekdayNames } from "./time";
+import { daysUntil, formatDate, inDays, isoDate, mondayIndex, weekdayNames } from "./time";
 import { defineWidget, kindData, type WidgetProps } from "./types";
 import { Brief } from "./weather";
 
@@ -190,7 +190,7 @@ function Calendar({ inputs, now, text, size }: WidgetProps<Record<string, never>
   const wide = size === "xlarge";
   return (
     <div className={wide ? "calendar wide" : "calendar"}>
-      {place && <span className="cal-place">{place.name}</span>}
+      {place && <span className="card-corner">{place.name}</span>}
       <div className="cal-body">
         <div className="cal-month">
           {picked && <Detail day={picked} today={today} text={text} />}

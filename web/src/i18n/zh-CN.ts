@@ -26,6 +26,8 @@ export const zhCN: Catalog = {
     stale: "已过期",
     missing: "没有此字段",
     invalid: "值无效",
+    updated: "{t}更新",
+    justUpdated: "刚刚更新",
     acquisition: "更新失败",
   },
   calendar: {

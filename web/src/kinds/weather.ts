@@ -39,9 +39,9 @@ export interface Place {
    */
   days: Day[];
   /**
-   * Hourly forecasts in time order, starting with the hour now is in; up to 48.
+   * Hourly forecasts in time order, starting with the hour now is in; up to 144 (today and the next five days).
    *
-   * @maxItems 48
+   * @maxItems 144
    */
   hours: Hour[];
   /**
