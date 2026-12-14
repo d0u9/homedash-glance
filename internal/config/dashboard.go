@@ -177,6 +177,7 @@ func (c Config) validateBinding(at string, b Binding) []error {
 type Public struct {
 	Client    PublicClient            `json:"client"`
 	Sources   map[string]PublicSource `json:"sources"`
+	Details   map[string]PublicDetail `json:"details,omitempty"`
 	Dashboard PublicDashboard         `json:"dashboard"`
 }
 
@@ -189,6 +190,13 @@ type PublicDashboard struct {
 // PublicSource is what a browser may know about a source: its kind.
 type PublicSource struct {
 	Contract string `json:"contract"`
+}
+
+// PublicDetail is what a browser may know about a detail: its kind and how
+// long an open page uses one before it asks again.
+type PublicDetail struct {
+	Contract string  `json:"contract"`
+	Refresh  float64 `json:"refresh"` // seconds
 }
 
 // PublicClient carries client settings in protocol units.
@@ -204,9 +212,14 @@ func (c Config) Public() Public {
 	for id, s := range c.Sources {
 		sources[id] = PublicSource{Contract: s.Contract}
 	}
+	details := make(map[string]PublicDetail, len(c.Details))
+	for name, d := range c.Details {
+		details[name] = PublicDetail{Contract: d.Contract, Refresh: d.RefreshOrDefault().Seconds()}
+	}
 	return Public{
 		Client:    PublicClient{HiddenDisconnect: int(c.Client.HiddenDisconnectOrDefault() / time.Second), Locale: c.Client.Locale},
 		Sources:   sources,
+		Details:   details,
 		Dashboard: d,
 	}
 }

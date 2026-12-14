@@ -1,0 +1,12 @@
+id: homedash.bars
+version: 1
+kind: message
+owner: homedash-glance
+producer: any producer
+consumer: homedash-glance
+schema: schema.json
+invalid:
+  missing-close.json: /items/0
+  date-with-time.json: /items/0/id
+unique:
+  - /items/*/id

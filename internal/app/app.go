@@ -117,6 +117,7 @@ func Run(ctx context.Context, configPath string) error {
 		Routes:       cfg.Dashboard.RouteNames(),
 		Plugins:      p.plugins,
 		WebSub:       built.callbacks,
+		Details:      data.NewDetails(built.details, log),
 		Assets:       assets,
 		Log:          log,
 	})

@@ -6,9 +6,11 @@ import (
 	"log/slog"
 	"maps"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/d0u9/homedash-glance/contracts"
 	"github.com/d0u9/homedash-glance/internal/config"
@@ -49,6 +51,7 @@ func resolveConnections(cfg config.Config) (map[string]connection, error) {
 type builtSources struct {
 	specs     []data.SourceSpec
 	callbacks map[string]httpapi.WebSubCallback
+	details   []data.DetailSpec
 }
 
 // dirs are the resolved deployment directories the sources read.
@@ -97,6 +100,36 @@ func buildSources(cfg config.Config, conns map[string]connection, reg contracts.
 			spec.Interval, spec.Timeout = src.Pull.Interval, src.Pull.TimeoutOrDefault()
 		}
 		out.specs = append(out.specs, spec)
+	}
+	details, err := buildDetails(cfg, conns, reg)
+	out.details = details
+	return out, err
+}
+
+// buildDetails turns configured details into core specs. Each key's URL
+// is the path with {key} replaced, resolved against the connection.
+func buildDetails(cfg config.Config, conns map[string]connection, reg contracts.Registry) ([]data.DetailSpec, error) {
+	var out []data.DetailSpec
+	for _, name := range slices.Sorted(maps.Keys(cfg.Details)) {
+		d := cfg.Details[name]
+		c, ok := reg[d.Contract]
+		if !ok {
+			return nil, fmt.Errorf("details.%s.contract: %s is not a contract this build implements", name, d.Contract)
+		}
+		conn := conns[d.Connection]
+		if _, err := config.ResolveURL(conn.baseURL, d.Path); err != nil {
+			return nil, fmt.Errorf("details.%s.path: %w", name, err)
+		}
+		out = append(out, data.DetailSpec{
+			Name: name,
+			FetcherFor: func(key string) data.Fetcher {
+				// Cannot fail: the path resolved above, and the key is escaped.
+				u, _ := config.ResolveURL(conn.baseURL, strings.Replace(d.Path, config.DetailKey, url.PathEscape(key), 1))
+				return httpfetch.New(conn.client, u, conn.token)
+			},
+			Timeout: d.TimeoutOrDefault(), Refresh: d.RefreshOrDefault(), CacheBytes: d.CacheBytes(),
+			Contract: d.Contract, ContractVersion: c.Spec.Version, Validator: reg,
+		})
 	}
 	return out, nil
 }

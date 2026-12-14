@@ -1,6 +1,7 @@
 import { type ComponentType, createElement, type ReactNode } from "react";
 import type { BindingResult } from "../binding/resolve";
 import type { WidgetSize } from "../dashboard/page";
+import type { DetailState } from "../data/details";
 import type { Catalog } from "../i18n/catalog";
 import type { KindId, Kinds } from "../kinds";
 
@@ -15,6 +16,9 @@ export interface RenderContext {
   now: number; // server-corrected clock in ms, for widgets that show "today"
   text: Catalog;
   size: WidgetSize; // the size this card has on its page
+  // detail reads a detail resource, such as an instrument's bars; the
+  // host fetches it and renders again when it arrives.
+  detail: (name: string, key: string) => DetailState;
 }
 
 export interface WidgetProps<TOptions> extends RenderContext {

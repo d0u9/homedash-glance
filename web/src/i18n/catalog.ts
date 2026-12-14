@@ -31,7 +31,7 @@ export interface Catalog {
   wrongSize: string; // {type} {size} {sizes}
   missingBinding: string; // {name}
   configError: string; // {message}
-  option: { integerRange: string; string: string }; // {name} {min} {max}
+  option: { integerRange: string; string: string; boolean: string }; // {name} {min} {max}
   widgetFailed: string;
   pluginVersion: string;
   pluginsFailed: string;
@@ -68,7 +68,7 @@ export interface Catalog {
     air: string;
     now: string;
   };
-  quote: { trading: string };
+  quote: { all: string; trading: string; closed: string; flip: string; flipMark: string };
   sensor: { offline: string };
   floorplan: {
     alt: string;

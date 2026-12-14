@@ -170,6 +170,8 @@ func TestExamplesPassContracts(t *testing.T) {
 		t.Fatal(err)
 	}
 	files, _ := filepath.Glob("../examples/*/samples/*.json")
+	details, _ := filepath.Glob("../examples/*/samples/*/*.json") // detail responses, such as bars
+	files = append(files, details...)
 	if len(files) == 0 {
 		t.Fatal("no example samples found")
 	}

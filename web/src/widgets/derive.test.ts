@@ -2,7 +2,8 @@ import { expect, test } from "vitest";
 import type { Instrument } from "../kinds/quote";
 import type { HomedashSensor } from "../kinds/sensor";
 import type { Place } from "../kinds/weather";
-import { changePct, formatChange, formatPrice, trading } from "../market/quote";
+import { formatChange, formatPrice } from "../market/format";
+import { changePct, trading } from "../market/quote";
 import { sections } from "./sensors";
 import { ago } from "./time";
 import { upcomingHours, wmo } from "./weather";
@@ -78,7 +79,7 @@ test("weather codes, hours and ranges", () => {
 });
 
 test("prices and changes are written in the locale, a missing one as a dash", () => {
-  expect(formatPrice(1234.5, "en")).toBe("1,234.50");
+  expect(formatPrice(1234.5, "en")).toBe("1,235");
   expect(formatPrice(null, "en")).toBe("–");
   expect(formatChange(1.234, "en")).toBe("+1.23%");
   expect(formatChange(0, "en")).toBe("0.00%");

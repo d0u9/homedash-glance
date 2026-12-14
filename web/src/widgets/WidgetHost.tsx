@@ -29,7 +29,15 @@ export function WidgetHost({ spec, text, area, ...rest }: HostProps) {
   );
 }
 
-function WidgetBody({ registry, spec, sources, contracts, now, text }: HostProps): ReactNode {
+function WidgetBody({
+  registry,
+  spec,
+  sources,
+  contracts,
+  now,
+  text,
+  detail,
+}: HostProps): ReactNode {
   const def = registry.get(spec.type);
   if (!def)
     return <ConfigError text={text} message={fill(text.unknownWidget, { type: spec.type })} />;
@@ -58,7 +66,7 @@ function WidgetBody({ registry, spec, sources, contracts, now, text }: HostProps
     }
     inputs[name] = resolveBinding(b, sources[b.source], now);
   }
-  const r = def.render(spec.options ?? {}, inputs, { now, text, size: spec.size });
+  const r = def.render(spec.options ?? {}, inputs, { now, text, size: spec.size, detail });
   return r.ok ? r.value : <ConfigError text={text} message={r.error} />;
 }
 

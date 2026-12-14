@@ -37,6 +37,7 @@ type Options struct {
 	Assets       fs.FS                     // assets_dir, served read-only at /files/; nil when none
 	WebSub       map[string]WebSubCallback // by source ID
 	Log          *slog.Logger              // nil: silent
+	Details      *data.Details             // detail resources, fetched on request
 }
 
 type api struct {
@@ -60,6 +61,7 @@ func New(svc *data.Service, opts Options) *http.Server {
 	mux.HandleFunc("GET /api/v1/events", a.events)
 	mux.HandleFunc("GET /api/v1/status", a.status)
 	mux.HandleFunc("GET /api/v1/plugins", a.listPlugins)
+	mux.HandleFunc("GET /api/v1/details/{name}/{key}", a.details)
 	mux.HandleFunc("GET "+webSubPrefix+"{source}", a.webSub)
 	mux.HandleFunc("POST "+webSubPrefix+"{source}", a.webSub)
 	mux.HandleFunc("/api/", a.notFoundJSON)

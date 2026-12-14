@@ -29,6 +29,7 @@ type Config struct {
 	Log         Log                   `yaml:"log"`
 	Connections map[string]Connection `yaml:"connections"`
 	Sources     map[string]Source     `yaml:"sources"`
+	Details     map[string]Detail     `yaml:"details"`
 	// MappingsDir holds the sources' jq mappings. A relative path is
 	// relative to the configuration file.
 	MappingsDir string `yaml:"mappings_dir"`
@@ -162,6 +163,7 @@ func (c Config) Validate() error {
 	}
 	errs = append(errs, c.validateConnections()...)
 	errs = append(errs, c.validateSources()...)
+	errs = append(errs, c.validateDetails()...)
 	errs = append(errs, c.validateDashboard()...)
 	return errors.Join(errs...)
 }

@@ -15,6 +15,7 @@ export const zhCN: Catalog = {
   option: {
     integerRange: "options.{name} 须为 {min} 到 {max} 的整数",
     string: "options.{name} 须为字符串",
+    boolean: "options.{name} 须为 true 或 false",
   },
   pluginVersion: "插件 API {plugin} 与宿主 API {host} 不匹配。",
   pluginsFailed: "插件加载失败，请刷新页面。",
@@ -70,7 +71,7 @@ export const zhCN: Catalog = {
     air: "空气",
     now: "现在",
   },
-  quote: { trading: "交易中" },
+  quote: { all: "全部", trading: "交易中", closed: "休市", flip: "切换兑换方向", flipMark: "⇄" },
   sensor: { offline: "离线" },
   floorplan: {
     alt: "平面图",

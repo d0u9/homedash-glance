@@ -302,14 +302,43 @@ pre {
 }
 
 /* markets */
+.markets {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.mk-ranges {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 4px;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--bg);
+}
+.mk-ranges button {
+  flex: 1;
+  padding: 1px 0;
+  font: inherit;
+  font-size: 10px;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.mk-ranges button.on {
+  color: var(--text);
+  background: var(--card);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
 .mk-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 4rem) auto auto;
+  grid-template-columns: 18px minmax(0, 1fr) 64px auto 58px;
   align-items: center;
-  grid-gap: 10px;
-  gap: 10px;
-  padding: 8px 0;
-  font-size: 13px;
+  grid-gap: 8px;
+  gap: 8px;
+  padding: 5px 0;
+  font-size: 12px;
   border-bottom: 1px solid var(--line);
 }
 .mk-row:last-of-type {
@@ -317,38 +346,72 @@ pre {
 }
 .mk-row .num {
   text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 .mk-name {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.mk-name .dot {
-  display: inline-block;
+.mk-state {
+  justify-self: center;
   width: 6px;
   height: 6px;
-  border-radius: 3px;
+  border-radius: 50%;
+  background: var(--line);
+}
+.mk-state.open {
   background: #30a46c;
-  margin-left: 0.4rem;
-  vertical-align: middle;
+}
+.mk-flip {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  font: inherit;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--muted);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  cursor: pointer;
 }
 .chg {
-  text-align: right;
+  padding: 1px 0;
+  border-radius: 5px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  background: var(--bg);
 }
 .chg.up {
-  color: var(--up);
+  color: #fff;
+  background: var(--up);
 }
 .chg.down {
-  color: var(--down);
+  color: #fff;
+  background: var(--down);
+}
+/* Chinese markets show a rise in red and a fall in green. */
+main[lang^="zh"] .chg.up,
+main[lang^="zh"] .spark.up polyline {
+  background: var(--down);
+  stroke: var(--down);
+}
+main[lang^="zh"] .chg.down,
+main[lang^="zh"] .spark.down polyline {
+  background: var(--up);
+  stroke: var(--up);
 }
 .spark {
   width: 100%;
-  height: 28px;
+  height: 20px;
 }
 .spark polyline {
   fill: none;
-  stroke-width: 1.5;
+  stroke-width: 1.2;
   vector-effect: non-scaling-stroke;
 }
 .spark.up polyline {
@@ -356,6 +419,9 @@ pre {
 }
 .spark.down polyline {
   stroke: var(--down);
+}
+.spark.loading {
+  opacity: 0.3;
 }
 .spark .chart-base {
   stroke: var(--muted);
@@ -810,6 +876,8 @@ pre {
 }
 /* Clicked rows and days show no focus ring; keyboard focus still does. */
 .wx-city-row:focus:not(:focus-visible),
+.mk-ranges button:focus:not(:focus-visible),
+.mk-flip:focus:not(:focus-visible),
 .day:focus:not(:focus-visible) {
   outline: none;
 }

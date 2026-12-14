@@ -1,0 +1,71 @@
+import { expect, test } from "vitest";
+import type { Instrument } from "../kinds/quote";
+import { formatPrice } from "../market/format";
+import { invert, pair } from "../market/quote";
+import { rangeCloses, rangeStart } from "../market/range";
+import { series } from "./markets";
+
+test("ranges count back from the last bar", () => {
+  expect(rangeStart("2030-03-31", "1W")).toBe("2030-03-24");
+  expect(rangeStart("2030-03-31", "1M")).toBe("2030-03-03"); // Feb 31 rolls over, as Date does
+  expect(rangeStart("2030-03-15", "6M")).toBe("2029-09-15");
+  expect(rangeStart("2030-03-15", "YTD")).toBe("2030-01-01");
+  expect(rangeStart("2030-03-15", "10Y")).toBe("2020-03-15");
+  expect(rangeStart("2030-03-15", "All")).toBeNull();
+});
+
+test("rangeCloses keeps known closes from the start on", () => {
+  const bars = {
+    items: [
+      { id: "2029-12-31", close: 1 },
+      { id: "2030-01-02", close: null },
+      { id: "2030-01-03", close: 3 },
+    ],
+  };
+  expect(rangeCloses(bars, "YTD")).toEqual([[Date.parse("2030-01-03T00:00:00Z"), 3]]);
+  expect(rangeCloses(bars, "All")).toHaveLength(2);
+  expect(rangeCloses({ items: [] }, "1Y")).toEqual([]);
+});
+
+const aud = {
+  symbol: "AUD/CNY",
+  price: 5,
+  previous_close: 4,
+  day_high: 5,
+  day_low: 2,
+  high_52w: 10,
+  low_52w: 1,
+  session: null,
+  spark: { points: [["2030-01-01T00:00:00Z", 4]] },
+} as unknown as Instrument;
+
+test("a flipped pair quotes the other way round", () => {
+  expect(pair("AUD/CNY")).toEqual(["AUD", "CNY"]);
+  expect(pair("AAA")).toBeNull();
+  const f = invert(aud);
+  expect([f.symbol, f.price, f.previous_close, f.day_high, f.day_low]).toEqual([
+    "CNY/AUD",
+    0.2,
+    0.25,
+    0.5,
+    0.2,
+  ]);
+});
+
+test("a range compares the price with its first close; a flip inverts the bars", () => {
+  const ok = {
+    status: "ok" as const,
+    sample: { data: { items: [{ id: "2030-01-01", close: 4 }] }, received_at: "" },
+  };
+  expect(series(aud, "1D", null, false).pct).toBe(25);
+  expect(series(aud, "1Y", ok, false).pct).toBe(25);
+  expect(series(invert(aud), "1Y", ok, true).pct).toBeCloseTo(-20);
+  expect(series(aud, "1Y", { status: "loading" }, false).loading).toBe(true);
+});
+
+test("prices keep five significant digits below 1000", () => {
+  expect(formatPrice(7066.4, "en")).toBe("7,066");
+  expect(formatPrice(4.883, "en")).toBe("4.8830");
+  expect(formatPrice(77.73, "en")).toBe("77.730");
+  expect(formatPrice(null, "en")).toBe("–");
+});

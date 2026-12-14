@@ -209,6 +209,52 @@
             ]
           }
         },
+        "details": {
+          "description": "Detail resources fetched on request, such as daily bars; the key is the name the browser asks for.",
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z0-9_-]+$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "contract": {
+                "type": "string",
+                "pattern": "^[a-z0-9-]+\\.[a-z0-9-]+$"
+              },
+              "connection": {
+                "type": "string",
+                "minLength": 1
+              },
+              "path": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\{key\\}",
+                "description": "Resolved against the connection's base_url; {key} is replaced by the requested key."
+              },
+              "refresh": {
+                "type": "string",
+                "minLength": 1,
+                "description": "How long a response is kept when it names no max_silence_seconds; default 1h."
+              },
+              "timeout": {
+                "type": "string",
+                "minLength": 1
+              },
+              "cache_mib": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Bytes of responses kept for this detail; default 32."
+              }
+            },
+            "required": [
+              "contract",
+              "connection",
+              "path"
+            ],
+            "additionalProperties": false
+          }
+        },
         "dashboard": {
           "type": "object",
           "properties": {

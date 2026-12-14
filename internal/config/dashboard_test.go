@@ -5,6 +5,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/d0u9/homedash-glance/contracts"
 )
@@ -89,7 +90,9 @@ func TestPageFitVectors(t *testing.T) {
 // TestPublicDurations: browsers hold no default of their own, so the public
 // configuration always carries the durations they act on.
 func TestPublicDurations(t *testing.T) {
-	if p := (Config{}).Public(); p.Client.HiddenDisconnect != 300 {
-		t.Fatalf("got %+v", p.Client)
+	c := Config{Details: map[string]Detail{"bars": {}, "ticks": {Refresh: 5 * time.Minute}}}
+	p := c.Public()
+	if p.Client.HiddenDisconnect != 300 || p.Details["bars"].Refresh != 3600 || p.Details["ticks"].Refresh != 300 {
+		t.Fatalf("got %+v, %+v", p.Client, p.Details)
 	}
 }

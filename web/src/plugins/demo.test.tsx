@@ -21,6 +21,7 @@ it("renders the file sample through the built example module and host", async ()
       registry={state.widgets}
       text={state.catalog("zh-CN")}
       serverNow={0}
+      detail={() => ({ status: "loading" })}
       spec={{
         idle_return: 0,
         pages: [

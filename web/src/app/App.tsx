@@ -1,6 +1,7 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 import type { DashboardSpec } from "../config/types";
 import { Dashboard } from "../dashboard/Dashboard";
+import type { DetailStore } from "../data/details";
 import type { ConnectionStatus, Store } from "../data/store";
 import { useDash, useServerNow } from "../data/useDash";
 import type { Catalog } from "../i18n/catalog";
@@ -21,8 +22,15 @@ export function notice(connection: ConnectionStatus, listFailed: boolean, text: 
   return listFailed ? text.pluginsFailed : "";
 }
 
-export function App({ store, plugins }: { store: Store; plugins: Bootstrap }) {
+interface AppProps {
+  store: Store;
+  details: DetailStore;
+  plugins: Bootstrap;
+}
+
+export function App({ store, details, plugins }: AppProps) {
   const state = useDash(store);
+  useSyncExternalStore(details.subscribe, details.getVersion);
   const serverNow = useServerNow(state.clockOffsetMs);
   const { dashboard, client, sources } = state.config;
   const text = useMemo(() => plugins.catalog(client?.locale), [plugins, client?.locale]);
@@ -46,6 +54,7 @@ export function App({ store, plugins }: { store: Store; plugins: Bootstrap }) {
           contracts={contracts}
           serverNow={serverNow}
           text={text}
+          detail={details.read}
         />
       )}
     </main>

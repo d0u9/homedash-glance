@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import type { DashboardSpec, PageSpec } from "../config/types";
+import type { DetailState } from "../data/details";
 import type { SourceDTO } from "../data/protocol";
 import type { Catalog } from "../i18n/catalog";
 import type { WidgetRegistry } from "../widgets/registry";
@@ -14,6 +15,7 @@ interface Props {
   contracts: Readonly<Record<string, string>>;
   serverNow: number;
   text: Catalog;
+  detail: (name: string, key: string) => DetailState;
 }
 
 type PageProps = Omit<Props, "spec"> & { page: PageSpec };
@@ -39,7 +41,7 @@ export function Dashboard({ spec, ...rest }: Props) {
   );
 }
 
-function Page({ page, registry, sources, contracts, serverNow, text }: PageProps) {
+function Page({ page, registry, sources, contracts, serverNow, text, detail }: PageProps) {
   const slots = placePage(page.widgets.map((w) => w.size));
   return (
     <section className="page">
@@ -56,6 +58,7 @@ function Page({ page, registry, sources, contracts, serverNow, text }: PageProps
               contracts={contracts}
               now={serverNow}
               text={text}
+              detail={detail}
             />
           );
         })}

@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://homedash-glance.contracts/bars/schema.json",
+  "title": "homedash.bars",
+  "description": "Detail data, not a source kind: one instrument's daily closes, requested on demand by the instrument's homedash.quote id. Ranges such as one month or year to date, and their change, are computed by the consumer from the dates and closes.",
+  "type": "object",
+  "required": ["items"],
+  "properties": {
+    "items": {
+      "description": "Closes oldest first; as many days as the producer keeps. Recent days are usually daily; older ones may be sparser, such as one a week or a month, since a chart over years needs no more. ids are unique.",
+      "type": "array",
+      "maxItems": 20000,
+      "items": { "$ref": "#/$defs/Bar" }
+    }
+  },
+  "$defs": {
+    "Bar": {
+      "type": "object",
+      "required": ["id", "close"],
+      "properties": {
+        "id": {
+          "$ref": "../common/schema.json#/$defs/Date",
+          "description": "The trading day, in the exchange's time zone."
+        },
+        "close": {
+          "type": ["number", "null"],
+          "description": "The day's close in the instrument's currency; null when unknown."
+        }
+      }
+    }
+  }
+}

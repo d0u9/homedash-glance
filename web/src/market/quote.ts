@@ -2,7 +2,11 @@ import type { Instrument } from "../kinds/quote";
 
 // changePct is the change from the previous close in percent, or null.
 export function changePct(ins: Instrument): number | null {
-  const { price, previous_close: base } = ins;
+  return pct(ins.price, ins.previous_close);
+}
+
+// pct is how far price is from base in percent, or null.
+export function pct(price: number | null, base: number | null): number | null {
   if (price === null || base === null || base === 0) return null;
   return ((price - base) / base) * 100;
 }
@@ -13,22 +17,28 @@ export function trading(ins: Instrument, now: number): boolean {
   return s !== null && Date.parse(s.start) <= now && now < Date.parse(s.end);
 }
 
-// formatPrice writes a price in the page's locale.
-export function formatPrice(price: number | null, locale: string): string {
-  if (price === null) return "–";
-  return new Intl.NumberFormat(locale, {
-    maximumFractionDigits: 2,
-    minimumFractionDigits: 2,
-  }).format(price);
+// pair splits a currency pair symbol such as AUD/CNY; null when the symbol
+// is not one.
+export function pair(symbol: string): [string, string] | null {
+  const m = /^([A-Z]{3})\/([A-Z]{3})$/.exec(symbol);
+  return m?.[1] && m[2] ? [m[1], m[2]] : null;
 }
 
-// formatChange writes a change in percent, with its sign.
-export function formatChange(pct: number | null, locale: string): string {
-  if (pct === null) return "–";
-  const signed = new Intl.NumberFormat(locale, {
-    maximumFractionDigits: 2,
-    minimumFractionDigits: 2,
-    signDisplay: "exceptZero",
-  });
-  return `${signed.format(pct)}%`;
+// inverse is a rate quoted the other way round.
+export const inverse = (v: number | null) => (v === null || v === 0 ? null : 1 / v);
+
+// invert is the instrument quoted the other way round: QUOTE/BASE.
+export function invert(ins: Instrument): Instrument {
+  const p = pair(ins.symbol);
+  return {
+    ...ins,
+    symbol: p ? `${p[1]}/${p[0]}` : ins.symbol,
+    price: inverse(ins.price),
+    previous_close: inverse(ins.previous_close),
+    day_high: inverse(ins.day_low),
+    day_low: inverse(ins.day_high),
+    high_52w: inverse(ins.low_52w),
+    low_52w: inverse(ins.high_52w),
+    spark: { points: ins.spark.points.map(([t, v]): [string, number | null] => [t, inverse(v)]) },
+  };
 }

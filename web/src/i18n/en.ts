@@ -13,6 +13,7 @@ export const en: Catalog = {
   option: {
     integerRange: "options.{name} must be an integer from {min} to {max}",
     string: "options.{name} must be a string",
+    boolean: "options.{name} must be true or false",
   },
   pluginVersion: "Plugin API {plugin} does not match host API {host}.",
   pluginsFailed: "Plugins could not be loaded. Reload the page.",
@@ -62,7 +63,7 @@ export const en: Catalog = {
     air: "Air",
     now: "Now",
   },
-  quote: { trading: "trading" },
+  quote: { all: "All", trading: "trading", closed: "closed", flip: "Swap the pair", flipMark: "⇄" },
   sensor: { offline: "offline" },
   floorplan: {
     alt: "Floor plan",
