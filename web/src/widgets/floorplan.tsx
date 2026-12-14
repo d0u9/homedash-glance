@@ -61,6 +61,13 @@ function useBoxSize() {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    if (typeof ResizeObserver === "undefined") {
+      // Old TV engines (Chromium M63) lack it; the box changes with the window.
+      const measure = () => setSize({ width: el.clientWidth, height: el.clientHeight });
+      measure();
+      window.addEventListener("resize", measure);
+      return () => window.removeEventListener("resize", measure);
+    }
     const ro = new ResizeObserver(([e]) => {
       if (e) setSize({ width: e.contentRect.width, height: e.contentRect.height });
     });

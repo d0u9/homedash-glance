@@ -33,6 +33,7 @@ type Options struct {
 	BuildID      string
 	PublicConfig any // sent in every snapshot; holds no secrets
 	Static       fs.FS
+	Routes       []string                  // dashboard routes, served the legacy page at /<name>
 	Assets       fs.FS                     // assets_dir, served read-only at /files/; nil when none
 	WebSub       map[string]WebSubCallback // by source ID
 	Log          *slog.Logger              // nil: silent
@@ -51,6 +52,11 @@ func New(svc *data.Service, opts Options) *http.Server {
 	a := &api{svc: svc, opts: opts}
 	mux := http.NewServeMux()
 	mux.Handle("/", cacheHeaders(http.FileServerFS(opts.Static)))
+	for _, name := range opts.Routes {
+		mux.Handle("GET /"+name, cacheHeaders(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			http.ServeFileFS(w, r, opts.Static, legacyPage)
+		})))
+	}
 	mux.HandleFunc("GET /api/v1/events", a.events)
 	mux.HandleFunc("GET /api/v1/status", a.status)
 	mux.HandleFunc("GET /api/v1/plugins", a.listPlugins)

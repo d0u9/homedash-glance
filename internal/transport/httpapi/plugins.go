@@ -51,24 +51,47 @@ func (a *api) publicFiles(next http.Handler) http.Handler {
 	})
 }
 
-// Permit the exact import map emitted inside the embedded host page.
+// The host pages: the main one, and the legacy build for old browsers
+// (such as TVs) that dashboard routes serve.
+const (
+	mainPage   = "index.html"
+	legacyPage = "legacy/index.html"
+)
+
+// Permit exactly the inline scripts of the embedded host pages: the import
+// map and the legacy build's loader.
 func scriptPolicy(static fs.FS) string {
 	policy := "default-src 'self'; frame-ancestors 'none'; script-src 'self'"
 	if static == nil {
 		return policy
 	}
-	index, err := fs.ReadFile(static, "index.html")
-	if err != nil {
-		return policy
+	for _, name := range []string{mainPage, legacyPage} {
+		page, err := fs.ReadFile(static, name)
+		if err == nil {
+			policy += inlineScriptHashes(string(page))
+		}
 	}
-	_, rest, ok := strings.Cut(string(index), `<script type="importmap">`)
-	if !ok {
-		return policy
+	return policy
+}
+
+// inlineScriptHashes lists a CSP hash for each inline script in a page.
+func inlineScriptHashes(page string) string {
+	var hashes string
+	for rest := page; ; {
+		var tag, body string
+		var ok bool
+		if _, rest, ok = strings.Cut(rest, "<script"); !ok {
+			return hashes
+		}
+		if tag, rest, ok = strings.Cut(rest, ">"); !ok {
+			return hashes
+		}
+		if body, rest, ok = strings.Cut(rest, "</script>"); !ok {
+			return hashes
+		}
+		if !strings.Contains(tag, " src=") && body != "" {
+			digest := sha256.Sum256([]byte(body))
+			hashes += " 'sha256-" + base64.StdEncoding.EncodeToString(digest[:]) + "'"
+		}
 	}
-	body, _, ok := strings.Cut(rest, "</script>")
-	if !ok {
-		return policy
-	}
-	digest := sha256.Sum256([]byte(body))
-	return policy + " 'sha256-" + base64.StdEncoding.EncodeToString(digest[:]) + "'"
 }

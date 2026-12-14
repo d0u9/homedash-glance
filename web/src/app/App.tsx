@@ -1,9 +1,17 @@
 import { useEffect, useMemo } from "react";
+import type { DashboardSpec } from "../config/types";
 import { Dashboard } from "../dashboard/Dashboard";
 import type { ConnectionStatus, Store } from "../data/store";
 import { useDash, useServerNow } from "../data/useDash";
 import type { Catalog } from "../i18n/catalog";
 import type { Bootstrap } from "../plugins/loader";
+
+// forRoute is the dashboard for the page's path: the configured route at
+// /<name> (the server serves only those), or the main pages at /.
+function forRoute(d: DashboardSpec, path: string): DashboardSpec {
+  const route = path.replace(/^\//, "");
+  return route ? { ...d, pages: d.routes?.[route]?.pages ?? [] } : d;
+}
 
 // notice is the line above the page: the connection's trouble first, then
 // the plugins'.
@@ -33,7 +41,7 @@ export function App({ store, plugins }: { store: Store; plugins: Bootstrap }) {
       ) : (
         <Dashboard
           registry={plugins.widgets}
-          spec={dashboard}
+          spec={forRoute(dashboard, location.pathname)}
           sources={state.sources}
           contracts={contracts}
           serverNow={serverNow}
