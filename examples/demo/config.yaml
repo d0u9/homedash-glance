@@ -39,13 +39,13 @@ dashboard:
   idle_return: 1m
   pages:
     - widgets:
-        - {type: calendar, title: Calendar, size: large, bindings: {data: {source: calendar}}}
-        - {type: weather, title: Weather, size: large, bindings: {data: {source: weather}}}
+        - {type: calendar, title: Calendar, size: xlarge, bindings: {data: {source: calendar}}}
         - {type: floorplan, size: xlarge, bindings: {layout: {source: floorplan}, readings: {source: sensors}}}
-        - {type: news, title: News, size: large, bindings: {data: {source: news}}}
-        - {type: markets, title: Rates and commodities, size: large, bindings: {data: {source: macro}}}
-        - {type: sensors, title: At home, size: large, bindings: {data: {source: sensors}}}
+        - {type: weather, title: Weather, size: large, bindings: {data: {source: weather}}}
         - {type: markets, title: Stocks, size: large, bindings: {data: {source: stocks}}}
+        # Placeholder for a server status widget: its kind does not exist yet.
+        - {type: sensors, title: Servers, size: large, bindings: {data: {source: sensors}}}
+        - {type: markets, title: Rates and commodities, size: large, bindings: {data: {source: macro}}}
   # A TV at /tv: the same sources without news and the sensor list.
   routes:
     tv:
