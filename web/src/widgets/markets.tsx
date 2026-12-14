@@ -6,7 +6,7 @@ import { type Catalog, fill } from "../i18n/catalog";
 import type { HomedashBars } from "../kinds/bars";
 import type { Instrument } from "../kinds/quote";
 import { formatChange, formatPrice } from "../market/format";
-import { changePct, inverse, invert, pair, pct, trading } from "../market/quote";
+import { changePct, inverse, invert, pairLabel, pct, trading } from "../market/quote";
 import { type Range, rangeCloses, ranges } from "../market/range";
 import { InputStatus, Updated } from "./InputStatus";
 import { ScrollList } from "./ScrollList";
@@ -81,7 +81,7 @@ function Row({ ins: raw, range, detail, canFlip, flipped, onFlip, now, text }: R
           title={open ? text.quote.trading : text.quote.closed}
         />
       )}
-      <span className="mk-name">{canFlip ? ins.symbol : ins.name}</span>
+      <span className="mk-name">{canFlip && ins.pair ? pairLabel(ins.pair) : ins.name}</span>
       <LineChart
         className={`spark ${up ? "up" : "down"}${s.loading ? " loading" : ""}`}
         lines={[{ points: s.points }]}
@@ -139,7 +139,7 @@ function Markets({ inputs, options, now, text, detail }: WidgetProps<Options>) {
             ins={ins}
             range={range}
             detail={history && range !== "1D" ? detail(history, ins.id) : null}
-            canFlip={options.pairs && pair(ins.symbol) !== null}
+            canFlip={options.pairs && ins.pair !== null}
             flipped={flipped.has(ins.id)}
             onFlip={() => flip(ins.id)}
             now={now}

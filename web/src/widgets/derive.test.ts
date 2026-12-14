@@ -12,6 +12,7 @@ const ins = (over: Partial<Instrument>): Instrument => ({
   id: "aaa",
   name: "AAA",
   symbol: "AAA",
+  pair: null,
   currency: "USD",
   timezone: "America/New_York",
   price: 110,

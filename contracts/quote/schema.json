@@ -17,11 +17,25 @@
     "Price": { "type": ["number", "null"], "description": "In the instrument's currency; null when unknown." },
     "Instrument": {
       "type": "object",
-      "required": ["id", "name", "symbol", "currency", "timezone", "price", "previous_close", "day_high", "day_low", "high_52w", "low_52w", "as_of", "session", "spark"],
+      "required": ["id", "name", "symbol", "pair", "currency", "timezone", "price", "previous_close", "day_high", "day_low", "high_52w", "low_52w", "as_of", "session", "spark"],
       "properties": {
         "id": { "$ref": "../common/schema.json#/$defs/Id" },
         "name": { "$ref": "../common/schema.json#/$defs/Name" },
         "symbol": { "description": "The producer's ticker or code, shown as is.", "type": "string", "minLength": 1 },
+        "pair": {
+          "description": "For a currency pair, its two currencies: price is how many quote units one base unit buys. null for anything else.",
+          "oneOf": [
+            {
+              "type": "object",
+              "required": ["base", "quote"],
+              "properties": {
+                "base": { "type": "string", "pattern": "^[A-Z]{3}$" },
+                "quote": { "type": "string", "pattern": "^[A-Z]{3}$" }
+              }
+            },
+            { "type": "null" }
+          ]
+        },
         "currency": { "description": "ISO 4217 code of the prices; null when not a price, such as an index.", "type": ["string", "null"], "pattern": "^[A-Z]{3}$" },
         "timezone": { "$ref": "../common/schema.json#/$defs/TimeZone", "description": "The exchange's time zone." },
         "price": { "$ref": "#/$defs/Price", "description": "The latest price." },

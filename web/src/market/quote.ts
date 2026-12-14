@@ -17,11 +17,9 @@ export function trading(ins: Instrument, now: number): boolean {
   return s !== null && Date.parse(s.start) <= now && now < Date.parse(s.end);
 }
 
-// pair splits a currency pair symbol such as AUD/CNY; null when the symbol
-// is not one.
-export function pair(symbol: string): [string, string] | null {
-  const m = /^([A-Z]{3})\/([A-Z]{3})$/.exec(symbol);
-  return m?.[1] && m[2] ? [m[1], m[2]] : null;
+// pairLabel names a currency pair BASE/QUOTE.
+export function pairLabel(p: NonNullable<Instrument["pair"]>): string {
+  return `${p.base}/${p.quote}`;
 }
 
 // inverse is a rate quoted the other way round.
@@ -29,10 +27,11 @@ export const inverse = (v: number | null) => (v === null || v === 0 ? null : 1 /
 
 // invert is the instrument quoted the other way round: QUOTE/BASE.
 export function invert(ins: Instrument): Instrument {
-  const p = pair(ins.symbol);
+  const p = ins.pair;
   return {
     ...ins,
-    symbol: p ? `${p[1]}/${p[0]}` : ins.symbol,
+    pair: p && { base: p.quote, quote: p.base },
+    currency: p ? p.base : ins.currency,
     price: inverse(ins.price),
     previous_close: inverse(ins.previous_close),
     day_high: inverse(ins.day_low),

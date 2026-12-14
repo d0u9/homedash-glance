@@ -9,5 +9,6 @@ invalid:
   lower-currency.json: /items/0/currency
   local-time.json: /items/0/as_of
   missing-session.json: /items/0
+  lower-pair.json: /items/0/pair
 unique:
   - /items/*/id

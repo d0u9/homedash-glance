@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import type { Instrument } from "../kinds/quote";
 import { formatPrice } from "../market/format";
-import { invert, pair } from "../market/quote";
+import { invert, pairLabel } from "../market/quote";
 import { rangeCloses, rangeStart } from "../market/range";
 import { series } from "./markets";
 
@@ -28,7 +28,9 @@ test("rangeCloses keeps known closes from the start on", () => {
 });
 
 const aud = {
-  symbol: "AUD/CNY",
+  symbol: "AUDCNY=X",
+  pair: { base: "AUD", quote: "CNY" },
+  currency: "CNY",
   price: 5,
   previous_close: 4,
   day_high: 5,
@@ -40,11 +42,11 @@ const aud = {
 } as unknown as Instrument;
 
 test("a flipped pair quotes the other way round", () => {
-  expect(pair("AUD/CNY")).toEqual(["AUD", "CNY"]);
-  expect(pair("AAA")).toBeNull();
   const f = invert(aud);
-  expect([f.symbol, f.price, f.previous_close, f.day_high, f.day_low]).toEqual([
-    "CNY/AUD",
+  expect(f.pair && pairLabel(f.pair)).toBe("CNY/AUD");
+  expect([f.symbol, f.currency, f.price, f.previous_close, f.day_high, f.day_low]).toEqual([
+    "AUDCNY=X",
+    "AUD",
     0.2,
     0.25,
     0.5,

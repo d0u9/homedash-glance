@@ -28,6 +28,13 @@ export interface Instrument {
    */
   symbol: string;
   /**
+   * For a currency pair, its two currencies: price is how many quote units one base unit buys. null for anything else.
+   */
+  pair: {
+    base: string;
+    quote: string;
+  } | null;
+  /**
    * ISO 4217 code of the prices; null when not a price, such as an index.
    */
   currency: string | null;
