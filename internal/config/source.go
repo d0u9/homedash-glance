@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"regexp"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/d0u9/homedash-glance/contracts"
@@ -24,7 +25,7 @@ type Source struct {
 	Pull     *Pull   `yaml:"pull"`
 	WebSub   *WebSub `yaml:"websub"`
 	File     *File   `yaml:"file"`
-	// Mapping is a jq file in mappings_dir that turns the producer's
+	// Mapping names a local jq file or a plugin recipe that turns the producer's
 	// format into the envelope; empty means the producer speaks the kind.
 	Mapping string `yaml:"mapping"`
 }
@@ -99,6 +100,7 @@ const (
 var (
 	sourceIDPattern = regexp.MustCompile(`^[a-z0-9_-]+$`)
 	contractPattern = regexp.MustCompile(`^[a-z0-9-]+\.[a-z0-9-]+$`)
+	recipeOwner     = regexp.MustCompile(`^[a-z0-9-]+$`)
 	mappingPattern  = regexp.MustCompile(`^[a-z0-9_-]+\.jq$`)
 	fileNamePattern = regexp.MustCompile(`^[A-Za-z0-9_-][A-Za-z0-9._-]*$`)
 )
@@ -140,10 +142,14 @@ func (c Config) validateSource(id string, s Source) []error {
 	if !contractPattern.MatchString(s.Contract) {
 		errs = append(errs, fmt.Errorf("%s.contract: required, a kind such as homedash.weather", at))
 	}
-	if s.Mapping != "" && !mappingPattern.MatchString(s.Mapping) {
-		errs = append(errs, fmt.Errorf("%s.mapping: must be a file name in mappings_dir matching %s", at, mappingPattern))
+	owner, name, qualified := s.RecipeOwner()
+	if s.Mapping != "" && (!mappingPattern.MatchString(name) || qualified && !recipeOwner.MatchString(owner)) {
+		errs = append(errs, fmt.Errorf("%s.mapping: must be a file name or plugin/file matching %s", at, mappingPattern))
 	}
-	if s.Mapping != "" && c.MappingsDir == "" {
+	if qualified && c.PluginsDir == "" {
+		errs = append(errs, fmt.Errorf("%s.mapping: needs plugins_dir", at))
+	}
+	if s.Mapping != "" && !qualified && c.MappingsDir == "" {
 		errs = append(errs, fmt.Errorf("%s.mapping: needs mappings_dir", at))
 	}
 	if s.Mapping != "" && s.File != nil {
@@ -241,4 +247,13 @@ func ResolveURL(base, path string) (string, error) {
 		return "", err
 	}
 	return b.ResolveReference(p).String(), nil
+}
+
+// RecipeOwner resolves the optional plugin namespace of a mapping.
+func (s Source) RecipeOwner() (owner, name string, qualified bool) {
+	owner, name, qualified = strings.Cut(s.Mapping, "/")
+	if !qualified {
+		return "", s.Mapping, false
+	}
+	return
 }

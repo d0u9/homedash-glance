@@ -9,7 +9,6 @@ var pendingModules = []string{}
 // pendingImports are imports of that table, by module.
 var pendingImports = map[string][]string{
 	"cmd/homedash-glance": {"contracts"},
-	"internal/plugin":     {"internal/mapping/jq"},
 }
 
 // pendingGuards are tests and files docs/guards.md names.
@@ -49,7 +48,6 @@ var pendingOwners = []string{
 	"impulse",
 	"invert",
 	"macd",
-	"plugin.Catalog.Recipe",
 	"rangeCloses",
 	"usePhone",
 	"useReading",

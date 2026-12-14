@@ -107,7 +107,8 @@
                 "pattern": "^[a-z0-9-]+\\.[a-z0-9-]+$"
               },
               "mapping": {
-                "type": "string"
+                "type": "string",
+                "pattern": "^([a-z0-9-]+/)?[a-z0-9_-]+\\.jq$"
               },
               "file": {
                 "type": "object",

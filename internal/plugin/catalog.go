@@ -39,6 +39,7 @@ type Catalog struct {
 	statuses []Status
 	files    map[string][]byte
 	rejected map[string]bool
+	recipes  recipes
 }
 
 func (c Catalog) Entries() []Entry   { return append([]Entry{}, c.entries...) }
@@ -76,7 +77,7 @@ func manifest(reg contracts.Registry, dir string, raw []byte) candidate {
 }
 
 func Load(dir string, reg contracts.Registry) (Catalog, error) {
-	c := Catalog{files: map[string][]byte{}, rejected: map[string]bool{}}
+	c := Catalog{files: map[string][]byte{}, rejected: map[string]bool{}, recipes: recipes{}}
 	if dir == "" {
 		return c, nil
 	}
@@ -131,6 +132,7 @@ func (c *Catalog) add(tree regular.Tree, item candidate, reg contracts.Registry)
 		if err == nil {
 			maps.Copy(reg, staged.kinds)
 			maps.Copy(c.files, staged.files)
+			maps.Copy(c.recipes, staged.recipes)
 			c.entries = append(c.entries, staged.entry)
 		}
 		item.err = err
@@ -145,9 +147,10 @@ func (c *Catalog) add(tree regular.Tree, item candidate, reg contracts.Registry)
 }
 
 type loaded struct {
-	entry Entry
-	kinds contracts.Registry
-	files map[string][]byte
+	recipes recipes
+	entry   Entry
+	kinds   contracts.Registry
+	files   map[string][]byte
 }
 
 func stage(tree regular.Tree, entry Entry) (loaded, error) {
@@ -158,6 +161,11 @@ func stage(tree regular.Tree, entry Entry) (loaded, error) {
 	if err := result.modules(tree, "index.js"); err != nil {
 		return loaded{}, err
 	}
+	recipes, err := loadRecipes(tree, entry.ID)
+	if err != nil {
+		return loaded{}, err
+	}
+	result.recipes = recipes
 	locales, err := fs.ReadDir(tree, prefix+"locales")
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return loaded{}, errors.New("locales")

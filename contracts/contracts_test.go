@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io/fs"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -193,7 +194,19 @@ func TestRecipesPassContracts(t *testing.T) {
 	if len(recipes) == 0 {
 		t.Fatal("no recipes found")
 	}
-	for _, f := range recipes {
+	pluginDirs, _ := filepath.Glob("../examples/plugins/*/kinds")
+	for _, dir := range pluginDirs {
+		pluginKinds, err := NewRegistry(os.DirFS(dir))
+		if err != nil {
+			t.Fatal(err)
+		}
+		maps.Copy(r, pluginKinds)
+	}
+	pluginRecipes, _ := filepath.Glob("../examples/plugins/*/recipes/*/*.jq")
+	if len(pluginRecipes) == 0 {
+		t.Fatal("no example plugin recipes")
+	}
+	for _, f := range append(recipes, pluginRecipes...) {
 		src, err1 := os.ReadFile(f)
 		in, err2 := os.ReadFile(filepath.Join(filepath.Dir(f), "input.json"))
 		if err := errors.Join(err1, err2); err != nil {

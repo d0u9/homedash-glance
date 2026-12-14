@@ -64,7 +64,8 @@ func buildSources(cfg config.Config, conns map[string]connection, reg contracts.
 	for _, id := range slices.Sorted(maps.Keys(cfg.Sources)) {
 		src := cfg.Sources[id]
 		version, ok := reg.Version(src.Contract)
-		if !ok && d.plugins.Rejected(src.Contract) {
+		owner, _, _ := src.RecipeOwner()
+		if (!ok && d.plugins.Rejected(src.Contract)) || d.plugins.Rejected(owner) {
 			continue
 		}
 		if !ok {
@@ -72,7 +73,7 @@ func buildSources(cfg config.Config, conns map[string]connection, reg contracts.
 		}
 		spec := data.SourceSpec{ID: id, Contract: src.Contract, ContractVersion: version, Validator: reg}
 		if src.Mapping != "" {
-			m, err := loadMapping(d.mappings, src.Mapping)
+			m, err := d.loadMapping(src)
 			if err != nil {
 				return builtSources{}, fmt.Errorf("sources.%s.mapping: %w", id, err)
 			}

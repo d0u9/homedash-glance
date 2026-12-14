@@ -1,16 +1,21 @@
 package app
 
 import (
+	"github.com/d0u9/homedash-glance/internal/config"
+	"github.com/d0u9/homedash-glance/internal/regular"
 	"os"
 
 	"github.com/d0u9/homedash-glance/internal/mapping/jq"
-	"github.com/d0u9/homedash-glance/internal/regular"
 )
 
 // loadMapping reads and compiles one source's jq mapping. The file name
-// was checked by config.Validate, and the root keeps symbolic links in dir.
-func loadMapping(dir, name string) (*jq.Mapping, error) {
-	root, err := os.OpenRoot(dir)
+// was checked by config.Validate, so it cannot leave dir.
+func (d dirs) loadMapping(s config.Source) (*jq.Mapping, error) {
+	_, name, qualified := s.RecipeOwner()
+	if qualified {
+		return d.plugins.Recipe(s.Mapping)
+	}
+	root, err := os.OpenRoot(d.mappings)
 	if err != nil {
 		return nil, err
 	}
