@@ -66,6 +66,13 @@ func prepare(configPath string) (Service, error) {
 	}
 	reg = maps.Clone(reg)
 	maps.Copy(reg, dirs.plugins.Kinds())
+	known := func(kind string) bool {
+		_, ok := reg.Version(kind)
+		return ok || dirs.plugins.Rejected(kind)
+	}
+	if err := cfg.ValidateKinds(known); err != nil {
+		return Service{}, fmt.Errorf("%s: %w", configPath, err)
+	}
 	built, err := buildSources(cfg, conns, reg, dirs, log)
 	if err != nil {
 		return Service{}, err

@@ -70,3 +70,11 @@ func TestHeartbeatInterval(t *testing.T) {
 		t.Fatalf("default heartbeat %v, want %v", got, defaultHeartbeat)
 	}
 }
+
+func TestValidateKinds(t *testing.T) {
+	c := Config{Sources: map[string]Source{"b": {Contract: "x.unknown"}, "a": {Contract: "homedash.sensor"}}}
+	err := c.ValidateKinds(func(kind string) bool { return kind == "homedash.sensor" })
+	if err == nil || err.Error() != "sources.b.contract: x.unknown is not a kind this build or its plugins implement" {
+		t.Fatal(err)
+	}
+}

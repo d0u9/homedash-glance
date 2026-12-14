@@ -28,10 +28,22 @@
         "noJsxLiterals": {
           "level": "error",
           "options": {
-            "allowedStrings": ["°", "%", "/", "° /"]
+            "allowedStrings": ["\u00b0", "%", "/", "\u00b0 /"]
           }
         }
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["**/*.test.tsx"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noJsxLiterals": "off"
+          }
+        }
+      }
+    }
+  ]
 }

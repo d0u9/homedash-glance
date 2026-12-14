@@ -22,7 +22,6 @@ var pendingGuards = []string{
 	"TestJoinedVersionVectors",
 	"TestPageFitVectors",
 	"TestRejectionLoggedOnce",
-	"TestValidateKinds",
 	"contracts/topics",
 	"indicators.test.ts",
 	"testdata/indicators/vectors.json",
