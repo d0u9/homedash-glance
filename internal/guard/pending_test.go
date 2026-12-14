@@ -4,16 +4,13 @@ package guard
 // built. They may only shrink: an entry that exists fails its guard.
 
 // pendingModules are modules of the backend module table.
-var pendingModules = []string{
-	"internal/plugin",
-	"internal/regular",
-}
+var pendingModules = []string{}
 
 // pendingImports are imports of that table, by module.
 var pendingImports = map[string][]string{
 	"cmd/homedash-glance":        {"contracts"},
-	"internal/app":               {"internal/plugin", "internal/regular"},
-	"internal/transport/httpapi": {"internal/plugin", "internal/regular"},
+	"internal/plugin":            {"internal/mapping/jq"},
+	"internal/transport/httpapi": {"internal/regular"},
 }
 
 // pendingGuards are tests and files docs/guards.md names.
@@ -25,18 +22,15 @@ var pendingGuards = []string{
 	"TestDetails",
 	"TestExport",
 	"TestJoinedVersionVectors",
-	"TestManifestVectors",
 	"TestPageFitVectors",
 	"TestPluginConflicts",
 	"TestPluginContractSuite",
 	"TestPluginFiles",
-	"TestPluginRegistration",
 	"TestRejectionLoggedOnce",
 	"TestSeparatePlugins",
 	"TestValidateKinds",
 	"contracts/topics",
 	"indicators.test.ts",
-	"internal/plugin",
 	"testdata/indicators/vectors.json",
 	"testdata/page-fit/vectors.json",
 	"testdata/weekly/vectors.json",
@@ -57,8 +51,6 @@ var pendingOwners = []string{
 	"Switch",
 	"contracts.WidgetSizes",
 	"impulse",
-	"internal/plugin.Load",
-	"internal/regular.Tree",
 	"invert",
 	"macd",
 	"plugin.Catalog.Recipe",

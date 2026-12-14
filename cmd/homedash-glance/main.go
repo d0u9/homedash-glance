@@ -30,10 +30,17 @@ func main() {
 		os.Exit(2)
 	}
 	if check {
-		n, err := app.Check(*configPath)
+		n, plugins, err := app.Check(*configPath)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "homedash-glance:", err)
 			os.Exit(1)
+		}
+		for _, p := range plugins {
+			result := "ok"
+			if p.Error != nil {
+				result = *p.Error
+			}
+			fmt.Printf("plugin %s %s: %s\n", p.ID, p.Version, result)
 		}
 		fmt.Printf("ok: %d sources\n", n)
 		return

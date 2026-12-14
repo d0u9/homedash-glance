@@ -19,56 +19,62 @@ import (
 	"github.com/d0u9/homedash-glance/contracts"
 	"github.com/d0u9/homedash-glance/internal/config"
 	"github.com/d0u9/homedash-glance/internal/data"
+	"github.com/d0u9/homedash-glance/internal/plugin"
 	"github.com/d0u9/homedash-glance/internal/transport/httpapi"
 	"github.com/d0u9/homedash-glance/web"
 )
 
 const shutdownTimeout = 10 * time.Second
 
-// prepared is everything startup builds before it serves.
-type prepared struct {
-	cfg    config.Config
-	built  builtSources
-	log    *slog.Logger
-	assets string // resolved assets_dir; empty when none
+// Service is everything startup builds before it serves.
+type Service struct {
+	cfg     config.Config
+	built   builtSources
+	plugins plugin.Catalog
+	log     *slog.Logger
+	assets  string // resolved assets_dir; empty when none
 }
 
 // prepare loads and checks the configuration and builds the sources. It
 // does no network I/O. Run and Check both go through it, so check refuses
 // exactly what startup refuses.
-func prepare(configPath string) (prepared, error) {
-	cfg, err := config.Load(configPath)
+func prepare(configPath string) (Service, error) {
+	reg, err := contracts.NewRegistry(contracts.Files)
 	if err != nil {
-		return prepared{}, err
+		return Service{}, err
+	}
+	cfg, err := config.LoadWithRegistry(configPath, reg)
+	if err != nil {
+		return Service{}, err
 	}
 	conns, err := resolveConnections(cfg)
 	if err != nil {
-		return prepared{}, err
-	}
-	reg, err := contracts.NewRegistry(contracts.Files)
-	if err != nil {
-		return prepared{}, err
+		return Service{}, err
 	}
 	log := newLogger(cfg.Log, os.Stderr)
 	dirs := dirs{mappings: configRelative(configPath, cfg.MappingsDir), assets: configRelative(configPath, cfg.AssetsDir)}
 	if err := checkDirs(map[string]string{"mappings_dir": dirs.mappings, "assets_dir": dirs.assets}); err != nil {
-		return prepared{}, err
+		return Service{}, err
+	}
+	dirs.plugins, err = plugin.Load(configRelative(configPath, cfg.PluginsDir), reg)
+	if err != nil {
+		return Service{}, err
 	}
 	built, err := buildSources(cfg, conns, reg, dirs, log)
 	if err != nil {
-		return prepared{}, err
+		return Service{}, err
 	}
-	return prepared{cfg: cfg, built: built, log: log, assets: dirs.assets}, nil
+	return Service{cfg: cfg, built: built, plugins: dirs.plugins, log: log, assets: dirs.assets}, nil
 }
 
 // Check reports whether the configuration would start, and how many
 // sources it declares, without serving.
-func Check(configPath string) (int, error) {
+func Check(configPath string) (int, []plugin.Status, error) {
 	p, err := prepare(configPath)
 	if err != nil {
-		return 0, err
+		return 0, nil, err
 	}
-	return len(p.built.specs), nil
+	return len(p.built.specs), p.plugins.Statuses(), nil
 }
 
 // Run serves until ctx is cancelled or the server fails.
@@ -95,6 +101,7 @@ func Run(ctx context.Context, configPath string) error {
 		BuildID:      buildID(),
 		PublicConfig: cfg.Public(),
 		Static:       web.Files(),
+		Plugins:      p.plugins,
 		WebSub:       built.callbacks,
 		Assets:       assets,
 		Log:          log,

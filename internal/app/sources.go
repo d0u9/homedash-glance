@@ -13,6 +13,7 @@ import (
 	"github.com/d0u9/homedash-glance/contracts"
 	"github.com/d0u9/homedash-glance/internal/config"
 	"github.com/d0u9/homedash-glance/internal/data"
+	"github.com/d0u9/homedash-glance/internal/plugin"
 	"github.com/d0u9/homedash-glance/internal/provider/file"
 	"github.com/d0u9/homedash-glance/internal/provider/httpfetch"
 	"github.com/d0u9/homedash-glance/internal/provider/websub"
@@ -51,7 +52,10 @@ type builtSources struct {
 }
 
 // dirs are the resolved deployment directories the sources read.
-type dirs struct{ mappings, assets string }
+type dirs struct {
+	mappings, assets string
+	plugins          plugin.Catalog
+}
 
 // buildSources turns configured sources into core specs. Every source's
 // contract must be a source kind this build implements.
@@ -60,6 +64,9 @@ func buildSources(cfg config.Config, conns map[string]connection, reg contracts.
 	for _, id := range slices.Sorted(maps.Keys(cfg.Sources)) {
 		src := cfg.Sources[id]
 		version, ok := reg.Version(src.Contract)
+		if !ok && d.plugins.Rejected(src.Contract) {
+			continue
+		}
 		if !ok {
 			return builtSources{}, fmt.Errorf("sources.%s.contract: %s is not a kind this build implements", id, src.Contract)
 		}

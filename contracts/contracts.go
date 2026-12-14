@@ -121,6 +121,9 @@ func (l fsLoader) Load(url string) (any, error) {
 		return nil, fmt.Errorf("schema %s is outside the contracts", url)
 	}
 	b, err := fs.ReadFile(l.fsys, name)
+	if errors.Is(err, fs.ErrNotExist) && name == "common/schema.json" {
+		b, err = Files.ReadFile(name)
+	}
 	if err != nil {
 		return nil, err
 	}

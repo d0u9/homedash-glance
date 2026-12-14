@@ -78,5 +78,6 @@
     ]
   },
   "mappings_dir": "mappings",
-  "assets_dir": "assets"
+  "assets_dir": "assets",
+  "plugins_dir": "plugins"
 }

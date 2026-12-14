@@ -54,6 +54,30 @@
           "required": [],
           "additionalProperties": false
         },
+        "plugins_dir": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "assets_dir": {
+          "type": "string"
+        },
+        "mappings_dir": {
+          "type": "string"
+        },
+        "client": {
+          "type": "object",
+          "properties": {
+            "locale": {
+              "type": "string"
+            },
+            "hidden_disconnect": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
         "connections": {
           "type": "object",
           "additionalProperties": {
@@ -81,6 +105,26 @@
               "contract": {
                 "type": "string",
                 "pattern": "^[a-z0-9-]+\\.[a-z0-9-]+$"
+              },
+              "mapping": {
+                "type": "string"
+              },
+              "file": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "interval": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
               },
               "pull": {
                 "type": "object",
@@ -135,29 +179,8 @@
                 },
                 "required": [
                   "connection",
-                  "hub",
-                  "topic"
-                ],
-                "additionalProperties": false
-              },
-              "mapping": {
-                "type": "string",
-                "pattern": "^[a-z0-9_-]+\\.jq$"
-              },
-              "file": {
-                "type": "object",
-                "properties": {
-                  "name": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "interval": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "name"
+                  "topic",
+                  "hub"
                 ],
                 "additionalProperties": false
               }
@@ -185,21 +208,6 @@
             ]
           }
         },
-        "client": {
-          "type": "object",
-          "properties": {
-            "locale": {
-              "type": "string"
-            },
-            "hidden_disconnect": {
-              "type": "string",
-              "minLength": 1,
-              "description": "How long a hidden page stays connected; default 5m."
-            }
-          },
-          "required": [],
-          "additionalProperties": false
-        },
         "dashboard": {
           "type": "object",
           "properties": {
@@ -207,8 +215,7 @@
               "type": "string"
             },
             "columns": {
-              "type": "integer",
-              "minimum": 1
+              "type": "integer"
             },
             "widgets": {
               "type": "array",
@@ -223,8 +230,7 @@
                     "type": "string"
                   },
                   "width": {
-                    "type": "integer",
-                    "minimum": 1
+                    "type": "integer"
                   },
                   "options": {
                     "type": "object"
@@ -268,9 +274,7 @@
                         "type": "string"
                       }
                     },
-                    "required": [
-                      "view"
-                    ],
+                    "required": [],
                     "additionalProperties": false
                   }
                 },
@@ -283,12 +287,6 @@
           },
           "required": [],
           "additionalProperties": false
-        },
-        "mappings_dir": {
-          "type": "string"
-        },
-        "assets_dir": {
-          "type": "string"
         }
       },
       "required": [

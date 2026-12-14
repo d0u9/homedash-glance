@@ -4,6 +4,7 @@ import (
 	"os"
 
 	"github.com/d0u9/homedash-glance/internal/mapping/jq"
+	"github.com/d0u9/homedash-glance/internal/regular"
 )
 
 // loadMapping reads and compiles one source's jq mapping. The file name
@@ -14,7 +15,7 @@ func loadMapping(dir, name string) (*jq.Mapping, error) {
 		return nil, err
 	}
 	defer root.Close()
-	src, err := root.ReadFile(name)
+	src, err := (regular.Tree{FS: root.FS()}).ReadFile(name)
 	if err != nil {
 		return nil, err
 	}

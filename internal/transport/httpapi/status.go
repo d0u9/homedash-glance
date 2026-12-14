@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"encoding/json"
+	"github.com/d0u9/homedash-glance/internal/plugin"
 	"net/http"
 	"time"
 )
@@ -9,6 +10,7 @@ import (
 // statusDTO answers GET /api/v1/status for operators. Reading it does not
 // subscribe, so sources stay inactive while no browser is connected.
 type statusDTO struct {
+	Plugins    []plugin.Status            `json:"plugins"`
 	ServerTime time.Time                  `json:"server_time"`
 	BuildID    string                     `json:"build_id"`
 	Clients    int                        `json:"clients"`
@@ -31,6 +33,7 @@ func (a *api) status(w http.ResponseWriter, _ *http.Request) {
 	st := a.svc.Status()
 	now := time.Now()
 	out := statusDTO{
+		Plugins:    a.opts.Plugins.Statuses(),
 		ServerTime: now.UTC(),
 		BuildID:    a.opts.BuildID,
 		Clients:    st.Clients,
