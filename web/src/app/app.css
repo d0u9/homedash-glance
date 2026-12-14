@@ -1,6 +1,15 @@
 /* Minimal Apple-like theme for desktop browsers. */
 :root {
   color-scheme: light dark;
+  /* Type scale: text in three sizes, big numbers in one. */
+  --fs-s: 9px;
+  --fs-m: 11px;
+  --fs-l: 12px;
+  --fs-xl: 28px;
+  /* List rows (markets, followed cities): name, line, numbers. */
+  --row-pad: 3px;
+  --row-chart-w: 64px;
+  --row-chart-h: 20px;
   --bg: #f5f5f7;
   --card: #fff;
   --text: #1d1d1f;
@@ -29,7 +38,7 @@
 }
 body {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--fs-l);
   line-height: 1.6;
   overflow: hidden;
 }
@@ -38,7 +47,7 @@ body {
   top: 8px;
   right: 12px;
   z-index: 1;
-  font-size: 12px;
+  font-size: var(--fs-l);
   color: #c80;
 }
 
@@ -98,7 +107,7 @@ body {
     0 4px 16px #00000008;
 }
 .card h2 {
-  font-size: 11px;
+  font-size: var(--fs-m);
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -114,7 +123,7 @@ body {
   color: var(--muted);
 }
 .small {
-  font-size: 0.8rem;
+  font-size: var(--fs-m);
 }
 .num,
 .metric .value,
@@ -122,7 +131,7 @@ body {
   font-variant-numeric: tabular-nums;
 }
 .metric .value {
-  font-size: 2rem;
+  font-size: var(--fs-xl);
 }
 .unit {
   font-size: 0.55em;
@@ -131,7 +140,7 @@ body {
 }
 .status {
   display: block;
-  font-size: 0.75rem;
+  font-size: var(--fs-m);
   color: var(--muted);
   margin-top: 0.5rem;
 }
@@ -148,11 +157,11 @@ pre {
 
 /* calendar */
 .cal-date {
-  font-size: 13px;
+  font-size: var(--fs-l);
   font-weight: 600;
 }
 .cal-weekday {
-  font-size: 12px;
+  font-size: var(--fs-l);
   font-weight: 400;
   color: var(--muted);
   margin-left: 6px;
@@ -161,7 +170,7 @@ pre {
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  font-size: 13px;
+  font-size: var(--fs-l);
   margin-bottom: 10px;
 }
 .cal-now {
@@ -182,7 +191,7 @@ pre {
   text-align: center;
 }
 .cal-grid .wd {
-  font-size: 10px;
+  font-size: var(--fs-m);
   line-height: 1.2;
   color: var(--muted);
   padding-bottom: 0.25rem;
@@ -201,11 +210,11 @@ pre {
   border-radius: 8px;
 }
 .day .num {
-  font-size: 12px;
+  font-size: var(--fs-l);
   font-weight: 500;
 }
 .day .sub {
-  font-size: 8px;
+  font-size: var(--fs-s);
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
@@ -229,7 +238,7 @@ pre {
   position: absolute;
   top: 1px;
   right: 3px;
-  font-size: 0.55rem;
+  font-size: var(--fs-s);
   color: var(--off);
 }
 .day.today .badge {
@@ -242,7 +251,7 @@ pre {
   grid-template-rows: auto 1fr;
   grid-gap: 12px;
   gap: 12px;
-  font-size: 13px;
+  font-size: var(--fs-l);
 }
 .weather.wide {
   grid-template-rows: auto 1fr;
@@ -264,23 +273,28 @@ pre {
   align-items: center;
   border-top: 1px solid var(--line);
   text-align: center;
-  font-size: 13px;
+  font-size: var(--fs-l);
 }
 .wx-week > div {
   display: grid;
   grid-gap: 4px;
   gap: 4px;
 }
-.wx-week-icon {
-  font-size: 22px;
+.wx-week-icon .wx-ico {
+  width: 20px;
+  height: 20px;
 }
 .wx-temp {
-  font-size: 44px;
+  font-size: var(--fs-xl);
   font-weight: 300;
   line-height: 1.1;
 }
+.wx-icon .wx-ico {
+  width: 0.75em;
+  height: 0.75em;
+  vertical-align: -0.05em;
+}
 .wx-icon {
-  font-size: 24px;
   margin-left: 0.5rem;
 }
 .wx-main > div {
@@ -293,7 +307,7 @@ pre {
   border-top: 1px solid var(--line);
   margin-top: 12px;
   padding-top: 8px;
-  font-size: 10px;
+  font-size: var(--fs-m);
 }
 .wx-hours > div {
   display: flex;
@@ -319,7 +333,7 @@ pre {
   flex: 1;
   padding: 1px 0;
   font: inherit;
-  font-size: 10px;
+  font-size: var(--fs-m);
   color: var(--muted);
   background: none;
   border: 0;
@@ -333,12 +347,12 @@ pre {
 }
 .mk-row {
   display: grid;
-  grid-template-columns: 18px minmax(0, 1fr) 64px auto 58px;
+  grid-template-columns: 18px minmax(0, 1fr) var(--row-chart-w) auto 58px;
   align-items: center;
   grid-gap: 8px;
   gap: 8px;
-  padding: 5px 0;
-  font-size: 11px;
+  padding: var(--row-pad) 0;
+  font-size: var(--fs-m);
   border-bottom: 1px solid var(--line);
 }
 .mk-row:last-of-type {
@@ -368,7 +382,7 @@ pre {
   height: 18px;
   padding: 0;
   font: inherit;
-  font-size: 11px;
+  font-size: var(--fs-m);
   line-height: 16px;
   color: var(--muted);
   background: var(--card);
@@ -380,7 +394,7 @@ pre {
   padding: 1px 0;
   border-radius: 5px;
   text-align: center;
-  font-size: 10px;
+  font-size: var(--fs-m);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--muted);
@@ -407,7 +421,7 @@ main[lang^="zh"] .spark.down polyline {
 }
 .spark {
   width: 100%;
-  height: 20px;
+  height: var(--row-chart-h);
 }
 .spark polyline {
   fill: none;
@@ -436,7 +450,7 @@ main[lang^="zh"] .spark.down polyline {
   align-content: start;
   grid-gap: 10px;
   gap: 10px;
-  font-size: 13px;
+  font-size: var(--fs-l);
 }
 .sensor-group h3 {
   margin: 0 0 2px;
@@ -457,7 +471,7 @@ main[lang^="zh"] .spark.down polyline {
 .news {
   display: grid;
   align-content: start;
-  font-size: 13px;
+  font-size: var(--fs-l);
 }
 .news-item {
   display: flex;
@@ -488,7 +502,7 @@ main[lang^="zh"] .spark.down polyline {
 }
 .plan-legend {
   align-self: center;
-  font-size: 13px;
+  font-size: var(--fs-l);
 }
 .plan-legend-values {
   display: flex;
@@ -570,7 +584,7 @@ main[lang^="zh"] .spark.down polyline {
 .chart-ticks span {
   position: absolute;
   transform: translateX(-50%);
-  font-size: 11px;
+  font-size: var(--fs-m);
   line-height: 1;
   white-space: nowrap;
 }
@@ -620,7 +634,7 @@ main[lang^="zh"] .spark.down polyline {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   text-align: center;
-  font-size: 12px;
+  font-size: var(--fs-l);
   line-height: 1.5;
 }
 .wx-five > div {
@@ -628,8 +642,11 @@ main[lang^="zh"] .spark.down polyline {
   flex-direction: column;
   align-items: center;
 }
+.wx-five-icon .wx-ico {
+  width: 18px;
+  height: 18px;
+}
 .wx-five-icon {
-  font-size: 20px;
   line-height: 1.4;
 }
 .wx-day {
@@ -640,38 +657,50 @@ main[lang^="zh"] .spark.down polyline {
   box-sizing: border-box;
 }
 .wx-cities {
-  padding-top: 10px;
+  padding-top: 8px;
+}
+/* One column set for city rows and their days: name, icon, now (or rain
+   chance), lines, high, slash, low. Numbers sized for "-24°". */
+.wx-cities {
+  --wx-city-cols: 1fr 16px 3em var(--row-chart-w) 3em 0.6em 3em;
+}
+.wx-num {
+  justify-self: end;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 .wx-city {
   border-top: 1px solid var(--line);
 }
 .wx-city-row {
   display: grid;
-  grid-template-columns: 1fr auto 72px 4.5em;
+  grid-template-columns: var(--wx-city-cols);
+  justify-items: center;
   align-items: center;
-  grid-gap: 10px;
-  gap: 10px;
+  grid-gap: 6px;
+  gap: 6px;
   width: 100%;
-  padding: 6px 0;
+  padding: var(--row-pad) 0;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fs-m);
   color: inherit;
   text-align: left;
   background: none;
   border: 0;
   cursor: pointer;
 }
-.wx-city-name {
+.wx-city-name,
+.wx-city-day > span:first-child {
+  justify-self: stretch;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.wx-city .num {
-  text-align: right;
-}
 .wx-sparks {
+  justify-self: stretch;
   position: relative;
-  height: 20px;
+  height: var(--row-chart-h);
 }
 .wx-spark {
   position: absolute;
@@ -682,24 +711,19 @@ main[lang^="zh"] .spark.down polyline {
 }
 .wx-city-days {
   padding: 0 0 6px;
-  font-size: 11px;
+  font-size: var(--fs-m);
 }
 .wx-city-day {
   display: grid;
-  grid-template-columns: 1fr auto 72px 4.5em;
+  grid-template-columns: var(--wx-city-cols);
+  justify-items: center;
   align-items: center;
-  grid-gap: 10px;
-  gap: 10px;
-  line-height: 1.8;
+  grid-gap: 6px;
+  gap: 6px;
+  line-height: 1.7;
 }
 .wx-city-day > span:first-child {
   padding-left: 12px;
-}
-.wx-city-day > span:nth-child(3) {
-  text-align: center;
-}
-.wx-city-day .num {
-  text-align: right;
 }
 
 /* calendar, xlarge: the month and a side half */
@@ -742,7 +766,7 @@ main[lang^="zh"] .spark.down polyline {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  font-size: 12px;
+  font-size: var(--fs-l);
 }
 .cal-detail {
   padding-bottom: 12px;
@@ -765,7 +789,7 @@ main[lang^="zh"] .spark.down polyline {
   white-space: nowrap;
 }
 .tag {
-  font-size: 10px;
+  font-size: var(--fs-m);
   padding: 0 8px;
   border-radius: 10px;
   color: var(--accent);
@@ -788,7 +812,7 @@ main[lang^="zh"] .spark.down polyline {
   padding: 4px 0;
 }
 .cal-chip {
-  font-size: 10px;
+  font-size: var(--fs-m);
   text-align: center;
   border-radius: 6px;
   color: var(--off);
@@ -799,21 +823,18 @@ main[lang^="zh"] .spark.down polyline {
   background: color-mix(in srgb, var(--up) 12%, transparent);
 }
 .cal-side .wx-head {
-  font-size: 11px;
+  font-size: var(--fs-m);
   align-items: start;
 }
 .cal-side .wx-main > div {
   margin-bottom: 0;
 }
 .cal-side .wx-temp {
-  font-size: 28px;
-}
-.cal-side .wx-icon {
-  font-size: 18px;
+  font-size: var(--fs-xl);
 }
 .cal-side .wx-facts {
   line-height: 1.6;
-  font-size: 10px;
+  font-size: var(--fs-m);
 }
 .cal-side .wx-facts > div {
   grid-template-columns: 4.5em auto;
@@ -832,25 +853,25 @@ main[lang^="zh"] .spark.down polyline {
 }
 .cal-side .chart-value,
 .cal-side .chart-ticks span {
-  font-size: 9px;
+  font-size: var(--fs-s);
 }
 .cal-side .chart-value {
   margin-top: -13px;
 }
 .cal-side h3 {
   margin: 14px 0 2px;
-  font-size: 11px;
+  font-size: var(--fs-m);
   font-weight: 500;
 }
 .cal-side .cal-row {
   padding: 2px 0;
   grid-template-columns: 40px 1fr auto;
-  font-size: 11px;
+  font-size: var(--fs-m);
 }
 .calendar.wide .day .badge {
   top: 3px;
   right: 3px;
-  font-size: 8px;
+  font-size: var(--fs-s);
   line-height: 1;
 }
 .day.marked::after {
@@ -871,14 +892,11 @@ main[lang^="zh"] .spark.down polyline {
   position: absolute;
   top: 16px;
   right: 20px;
-  font-size: 11px;
+  font-size: var(--fs-m);
   color: var(--muted);
 }
-/* Clicked rows and days show no focus ring; keyboard focus still does. */
-.wx-city-row:focus:not(:focus-visible),
-.mk-ranges button:focus:not(:focus-visible),
-.mk-flip:focus:not(:focus-visible),
-.day:focus:not(:focus-visible) {
+/* A glance screen: nothing shows a focus ring, a click or a key. */
+:focus {
   outline: none;
 }
 /* The floor plan takes the card but a fixed column on the right for the
@@ -899,14 +917,23 @@ main[lang^="zh"] .spark.down polyline {
   gap: 16px;
 }
 .card[data-widget="floorplan"] .plan-legend {
-  align-self: start;
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  min-height: 0;
   /* Starts below the title's line, where other cards' content starts:
      the title's top offset and line, less the card's top padding. */
   padding-top: calc(16px + 11px * 1.6 + 8px - 8px);
-  grid-gap: 8px;
+  font-size: var(--fs-l);
+}
+.card[data-widget="floorplan"] .sensor-groups {
   gap: 8px;
-  font-size: 12px;
-  overflow: hidden;
+}
+.sensors {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
 }
 .card[data-widget="floorplan"] .sensor-row {
   padding: 3px 0;
@@ -920,7 +947,7 @@ main[lang^="zh"] .spark.down polyline {
   justify-content: center;
   gap: 8px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--fs-l);
 }
 .placeholder p {
   margin: 0;
@@ -951,7 +978,7 @@ main[lang^="zh"] .spark.down polyline {
   cursor: pointer;
 }
 .cal-month-name {
-  font-size: 13px;
+  font-size: var(--fs-l);
   font-weight: 600;
 }
 .cal-steps {
@@ -966,7 +993,7 @@ main[lang^="zh"] .spark.down polyline {
   min-width: 22px;
   padding: 0 6px;
   border-radius: 5px;
-  font-size: 11px;
+  font-size: var(--fs-m);
   line-height: 18px;
   color: var(--muted);
 }
@@ -984,7 +1011,49 @@ main[lang^="zh"] .spark.down polyline {
   opacity: 0;
   pointer-events: none;
 }
-.cal-month-name:focus:not(:focus-visible),
-.cal-steps button:focus:not(:focus-visible) {
-  outline: none;
+
+/* Weather line icons: 1.25 of the text by default. */
+.wx-ico {
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+  vertical-align: -0.25em;
+}
+
+/* Lists that may not fit their card (ScrollList). */
+.scroll-list {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.scroll-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.scroll-body::-webkit-scrollbar {
+  display: none;
+}
+/* Rows below the fold: the last visible one fades into the card. */
+.scroll-body.below {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent);
+}
+.scroll-button {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px 12px;
+  font: inherit;
+  font-size: var(--fs-m);
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 8%);
+  cursor: pointer;
 }

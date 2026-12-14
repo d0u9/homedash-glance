@@ -1,6 +1,7 @@
 import type { Catalog } from "../i18n/catalog";
 import type { HomedashSensor, Measurement } from "../kinds/sensor";
 import { InputStatus } from "./InputStatus";
+import { ScrollList } from "./ScrollList";
 import { defineWidget, kindData, type WidgetProps } from "./types";
 
 interface Section {
@@ -60,8 +61,10 @@ function Sensors({ inputs, text }: WidgetProps<Record<string, never>>) {
   if (!input) return null;
   const data = kindData(input, "homedash.sensor");
   return (
-    <div className="sensor-groups">
-      {data && <SensorList data={data} text={text} />}
+    <div className="sensors">
+      <ScrollList text={text} className="sensor-groups">
+        {data && <SensorList data={data} text={text} />}
+      </ScrollList>
       <InputStatus input={input} text={text} />
     </div>
   );

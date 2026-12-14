@@ -80,6 +80,7 @@ export const zhCN: Catalog = {
   quote: { all: "全部", trading: "交易中", closed: "休市", flip: "切换兑换方向", flipMark: "⇄" },
   sensor: { offline: "离线" },
   placeholder: { building: "建设中" },
+  list: { more: "更多 ↓", start: "回到开头 ↑" },
   floorplan: {
     alt: "平面图",
     noReading: "无数据",

@@ -3,28 +3,30 @@ import { LineChart } from "../chart/LineChart";
 import { type Catalog, fill, type WeatherGroup } from "../i18n/catalog";
 import type { Place } from "../kinds/weather";
 import { InputStatus, Updated } from "./InputStatus";
+import { ScrollList } from "./ScrollList";
 import { clock, formatDate, hour, inDays, isoDate, localHour, round } from "./time";
 import { defineWidget, kindData, type WidgetProps } from "./types";
+import { WeatherIcon } from "./WeatherIcon";
 
-// WMO weather codes, one flat table: [upper bound of the code range, group, icon].
-const WMO: readonly [number, WeatherGroup, string][] = [
-  [0, "clear", "☀️"],
-  [1, "mainlyClear", "🌤️"],
-  [2, "partlyCloudy", "⛅"],
-  [3, "overcast", "☁️"],
-  [48, "fog", "🌫️"],
-  [57, "drizzle", "🌦️"],
-  [67, "rain", "🌧️"],
-  [77, "snow", "🌨️"],
-  [82, "showers", "🌦️"],
-  [86, "snowShowers", "🌨️"],
-  [99, "thunderstorm", "⛈️"],
+// WMO weather codes, one flat table: [upper bound of the code range, group].
+const WMO: readonly [number, WeatherGroup][] = [
+  [0, "clear"],
+  [1, "mainlyClear"],
+  [2, "partlyCloudy"],
+  [3, "overcast"],
+  [48, "fog"],
+  [57, "drizzle"],
+  [67, "rain"],
+  [77, "snow"],
+  [82, "showers"],
+  [86, "snowShowers"],
+  [99, "thunderstorm"],
 ];
 
-// wmo returns a code's group and icon; null or out-of-table is unknown.
-export function wmo(code: number | null): { group: WeatherGroup; icon: string } {
+// wmo returns a code's group; null or out-of-table is unknown.
+export function wmo(code: number | null): { group: WeatherGroup } {
   const row = code === null ? undefined : WMO.find(([max]) => code <= max);
-  return row ? { group: row[1], icon: row[2] } : { group: "unknown", icon: "❔" };
+  return { group: row ? row[1] : "unknown" };
 }
 
 // upcomingHours are the hours from the current one on, at most n.
@@ -50,7 +52,10 @@ function Main({ p, text, brief = false }: { p: Place; text: Catalog; brief?: boo
     <div className="wx-main">
       <div className="muted">{p.name}</div>
       <div className="wx-temp">
-        {round(c.temperature)}°<span className="wx-icon">{w.icon}</span>
+        {round(c.temperature)}°
+        <span className="wx-icon">
+          <WeatherIcon code={c.weather_code} />
+        </span>
       </div>
       <div>
         {t[w.group]}
@@ -68,7 +73,7 @@ function Hourly({ p, now, locale }: { p: Place; now: number; locale: string }) {
       {upcomingHours(p, now, 6).map((h) => (
         <div key={h.time}>
           <span className="muted small">{hour(h.time, locale, p.timezone)}</span>
-          <span>{wmo(h.weather_code).icon}</span>
+          <WeatherIcon code={h.weather_code} />
           <span>{round(h.temperature)}°</span>
         </div>
       ))}
@@ -179,7 +184,9 @@ function Five({ p, today, locale }: { p: Place; today: string; locale: string })
             <span className="muted">
               {i === 0 ? inDays(1, locale) : formatDate(d.date, locale, { weekday: "short" })}
             </span>
-            <span className="wx-five-icon">{wmo(d.weather_code).icon}</span>
+            <span className="wx-five-icon">
+              <WeatherIcon code={d.weather_code} />
+            </span>
             <span>{`${round(d.temperature_max)}°`}</span>
             <span className="muted">{`${round(d.temperature_min)}°`}</span>
             <DayChart p={p} date={d.date} />
@@ -205,35 +212,38 @@ interface SparkProps {
   className: string;
 }
 
-// Range is a day's high and low, high first; the low is muted.
+// Range is a day's high and low, high first, as three grid cells; the low is muted.
 function Range({ hi, lo }: { hi: number | null; lo: number | null }) {
   return (
-    <span className="num">
-      {`${round(hi)}° / `}
-      <span className="muted">{`${round(lo)}°`}</span>
-    </span>
+    <>
+      <span className="wx-num">{`${round(hi)}°`}</span>
+      <span className="muted">/</span>
+      <span className="wx-num muted">{`${round(lo)}°`}</span>
+    </>
   );
 }
 
 interface CityProps {
   p: Place;
+  now: number;
   today: string;
   open: boolean;
   onToggle: () => void;
   text: Catalog;
 }
 
-// City is one followed place: now, today's temperature and rain chance as
-// two lines laid over each other, each on its own scale, and today's range; opened, its next three days.
-function City({ p, today, open, onToggle, text }: CityProps) {
-  const w = wmo(p.current.weather_code);
+// City is one followed place: now, the next 24 hours' temperature and rain
+// chance as two lines laid over each other, each on its own scale, and
+// today's range; opened, its next three days.
+function City({ p, now, today, open, onToggle, text }: CityProps) {
   const d = p.days.find((x) => x.date === today);
-  const hours = p.hours.filter((h) => isoDate(Date.parse(h.time), p.timezone) === today);
+  const hours = upcomingHours(p, now, 24);
   return (
     <div className={open ? "wx-city open" : "wx-city"}>
       <button type="button" className="wx-city-row" onClick={onToggle}>
         <span className="wx-city-name">{p.name}</span>
-        <span>{`${w.icon} ${round(p.current.temperature)}°`}</span>
+        <WeatherIcon code={p.current.weather_code} />
+        <span className="wx-num">{`${round(p.current.temperature)}°`}</span>
         <span className="wx-sparks">
           <Spark hours={hours} value={(h) => h.temperature} className="temp" />
           <Spark hours={hours} value={(h) => h.precipitation_probability} className="rain" />
@@ -249,8 +259,9 @@ function City({ p, today, open, onToggle, text }: CityProps) {
                 <span className="muted">
                   {formatDate(x.date, text.locale, { weekday: "short" })}
                 </span>
-                <span>{wmo(x.weather_code).icon}</span>
-                <span className="muted">{`${round(x.precipitation_probability_max)}%`}</span>
+                <WeatherIcon code={x.weather_code} />
+                <span className="wx-num muted">{`${round(x.precipitation_probability_max)}%`}</span>
+                <span />
                 <Range hi={x.temperature_max} lo={x.temperature_min} />
               </div>
             ))}
@@ -267,7 +278,9 @@ function Week({ p, locale }: { p: Place; locale: string }) {
       {p.days.slice(0, 7).map((d) => (
         <div key={d.date}>
           <span className="muted">{formatDate(d.date, locale, { weekday: "short" })}</span>
-          <span className="wx-week-icon">{wmo(d.weather_code).icon}</span>
+          <span className="wx-week-icon">
+            <WeatherIcon code={d.weather_code} />
+          </span>
           <span>{round(d.temperature_max)}°</span>
           <span className="muted">{round(d.temperature_min)}°</span>
           <span className="muted small">{round(d.precipitation_probability_max)}%</span>
@@ -314,18 +327,19 @@ function Weather({ inputs, now, text, size }: WidgetProps<Record<string, never>>
       {first && !wide && (
         <>
           <Five p={first} today={isoDate(now, first.timezone)} locale={text.locale} />
-          <div className="wx-cities">
+          <ScrollList text={text} className="wx-cities">
             {rest.map((p) => (
               <City
                 key={p.id}
                 p={p}
+                now={now}
                 today={isoDate(now, p.timezone)}
                 open={open === p.id}
                 onToggle={() => setOpen(open === p.id ? undefined : p.id)}
                 text={text}
               />
             ))}
-          </div>
+          </ScrollList>
         </>
       )}
       <Updated input={input} now={now} text={text} />

@@ -4,6 +4,7 @@ import type { DetailState } from "../data/details";
 import type { SourceDTO } from "../data/protocol";
 import type { Catalog } from "../i18n/catalog";
 import type { WidgetRegistry } from "../widgets/registry";
+import { ListReset } from "../widgets/ScrollList";
 import { WidgetHost } from "../widgets/WidgetHost";
 import { gridArea, placePage } from "./page";
 import { usePageFit, usePager } from "./pager";
@@ -25,19 +26,21 @@ type PageProps = Omit<Props, "spec"> & { page: PageSpec };
 // memoise hosts by their sources when dashboards grow large.
 export function Dashboard({ spec, ...rest }: Props) {
   const pages = spec.pages ?? [];
-  const index = usePager(pages.length, spec.idle_return);
+  const [index, rests] = usePager(pages.length, spec.idle_return);
   const scale = usePageFit();
   if (pages.length === 0) return <p>{rest.text.noWidgets}</p>;
   const style = { "--scale": scale, "--index": index } as CSSProperties;
   return (
-    <div className="pages" style={style}>
-      <div className="track">
-        {pages.map((page, i) => (
-          // Pages have no ids; their position in the file is stable per snapshot.
-          <Page key={i} page={page} {...rest} />
-        ))}
+    <ListReset.Provider value={rests}>
+      <div className="pages" style={style}>
+        <div className="track">
+          {pages.map((page, i) => (
+            // Pages have no ids; their position in the file is stable per snapshot.
+            <Page key={i} page={page} {...rest} />
+          ))}
+        </div>
       </div>
-    </div>
+    </ListReset.Provider>
   );
 }
 

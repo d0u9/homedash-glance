@@ -4,6 +4,7 @@ import { type Catalog, fill } from "../i18n/catalog";
 import type { HomedashLayout, Marker } from "../kinds/layout";
 import type { HomedashSensor, Measurement } from "../kinds/sensor";
 import { InputStatus } from "./InputStatus";
+import { ScrollList } from "./ScrollList";
 import { SensorList } from "./sensors";
 import { defineWidget, kindData, type WidgetProps } from "./types";
 
@@ -179,8 +180,10 @@ function FloorPlan({ inputs, text, size }: WidgetProps<Record<string, never>>) {
     <div className={wide ? "floorplan wide" : "floorplan"}>
       {layout && <Plan layout={layout} pinList={pinList} text={text} />}
       {wide && readings && (
-        <div className="plan-legend sensor-groups">
-          <SensorList data={readings} text={text} />
+        <div className="plan-legend">
+          <ScrollList text={text} className="sensor-groups">
+            <SensorList data={readings} text={text} />
+          </ScrollList>
         </div>
       )}
       <InputStatus input={layoutInput} text={text} />

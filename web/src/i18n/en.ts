@@ -72,6 +72,7 @@ export const en: Catalog = {
   quote: { all: "All", trading: "trading", closed: "closed", flip: "Swap the pair", flipMark: "⇄" },
   sensor: { offline: "offline" },
   placeholder: { building: "Under construction" },
+  list: { more: "More ↓", start: "Back to top ↑" },
   floorplan: {
     alt: "Floor plan",
     noReading: "no data",

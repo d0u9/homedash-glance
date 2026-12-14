@@ -9,6 +9,7 @@ import { formatChange, formatPrice } from "../market/format";
 import { changePct, inverse, invert, pair, pct, trading } from "../market/quote";
 import { type Range, rangeCloses, ranges } from "../market/range";
 import { InputStatus, Updated } from "./InputStatus";
+import { ScrollList } from "./ScrollList";
 import { defineWidget, kindData, type Parsed, type WidgetProps } from "./types";
 
 interface Options {
@@ -131,19 +132,21 @@ function Markets({ inputs, options, now, text, detail }: WidgetProps<Options>) {
     <div className="markets">
       <Updated input={input} now={now} text={text} />
       {history && <RangeSwitch range={range} onPick={setRange} text={text} />}
-      {items.map((ins) => (
-        <Row
-          key={ins.id}
-          ins={ins}
-          range={range}
-          detail={history && range !== "1D" ? detail(history, ins.id) : null}
-          canFlip={options.pairs && pair(ins.symbol) !== null}
-          flipped={flipped.has(ins.id)}
-          onFlip={() => flip(ins.id)}
-          now={now}
-          text={text}
-        />
-      ))}
+      <ScrollList text={text} className="mk-rows">
+        {items.map((ins) => (
+          <Row
+            key={ins.id}
+            ins={ins}
+            range={range}
+            detail={history && range !== "1D" ? detail(history, ins.id) : null}
+            canFlip={options.pairs && pair(ins.symbol) !== null}
+            flipped={flipped.has(ins.id)}
+            onFlip={() => flip(ins.id)}
+            now={now}
+            text={text}
+          />
+        ))}
+      </ScrollList>
       <InputStatus input={input} text={text} />
     </div>
   );

@@ -5,30 +5,64 @@ export function nextPage(index: number, delta: number, count: number): number {
   return count === 0 ? 0 : (((index + delta) % count) + count) % count;
 }
 
+// canScroll reports whether target or one of its ancestors is a scrolling
+// list that can still move by dy (down when positive). Such input scrolls
+// that list and does not turn the page.
+export function canScroll(target: EventTarget | null, dy: number): boolean {
+  for (let el = target instanceof Element ? target : null; el; el = el.parentElement) {
+    const { overflowY } = getComputedStyle(el);
+    if ((overflowY === "auto" || overflowY === "scroll") && el.scrollHeight > el.clientHeight) {
+      if (dy > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 1 : el.scrollTop > 0)
+        return true;
+    }
+  }
+  return false;
+}
+
 const wheelQuietMs = 150; // a wheel gesture ends after this long without events
+const pageKeys: Readonly<Record<string, number>> = {
+  ArrowDown: 1,
+  PageDown: 1,
+  " ": 1,
+  ArrowUp: -1,
+  PageUp: -1,
+};
 const swipePx = 40;
 
 // usePager turns wheel, swipe and keys into whole-page steps and returns
-// to the first page after idleSeconds without input (0: never).
-export function usePager(count: number, idleSeconds: number): number {
+// to the first page after idleSeconds without input (0: never). It returns
+// the page and a count of idle returns, which lists use to go back to their start.
+// A list under the pointer scrolls natively; the wheel gesture that reaches
+// its end does not also turn the page.
+export function usePager(count: number, idleSeconds: number): [number, number] {
   const [index, setIndex] = useState(0);
+  const [rests, setRests] = useState(0);
   useEffect(() => {
     let gestureOpen = true;
     let quiet: ReturnType<typeof setTimeout> | undefined;
     let idle: ReturnType<typeof setTimeout> | undefined;
     let touchY: number | null = null;
+    let touchInList = false;
     const step = (delta: number) => setIndex((i) => nextPage(i, delta, count));
     const touched = () => {
       clearTimeout(idle);
-      if (idleSeconds > 0) idle = setTimeout(() => setIndex(0), idleSeconds * 1000);
+      if (idleSeconds > 0)
+        idle = setTimeout(() => {
+          setIndex(0);
+          setRests((n) => n + 1);
+        }, idleSeconds * 1000);
     };
     const onWheel = (e: WheelEvent) => {
-      e.preventDefault();
       touched();
       clearTimeout(quiet);
       quiet = setTimeout(() => {
         gestureOpen = true;
       }, wheelQuietMs);
+      if (canScroll(e.target, e.deltaY)) {
+        gestureOpen = false;
+        return;
+      }
+      e.preventDefault();
       if (!gestureOpen || Math.abs(e.deltaY) < 4) return;
       gestureOpen = false;
       step(Math.sign(e.deltaY));
@@ -36,23 +70,17 @@ export function usePager(count: number, idleSeconds: number): number {
     const onTouchStart = (e: TouchEvent) => {
       touched();
       touchY = e.touches[0]?.clientY ?? null;
+      touchInList = canScroll(e.target, 1) || canScroll(e.target, -1);
     };
     const onTouchEnd = (e: TouchEvent) => {
       const y = e.changedTouches[0]?.clientY;
-      if (touchY !== null && y !== undefined && Math.abs(touchY - y) >= swipePx)
+      if (!touchInList && touchY !== null && y !== undefined && Math.abs(touchY - y) >= swipePx)
         step(Math.sign(touchY - y));
       touchY = null;
     };
-    const keys: Record<string, number> = {
-      ArrowDown: 1,
-      PageDown: 1,
-      " ": 1,
-      ArrowUp: -1,
-      PageUp: -1,
-    };
     const onKey = (e: KeyboardEvent) => {
       touched();
-      const delta = keys[e.key];
+      const delta = pageKeys[e.key];
       if (delta !== undefined) {
         e.preventDefault();
         step(delta);
@@ -74,7 +102,7 @@ export function usePager(count: number, idleSeconds: number): number {
       window.removeEventListener("pointermove", touched);
     };
   }, [count, idleSeconds]);
-  return Math.min(index, Math.max(count - 1, 0));
+  return [Math.min(index, Math.max(count - 1, 0)), rests];
 }
 
 // The page is laid out at a reference size and scaled to fill the window,
