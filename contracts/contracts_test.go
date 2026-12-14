@@ -1,7 +1,6 @@
 package contracts
 
 import (
-	"encoding/json"
 	"errors"
 	"io/fs"
 	"maps"
@@ -228,18 +227,7 @@ func TestRecipesPassContracts(t *testing.T) {
 // checkSample validates an envelope and its data against the kind it names.
 func checkSample(t *testing.T, r Registry, name string, b []byte) {
 	t.Helper()
-	if err := r.Validate("homedash.envelope", b); err != nil {
-		t.Errorf("%s: %v", name, err)
-		return
-	}
-	var env struct {
-		Contract string          `json:"contract"`
-		Data     json.RawMessage `json:"data"`
-	}
-	if err := json.Unmarshal(b, &env); err != nil {
-		t.Fatal(err)
-	}
-	if err := r.Validate(env.Contract, env.Data); err != nil {
+	if err := r.ValidateSample(b); err != nil {
 		t.Errorf("%s: %v", name, err)
 	}
 }

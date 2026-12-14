@@ -1,6 +1,8 @@
-// homedash.plugin v1. Validate the full module before publishing its widgets.
+// homedash.plugin v1. The server validated each manifest against the
+// contract and lists only loaded plugins; this checks what only the browser
+// can see, the module itself, before publishing its widgets.
 import schema from "../../../contracts/plugin/schema.json";
-import { type Catalog, catalogFor } from "../i18n/catalog";
+import { type Catalog, catalogFor, fill } from "../i18n/catalog";
 import { builtins, type WidgetRegistry } from "../widgets/registry";
 import type { RegisteredWidget } from "../widgets/types";
 
@@ -16,27 +18,9 @@ export interface Entry extends Manifest {
   locales: string[];
 }
 const idPattern = new RegExp(schema.$defs.id.pattern);
-const versionPattern = new RegExp(schema.$defs.manifest.properties.version.pattern);
-const localePattern = new RegExp(schema.$defs.list.items.properties.locales.items.pattern);
+const reserved = schema["x-reserved-namespace"];
+const builtinKind = new RegExp(`^${reserved}\\.[a-z0-9-]+$`);
 const identifier = (v: unknown): v is string => typeof v === "string" && idPattern.test(v);
-const names = (v: unknown): v is string[] =>
-  Array.isArray(v) && v.every(identifier) && new Set(v).size === v.length;
-
-export function manifestResult(value: unknown, directory: string) {
-  const m = value as Partial<Manifest>;
-  if (
-    !m ||
-    !identifier(m.id) ||
-    typeof m.version !== "string" ||
-    !versionPattern.test(m.version) ||
-    !Number.isInteger(m.api_version) ||
-    !names(m.widgets) ||
-    !names(m.kinds)
-  )
-    return "manifest";
-  if (m.id !== directory) return "directory";
-  return m.api_version === schema["x-api-version"] ? "ok" : "api_version";
-}
 
 type Locales = Map<string, Readonly<Record<string, string>>>;
 export interface Bootstrap {
@@ -67,8 +51,16 @@ export function entryURL(entry: Entry, origin: string) {
   return url.href;
 }
 
+class APIError extends Error {
+  constructor(readonly received: number) {
+    super("api_version");
+  }
+}
+
 function verifyModule(entry: Entry, raw: unknown): RegisteredWidget[] {
   const mod = raw as { id: string; api_version: number; widgets: RegisteredWidget[] };
+  if (mod && Number.isInteger(mod.api_version) && mod.api_version !== entry.api_version)
+    throw new APIError(mod.api_version);
   if (
     !mod ||
     mod.id !== entry.id ||
@@ -88,10 +80,7 @@ function verifyModule(entry: Entry, raw: unknown): RegisteredWidget[] {
     )
       throw Error("widget");
     for (const k of Object.values(w.inputs)) {
-      if (
-        k !== null &&
-        (typeof k !== "string" || (!allowed.has(k) && !/^homedash\.[a-z0-9-]+$/.test(k)))
-      )
+      if (k !== null && (typeof k !== "string" || (!allowed.has(k) && !builtinKind.test(k))))
         throw Error("kind");
     }
     return { type: `${entry.id}.${w.type}`, inputs: { ...w.inputs }, render: w.render };
@@ -109,7 +98,6 @@ async function json(url: string) {
 async function translations(entry: Entry, base: string, read: typeof json) {
   const result: Locales = new Map();
   for (const locale of entry.locales) {
-    if (typeof locale !== "string" || !localePattern.test(locale)) throw Error("locale");
     const dict = await read(new URL(`locales/${locale}.json`, base).href);
     if (
       !dict ||
@@ -133,8 +121,7 @@ export async function register(
   const locales = new Map<string, Locales>();
   const seen = new Set<string>();
   for (const entry of entries) {
-    if (!entry || manifestResult(entry, entry.id) !== "ok") continue;
-    if (seen.has(entry.id) || entry.id === "homedash") throw Error(`duplicate plugin ${entry.id}`);
+    if (seen.has(entry.id) || entry.id === reserved) throw Error(`duplicate plugin ${entry.id}`);
     seen.add(entry.id);
     try {
       const url = entryURL(entry, origin);
@@ -143,13 +130,19 @@ export async function register(
       if (defs.some((w) => widgets.has(w.type))) throw Error("duplicate widget");
       locales.set(entry.id, text);
       for (const def of defs) widgets.set(def.type, def);
-    } catch {
+    } catch (err) {
       for (const name of entry.widgets) {
         const type = `${entry.id}.${name}`;
         widgets.set(type, {
           type,
           inputs: {},
-          render: (_, __, { text }) => ({ ok: false, error: text.widgetFailed }),
+          render: (_, __, { text }) => ({
+            ok: false,
+            error:
+              err instanceof APIError
+                ? fill(text.pluginVersion, { plugin: err.received, host: entry.api_version })
+                : text.widgetFailed,
+          }),
         });
       }
     }

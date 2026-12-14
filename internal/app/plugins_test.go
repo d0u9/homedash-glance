@@ -63,3 +63,11 @@ func TestPluginRecipe(t *testing.T) {
 		}
 	}
 }
+
+func TestSeparatePlugins(t *testing.T) {
+	for _, dirs := range [][2]string{{".", "."}, {"..", "."}, {".", ".."}} {
+		if err := separatePlugins(dirs[0], dirs[1]); err == nil {
+			t.Fatal("allowed files inside plugin tree")
+		}
+	}
+}

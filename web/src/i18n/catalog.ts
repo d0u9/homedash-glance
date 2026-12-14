@@ -32,6 +32,7 @@ export interface Catalog {
   configError: string; // {message}
   option: { integerRange: string; string: string }; // {name} {min} {max}
   widgetFailed: string;
+  pluginVersion: string;
   pluginsFailed: string;
   wholeKind: string;
   wrongKind: string; // {source} {contract} {kind}

@@ -33,8 +33,9 @@ type Config struct {
 	// AssetsDir holds files the browser may read (floor plan images) and
 	// file sources (layouts). A relative path is relative to the
 	// configuration file. The program never writes it.
+	AssetsDir string `yaml:"assets_dir"`
+	// PluginsDir contains trusted modules, resolved relative to the config file.
 	PluginsDir string    `yaml:"plugins_dir"`
-	AssetsDir  string    `yaml:"assets_dir"`
 	Client     Client    `yaml:"client"`
 	Dashboard  Dashboard `yaml:"dashboard"`
 }
