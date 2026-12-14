@@ -47,7 +47,7 @@ func TestStatus(t *testing.T) {
 
 func TestStatusEncodingFailure(t *testing.T) {
 	rec := httptest.NewRecorder()
-	(&api{}).writeStatus(rec, statusDTO{ServerTime: time.Date(10000, 1, 1, 0, 0, 0, 0, time.UTC)})
+	(&api{}).writeJSON(rec, statusDTO{ServerTime: time.Date(10000, 1, 1, 0, 0, 0, 0, time.UTC)})
 	if rec.Code != http.StatusInternalServerError || rec.Body.Len() == 0 {
 		t.Fatalf("status %d, body %q", rec.Code, rec.Body)
 	}

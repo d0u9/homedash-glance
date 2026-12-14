@@ -8,9 +8,8 @@ var pendingModules = []string{}
 
 // pendingImports are imports of that table, by module.
 var pendingImports = map[string][]string{
-	"cmd/homedash-glance":        {"contracts"},
-	"internal/plugin":            {"internal/mapping/jq"},
-	"internal/transport/httpapi": {"internal/regular"},
+	"cmd/homedash-glance": {"contracts"},
+	"internal/plugin":     {"internal/mapping/jq"},
 }
 
 // pendingGuards are tests and files docs/guards.md names.
@@ -25,7 +24,6 @@ var pendingGuards = []string{
 	"TestPageFitVectors",
 	"TestPluginConflicts",
 	"TestPluginContractSuite",
-	"TestPluginFiles",
 	"TestRejectionLoggedOnce",
 	"TestSeparatePlugins",
 	"TestValidateKinds",

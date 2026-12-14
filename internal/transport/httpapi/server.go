@@ -53,33 +53,20 @@ func New(svc *data.Service, opts Options) *http.Server {
 	mux.Handle("/", cacheHeaders(http.FileServerFS(opts.Static)))
 	mux.HandleFunc("GET /api/v1/events", a.events)
 	mux.HandleFunc("GET /api/v1/status", a.status)
+	mux.HandleFunc("GET /api/v1/plugins", a.listPlugins)
 	mux.HandleFunc("GET "+webSubPrefix+"{source}", a.webSub)
 	mux.HandleFunc("POST "+webSubPrefix+"{source}", a.webSub)
 	mux.HandleFunc("/api/", a.notFoundJSON)
-	if opts.Assets != nil {
-		mux.Handle("GET /files/", noListing(http.StripPrefix("/files", http.FileServerFS(opts.Assets))))
-	}
+
 	return &http.Server{
 		Addr:              opts.Listen,
-		Handler:           hostCheck(opts.AllowedHosts, securityHeaders(mux)),
+		Handler:           hostCheck(opts.AllowedHosts, securityHeaders(a.publicFiles(mux), opts.Static)),
 		ReadHeaderTimeout: readHeaderTimeout,
 		ReadTimeout:       readTimeout,
 		WriteTimeout:      writeTimeout,
 		IdleTimeout:       idleTimeout,
 		ErrorLog:          slog.NewLogLogger(opts.Log.Handler(), slog.LevelWarn),
 	}
-}
-
-// noListing refuses directory paths, so /files/ serves files and never
-// lists what the directory holds.
-func noListing(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasSuffix(r.URL.Path, "/") {
-			http.NotFound(w, r)
-			return
-		}
-		next.ServeHTTP(w, r)
-	})
 }
 
 // notFoundJSON answers unmatched /api/ paths so they never fall back to
@@ -133,10 +120,11 @@ func cacheHeaders(next http.Handler) http.Handler {
 	})
 }
 
-func securityHeaders(next http.Handler) http.Handler {
+func securityHeaders(next http.Handler, static fs.FS) http.Handler {
+	policy := scriptPolicy(static)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
-		h.Set("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'")
+		h.Set("Content-Security-Policy", policy)
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")
 		next.ServeHTTP(w, r)
