@@ -63,7 +63,7 @@ func TestAssets(t *testing.T) {
 		req.Host = "dash.example.test"
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, req)
-		if rec.Code != want && !(want == http.StatusNotFound && rec.Code >= 300 && rec.Code < 500) {
+		if rec.Code != want {
 			t.Errorf("%s: status %d, want %d", path, rec.Code, want)
 		}
 	}

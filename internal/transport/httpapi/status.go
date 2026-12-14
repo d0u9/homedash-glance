@@ -54,10 +54,10 @@ func (a *api) status(w http.ResponseWriter, _ *http.Request) {
 			Failures:        s.Failures,
 		}
 	}
-	writeStatus(w, out)
+	writeJSON(w, out)
 }
 
-func writeStatus(w http.ResponseWriter, out statusDTO) {
+func writeJSON(w http.ResponseWriter, out any) {
 	w.Header().Set("Cache-Control", "no-store")
 	body, err := json.Marshal(out)
 	if err != nil {

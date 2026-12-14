@@ -82,6 +82,11 @@ func Run(ctx context.Context, configPath string) error {
 		return err
 	}
 	cfg, built := p.cfg, p.built
+	assets, closeAssets, err := assetsFS(p.assets)
+	if err != nil {
+		return err
+	}
+	defer closeAssets()
 	svc := data.NewService(built.specs)
 	runCtx, stopRun := context.WithCancel(ctx)
 	defer stopRun()
@@ -96,7 +101,7 @@ func Run(ctx context.Context, configPath string) error {
 		Static:       web.Files(),
 		Plugins:      p.plugins,
 		WebSub:       built.callbacks,
-		Assets:       assetsFS(p.assets),
+		Assets:       assets,
 	})
 	slog.Info("starting", "listen", cfg.Server.Listen, "allowed_hosts", cfg.Server.AllowedHosts,
 		"sources", len(built.specs), "build_id", buildID())
@@ -150,11 +155,15 @@ func checkDirs(byKey map[string]string) error {
 }
 
 // assetsFS is the assets directory for the HTTP layer, or nil without one.
-func assetsFS(dir string) fs.FS {
+func assetsFS(dir string) (fs.FS, func() error, error) {
 	if dir == "" {
-		return nil
+		return nil, func() error { return nil }, nil
 	}
-	return os.DirFS(dir)
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return nil, nil, err
+	}
+	return root.FS(), root.Close, nil
 }
 
 // buildID identifies this binary so browsers reload after an upgrade. It is

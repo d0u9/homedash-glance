@@ -263,6 +263,7 @@ Guarded now:
 - Required source contracts: `contracts/config/schema.json` and `TestContractSuite`.
 - Every contract directory is complete; valid samples pass and invalid
   ones fail where declared: `TestContractSuite` in `contracts`.
+- Plugin public file allowlist, symlinks and CSP: `TestPluginFiles` in `internal/transport/httpapi`.
 - Plugin manifest vectors and atomic registration: `TestManifestVectors` and `TestPluginRegistration` in `internal/plugin`.
 - WebSub v1 signature bytes and clock skew: `TestSignatureVectors` in
   `internal/provider/websub` runs `contracts/websub/vectors.json`.
