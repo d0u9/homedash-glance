@@ -57,8 +57,8 @@ type dirs struct {
 	plugins          plugin.Catalog
 }
 
-// buildSources turns configured sources into core specs. Every source's
-// contract must be a source kind this build implements.
+// buildSources turns configured sources into core specs. Config.ValidateKinds
+// has checked every contract.
 func buildSources(cfg config.Config, conns map[string]connection, reg contracts.Registry, d dirs) (builtSources, error) {
 	out := builtSources{callbacks: map[string]httpapi.WebSubCallback{}}
 	for _, id := range slices.Sorted(maps.Keys(cfg.Sources)) {
@@ -67,9 +67,6 @@ func buildSources(cfg config.Config, conns map[string]connection, reg contracts.
 		owner, _, _ := src.RecipeOwner()
 		if (!ok && d.plugins.Rejected(src.Contract)) || d.plugins.Rejected(owner) {
 			continue
-		}
-		if !ok {
-			return builtSources{}, fmt.Errorf("sources.%s.contract: %s is not a kind this build implements", id, src.Contract)
 		}
 		spec := data.SourceSpec{ID: id, Contract: src.Contract, ContractVersion: version, Validator: reg}
 		if src.Mapping != "" {

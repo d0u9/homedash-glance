@@ -11,6 +11,10 @@ export const zhCN: Catalog = {
   unknownWidget: "未知组件类型 {type}",
   missingBinding: "缺少绑定 {name}",
   configError: "配置错误：{message}",
+  option: {
+    integerRange: "options.{name} 须为 {min} 到 {max} 的整数",
+    string: "options.{name} 须为字符串",
+  },
   pluginVersion: "插件 API {plugin} 与宿主 API {host} 不匹配。",
   widgetFailed: "组件渲染失败。",
   wholeKind: "请绑定完整的 {kind} 数据，移除路径和转换。",

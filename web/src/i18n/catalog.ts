@@ -30,6 +30,7 @@ export interface Catalog {
   disconnected: string;
   noWidgets: string;
   configError: string; // {message}
+  option: { integerRange: string; string: string }; // {name} {min} {max}
   widgetFailed: string;
   pluginVersion: string;
   wholeKind: string;

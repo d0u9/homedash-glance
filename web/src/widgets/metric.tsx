@@ -1,4 +1,5 @@
 import { toNumber } from "../binding/resolve";
+import { type Catalog, fill } from "../i18n/catalog";
 import { InputStatus } from "./InputStatus";
 import { defineWidget, type Parsed, type WidgetProps } from "./types";
 
@@ -7,16 +8,22 @@ interface MetricOptions {
   unit?: string;
 }
 
-function parseOptions(raw: Readonly<Record<string, unknown>>): Parsed<MetricOptions> {
+function parseOptions(
+  raw: Readonly<Record<string, unknown>>,
+  text: Catalog,
+): Parsed<MetricOptions> {
   const { precision, unit } = raw;
   if (
     precision !== undefined &&
     (!Number.isInteger(precision) || (precision as number) < 0 || (precision as number) > 10)
   ) {
-    return { ok: false, error: "options.precision must be an integer from 0 to 10" };
+    return {
+      ok: false,
+      error: fill(text.option.integerRange, { name: "precision", min: 0, max: 10 }),
+    };
   }
   if (unit !== undefined && typeof unit !== "string") {
-    return { ok: false, error: "options.unit must be a string" };
+    return { ok: false, error: fill(text.option.string, { name: "unit" }) };
   }
   return { ok: true, value: { precision: precision as number | undefined, unit } };
 }

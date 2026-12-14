@@ -26,7 +26,8 @@ export interface WidgetProps<TOptions> extends RenderContext {
 export interface WidgetDefinition<TOptions, K extends string = KindId> {
   type: string;
   inputs: InputKinds<K>;
-  parseOptions: (raw: Readonly<Record<string, unknown>>) => Parsed<TOptions>;
+  // parseOptions reports errors in the page's language, from text.
+  parseOptions: (raw: Readonly<Record<string, unknown>>, text: Catalog) => Parsed<TOptions>;
   Component: ComponentType<WidgetProps<TOptions>>;
 }
 
@@ -53,7 +54,7 @@ export function registerWidget<T, K extends string>(
     type: def.type,
     inputs: def.inputs,
     render: (raw, inputs, ctx) => {
-      const opts = def.parseOptions(raw);
+      const opts = def.parseOptions(raw, ctx.text);
       if (!opts.ok) return opts;
       return {
         ok: true,

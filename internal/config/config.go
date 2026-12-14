@@ -7,11 +7,13 @@ import (
 	"errors"
 	"fmt"
 	"github.com/d0u9/homedash-glance/contracts"
+	"maps"
 	"math"
 	"net"
 	"net/url"
 	"os"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -96,6 +98,19 @@ func LoadWithRegistry(path string, reg contracts.Registry) (Config, error) {
 		return Config{}, fmt.Errorf("%s: %w", path, err)
 	}
 	return c, nil
+}
+
+// ValidateKinds reports every source whose contract is not a known kind.
+// The known kinds are the build's plus the loaded plugins', which exist
+// only after plugins_dir is read; the caller passes them in.
+func (c Config) ValidateKinds(known func(kind string) bool) error {
+	var errs []error
+	for _, id := range slices.Sorted(maps.Keys(c.Sources)) {
+		if kind := c.Sources[id].Contract; !known(kind) {
+			errs = append(errs, fmt.Errorf("sources.%s.contract: %s is not a kind this build or its plugins implement", id, kind))
+		}
+	}
+	return errors.Join(errs...)
 }
 
 // Validate reports every problem in c. It is the only owner of

@@ -227,7 +227,7 @@ something without a row adds the row and its owner in the same change.
 | Show text to a user               | the locale catalog                       | string literals in components        |
 | Outbound HTTP                     | the shared `http.Client` per Connection  | a new client or `http.DefaultClient` |
 | Resolve WebSub grant bounds | `contracts.WebSubLease` from the message schema | local min/max copies |
-| Compare secrets and signatures    | `crypto/subtle`, `crypto/hmac`           | `==` on secrets                      |
+| Compare secrets and signatures    | `hmac.Equal`                             | `==` on secrets                      |
 | Logging                           | `log/slog`                               | `log` or `fmt` to stderr             |
 | Tests that use time               | `testing/synctest`                       | `time.Sleep` in tests                |
 
@@ -293,6 +293,24 @@ Guarded now:
   output): `TestSandbox` in `internal/mapping/jq`.
 - Generated kind types are current: `scripts/gen-kinds.mjs --check`, the
   first step of `npm run check`.
+- No display strings in components, for JSX text: Biome rule
+  `noJsxLiterals` in `web/biome.json` (unit symbols allowed); for the
+  `title`, `alt`, `aria-label` and `placeholder` attributes:
+  `text-attributes.test.ts` in `web/src`.
+- Only the accept path writes the cache (`prepare`, then `acceptLocked`,
+  reached from `Sink.Accept` and the pull fetcher): `TestCacheWriters` in
+  `internal/guard`.
+- No `http.DefaultClient` in program code: `TestNoDefaultClient` in
+  `internal/guard`.
+- `time.Sleep` in tests only inside a `synctest` bubble:
+  `TestNoRealSleepInTests` in `internal/guard`.
+- Every name in the ownership table's "Use" column exists in the code:
+  `TestOwnershipTable` in `internal/guard`.
+- Every source's contract is a known kind: `TestValidateKinds` in
+  `internal/config`. `Config.ValidateKinds` is separate from
+  `Config.Validate` because plugin kinds exist only after `plugins_dir`,
+  which `Validate` checks, is loaded; `app.prepare` calls both, so `check`
+  refuses what startup refuses.
 - Widgets declare a kind for each input: the `InputKinds` type in
   `web/src/widgets/types.ts` admits only generated kind ids, checked by
   the type check.
@@ -302,14 +320,12 @@ it is kept by review.
 
 | Rule | Planned guard | Why none yet |
 | ---- | ------------- | ------------ |
-| No display strings in components | source scan test | not written yet |
-| Only `Sink.Accept` writes the cache | source scan test | not written yet |
-| No `http.DefaultClient`, no real `time.Sleep` in tests | source scan test | not written yet |
 | Only chart renderers import a chart library | import boundary test | no chart code yet |
-| Ownership table matches the code | table check | not written yet |
 
 Rules no test can see, kept by review:
 
+- Display strings held in constants or passed through props: the guards
+  above see JSX text and text attributes only.
 - No network I/O, validation or mapping while the lock is held: a call
   graph property, not a source pattern.
 - No deployment data in the repository: invented data is not detectable by
@@ -326,6 +342,4 @@ Rules no test can see, kept by review:
 A change that cannot keep a rule adds its line here; the change that fixes
 it removes the line.
 
-- Configuration error details shown in widget cards (widgets' `parseOptions`) are English literals, not catalog entries.
-- `sources.*.contract` is checked against the build's contracts in
-  `internal/app`, not in `config.Validate`, because the registered set includes deployment plugins resolved after config validation.
+- None.
