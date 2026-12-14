@@ -184,7 +184,8 @@ pre {
   flex: 1;
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  grid-auto-rows: 1fr;
+  /* Five or six weeks share the height left; a row never outgrows it. */
+  grid-auto-rows: minmax(0, 1fr);
   grid-template-rows: auto;
   grid-gap: 2px;
   gap: 2px;
@@ -748,14 +749,15 @@ main[lang^="zh"] .spark.down polyline {
 .calendar.wide .cal-grid {
   flex: 1;
   grid-template-columns: repeat(7, 1fr);
-  grid-auto-rows: 1fr;
-  align-content: start;
+  grid-auto-rows: minmax(0, 1fr);
   min-height: 0;
   grid-gap: 2px 4px;
   gap: 2px 4px;
 }
 .calendar.wide .day {
-  padding: 2px 3px;
+  justify-content: center;
+  min-height: 0;
+  padding: 0 3px;
 }
 .cal-month {
   display: flex;
