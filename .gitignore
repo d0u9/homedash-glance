@@ -51,3 +51,5 @@ node_modules/
 # go build working before the first frontend build.
 /web/dist/*
 !/web/dist/.gitkeep
+
+/web/plugin-types/

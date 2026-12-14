@@ -32,7 +32,6 @@ var pendingGuards = []string{
 	"testdata/indicators/vectors.json",
 	"testdata/page-fit/vectors.json",
 	"testdata/weekly/vectors.json",
-	"web/src/plugin-api/index.test.tsx",
 	"web/src/views",
 	"weekly.test.ts",
 }
