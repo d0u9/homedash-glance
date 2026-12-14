@@ -1037,7 +1037,7 @@ main[lang^="zh"] .spark.down path {
 .scroll-body.scrolls::after {
   content: "";
   display: block;
-  height: 30px;
+  height: 22px;
 }
 .scroll-body::-webkit-scrollbar {
   display: none;
@@ -1047,18 +1047,19 @@ main[lang^="zh"] .spark.down path {
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent);
   mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent);
 }
+/* A quiet pill: small, muted, translucent, no shadow. */
 .scroll-button {
   position: absolute;
-  bottom: 2px;
+  bottom: 4px;
   left: 50%;
   transform: translateX(-50%);
-  padding: 3px 12px;
+  padding: 1px 8px;
   font: inherit;
-  font-size: var(--fs-m);
-  color: var(--text);
-  background: var(--card);
-  border: 1px solid var(--line);
+  font-size: var(--fs-s);
+  line-height: 1.6;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--card) 85%, transparent);
+  border: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
   border-radius: 999px;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 8%);
   cursor: pointer;
 }
