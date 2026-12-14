@@ -59,3 +59,13 @@ export function weekdayNames(locale: string): string[] {
 export function round(n: number | null): string {
   return n === null ? "–" : String(Math.round(n));
 }
+
+// ago is how long before now an instant was, in the largest whole unit:
+// "3 hours ago", "2 天前".
+export function ago(iso: string, now: number, locale: string): string {
+  const minutes = Math.round((Date.parse(iso) - now) / 60_000);
+  const fmt = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+  if (Math.abs(minutes) < 60) return fmt.format(minutes, "minute");
+  if (Math.abs(minutes) < 24 * 60) return fmt.format(Math.round(minutes / 60), "hour");
+  return fmt.format(Math.round(minutes / (24 * 60)), "day");
+}

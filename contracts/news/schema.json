@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://homedash-glance.contracts/news/schema.json",
+  "x-source-kind": true,
+  "title": "homedash.news",
+  "description": "Headlines, newest or most important first. How long ago an item was published is computed by the consumer from published_at and the clock.",
+  "type": "object",
+  "required": ["items"],
+  "properties": {
+    "items": {
+      "description": "Headlines in display order. ids are unique.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/Headline" }
+    }
+  },
+  "$defs": {
+    "Headline": {
+      "type": "object",
+      "required": ["id", "title", "source", "published_at", "url"],
+      "properties": {
+        "id": { "$ref": "../common/schema.json#/$defs/Id" },
+        "title": { "description": "The headline, shown as is.", "type": "string", "minLength": 1 },
+        "source": { "$ref": "../common/schema.json#/$defs/Name", "description": "The publisher." },
+        "published_at": {
+          "description": "When the item was published; null when unknown.",
+          "oneOf": [{ "$ref": "../common/schema.json#/$defs/Instant" }, { "type": "null" }]
+        },
+        "url": {
+          "description": "Where the item can be read; null when there is no link.",
+          "type": ["string", "null"],
+          "format": "uri"
+        }
+      }
+    }
+  }
+}

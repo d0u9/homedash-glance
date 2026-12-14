@@ -4,6 +4,7 @@ import type { HomedashSensor } from "../kinds/sensor";
 import type { Place } from "../kinds/weather";
 import { changePct, trading } from "./markets";
 import { sections } from "./sensors";
+import { ago } from "./time";
 import { tempRange, upcomingHours, wmo } from "./weather";
 
 const ins = (over: Partial<Instrument>): Instrument => ({
@@ -79,4 +80,11 @@ test("weather codes, hours and ranges", () => {
     temperature_max: hi,
   });
   expect(tempRange([d(5, 10), d(null, 12), d(3, null)] as Place["days"])).toEqual([3, 12]);
+});
+
+test("ago picks the largest whole unit", () => {
+  const now = Date.parse("2030-01-02T12:00:00Z");
+  expect(ago("2030-01-02T11:55:00Z", now, "en")).toBe("5 minutes ago");
+  expect(ago("2030-01-02T09:00:00Z", now, "en")).toBe("3 hours ago");
+  expect(ago("2029-12-31T12:00:00Z", now, "en")).toBe("2 days ago");
 });

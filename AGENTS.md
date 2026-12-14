@@ -114,7 +114,7 @@ and undone only with the user's agreement.
 
 - **Every sample is a kind.** A kind is a contract for one domain of data
   (`homedash.weather`, `homedash.calendar`, `homedash.quote`,
-  `homedash.sensor`, later `switch`, `layout`), or a plugin's own kind
+  `homedash.sensor`, `homedash.news`, later `switch`, `layout`), or a plugin's own kind
   named `<plugin>.<kind>`. A kind's data is collection metadata plus an
   `items` array; each item has a unique `id`, and array order is display
   order. Nothing that is not a kind enters the cache.

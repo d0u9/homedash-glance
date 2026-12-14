@@ -1,7 +1,6 @@
 import type { Catalog } from "../i18n/catalog";
 import type { HomedashSensor, Measurement } from "../kinds/sensor";
 import { InputStatus } from "./InputStatus";
-import { clock } from "./time";
 import { defineWidget, kindData, type WidgetProps } from "./types";
 
 interface Section {
@@ -22,19 +21,19 @@ export function sections(data: HomedashSensor): Section[] {
   return out.filter((s) => s.items.length > 0);
 }
 
-function Tile({ m, text }: { m: Measurement; text: Catalog }) {
+function Row({ m, text }: { m: Measurement; text: Catalog }) {
   const value = new Intl.NumberFormat(text.locale, { maximumFractionDigits: 1 });
   return (
-    <div className={`sensor ${m.value === null ? "offline" : ""}`}>
-      <span className="muted">{m.name}</span>
-      <span className="sensor-value">
-        {m.value === null ? "–" : value.format(m.value)}
-        <span className="unit">{m.unit}</span>
-      </span>
-      <span className="muted small">
-        {m.value === null && text.sensor.offline}
-        {m.value !== null && m.updated_at && clock(m.updated_at, text.locale)}
-      </span>
+    <div className={`sensor-row ${m.value === null ? "offline" : ""}`}>
+      <span>{m.name}</span>
+      {m.value === null ? (
+        <span className="muted small">{text.sensor.offline}</span>
+      ) : (
+        <span className="sensor-value">
+          {value.format(m.value)}
+          <span className="unit">{m.unit}</span>
+        </span>
+      )}
     </div>
   );
 }
@@ -49,11 +48,9 @@ function Sensors({ inputs, text }: WidgetProps<Record<string, never>>) {
         sections(data).map((s) => (
           <div key={s.id} className="sensor-group">
             {s.name && <h3 className="muted small">{s.name}</h3>}
-            <div className="sensors">
-              {s.items.map((m) => (
-                <Tile key={m.id} m={m} text={text} />
-              ))}
-            </div>
+            {s.items.map((m) => (
+              <Row key={m.id} m={m} text={text} />
+            ))}
           </div>
         ))}
       <InputStatus input={input} text={text} />
