@@ -106,9 +106,26 @@ function Daily({ p, locale, n }: { p: Place; locale: string; n: number }) {
   );
 }
 
-// Weather shows the first place: large has today and the next days;
-// xlarge adds the coming hours beside them. Further places need a widget
-// of their own.
+// Week shows the days as columns: weekday, icon, high, low, rain chance.
+function Week({ p, locale }: { p: Place; locale: string }) {
+  return (
+    <div className="wx-week">
+      {p.days.slice(0, 7).map((d) => (
+        <div key={d.date}>
+          <span className="muted">{formatDate(d.date, locale, { weekday: "short" })}</span>
+          <span className="wx-week-icon">{wmo(d.weather_code).icon}</span>
+          <span>{round(d.temperature_max)}°</span>
+          <span className="muted">{round(d.temperature_min)}°</span>
+          <span className="muted small">{round(d.precipitation_probability_max)}%</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// Weather shows the first place: large has today and the next days as a
+// list; xlarge has today and the coming hours above the week in columns.
+// Further places need a widget of their own.
 function Weather({ inputs, now, text, size }: WidgetProps<Record<string, never>>) {
   const input = inputs.data;
   if (!input) return null;
@@ -116,12 +133,18 @@ function Weather({ inputs, now, text, size }: WidgetProps<Record<string, never>>
   const wide = size === "xlarge";
   return (
     <div className={wide ? "weather wide" : "weather"}>
-      {first && (
+      {first && wide && (
         <>
-          <div>
+          <div className="wx-now">
             <Main p={first} text={text} />
-            {wide && <Hourly p={first} now={now} locale={text.locale} />}
+            <Hourly p={first} now={now} locale={text.locale} />
           </div>
+          <Week p={first} locale={text.locale} />
+        </>
+      )}
+      {first && !wide && (
+        <>
+          <Main p={first} text={text} />
           <Daily p={first} locale={text.locale} n={7} />
         </>
       )}
