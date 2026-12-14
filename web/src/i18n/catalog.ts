@@ -21,6 +21,9 @@ export type WeatherGroup =
 // placeholders that fill replaces. Dates, weekdays and numbers come from
 // Intl in the catalog's locale, not from here.
 export interface Catalog {
+  plugins?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  unknownWidget: string;
+  missingBinding: string;
   locale: string;
   connecting: string;
   reconnecting: string;

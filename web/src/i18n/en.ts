@@ -6,6 +6,8 @@ export const en: Catalog = {
   reconnecting: "Reconnecting…",
   disconnected: "Disconnected",
   noWidgets: "No widgets configured.",
+  unknownWidget: 'Unknown widget type "{type}"',
+  missingBinding: "Binding {name} is required",
   configError: "Configuration error: {message}",
   widgetFailed: "This widget failed to render.",
   wholeKind: "Bind the complete {kind} data without a path or transforms.",

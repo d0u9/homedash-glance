@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./app/App";
+import { bootstrap } from "./plugins/loader";
 import "./app/app.css";
 import { Client } from "./data/client";
 import { attachLifecycle } from "./data/lifecycle";
@@ -16,22 +17,26 @@ function reloadOnce(buildId: string) {
   location.reload();
 }
 
-const store = new Store();
-const client = new Client({
-  store,
-  open: (url) => new EventSource(url),
-  now: Date.now,
-  random: Math.random,
-  reload: reloadOnce,
-});
-attachLifecycle(client, store);
-client.start();
+async function start() {
+  const plugins = await bootstrap();
+  const store = new Store();
+  const client = new Client({
+    store,
+    open: (url) => new EventSource(url),
+    now: Date.now,
+    random: Math.random,
+    reload: reloadOnce,
+  });
+  attachLifecycle(client, store);
+  client.start();
 
-const root = document.getElementById("root");
-if (root) {
-  createRoot(root).render(
-    <StrictMode>
-      <App store={store} />
-    </StrictMode>,
-  );
+  const root = document.getElementById("root");
+  if (root) {
+    createRoot(root).render(
+      <StrictMode>
+        <App plugins={plugins} store={store} />
+      </StrictMode>,
+    );
+  }
 }
+void start();

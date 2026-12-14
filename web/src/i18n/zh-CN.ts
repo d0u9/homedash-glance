@@ -8,6 +8,8 @@ export const zhCN: Catalog = {
   reconnecting: "重新连接中…",
   disconnected: "已断开",
   noWidgets: "没有配置组件。",
+  unknownWidget: "未知组件类型 {type}",
+  missingBinding: "缺少绑定 {name}",
   configError: "配置错误：{message}",
   widgetFailed: "组件渲染失败。",
   wholeKind: "请绑定完整的 {kind} 数据，移除路径和转换。",

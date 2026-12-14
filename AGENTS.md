@@ -263,6 +263,7 @@ Guarded now:
 - Required source contracts: `contracts/config/schema.json` and `TestContractSuite`.
 - Every contract directory is complete; valid samples pass and invalid
   ones fail where declared: `TestContractSuite` in `contracts`.
+- Browser manifest vectors, registry conflicts, isolation and same-origin imports: `web/src/widgets/registry.test.ts`.
 - Shared React instance and plugin hooks: `web/src/plugin-api/index.test.tsx`.
 - Plugin public file allowlist, symlinks and CSP: `TestPluginFiles` in `internal/transport/httpapi`.
 - Plugin manifest vectors and atomic registration: `TestManifestVectors` and `TestPluginRegistration` in `internal/plugin`.
@@ -323,8 +324,7 @@ Rules no test can see, kept by review:
 A change that cannot keep a rule adds its line here; the change that fixes
 it removes the line.
 
-- Configuration error details shown in widget cards (`WidgetHost`,
-  widgets' `parseOptions`) are English literals, not catalog entries.
+- Configuration error details shown in widget cards (widgets' `parseOptions`) are English literals, not catalog entries.
 - `sources.*.contract` is checked against the build's contracts in
   `internal/app`, not in `config.Validate`, because `config` does not
   load contracts.
