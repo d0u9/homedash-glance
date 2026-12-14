@@ -1,0 +1,11 @@
+{
+  "id": "example-clock",
+  "version": "01.0.0",
+  "api_version": 1,
+  "widgets": [
+    "clock"
+  ],
+  "kinds": [
+    "tick"
+  ]
+}
