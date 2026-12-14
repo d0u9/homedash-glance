@@ -41,7 +41,7 @@ dashboard:
     - widgets:
         - {type: calendar, title: Calendar, size: large, bindings: {data: {source: calendar}}}
         - {type: weather, title: Weather, size: large, bindings: {data: {source: weather}}}
-        - {type: floorplan, title: Floor plan, size: xlarge, bindings: {layout: {source: floorplan}, readings: {source: sensors}}}
+        - {type: floorplan, size: xlarge, bindings: {layout: {source: floorplan}, readings: {source: sensors}}}
         - {type: news, title: News, size: large, bindings: {data: {source: news}}}
         - {type: markets, title: Rates and commodities, size: large, bindings: {data: {source: macro}}}
         - {type: sensors, title: At home, size: large, bindings: {data: {source: sensors}}}
