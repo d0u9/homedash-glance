@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { at, domain, segments, smoothPath, thin } from "./scale";
+import { at, domain, resample, segments, smoothPath } from "./scale";
 
 it("spans known points and extra values", () => {
   expect(
@@ -53,13 +53,13 @@ it("splits at gaps and drops single points", () => {
   ]);
 });
 
-it("thins a long run to slice means, keeping its ends", () => {
+it("resamples a long run into equal time slices, keeping its ends", () => {
   const run = Array.from({ length: 101 }, (_, i) => [i, i % 2 ? 10 : 0] as const);
-  const t = thin(run, 12);
-  expect(t).toHaveLength(12);
-  expect([t[0], t.at(-1)]).toEqual([run[0], run[100]]);
-  expect(t.slice(1, -1).every(([, y]) => y > 3 && y < 7)).toBe(true);
-  expect(thin(run.slice(0, 5), 12)).toHaveLength(5);
+  const r = resample(run, 12);
+  expect(r).toHaveLength(12);
+  expect([r[0], r.at(-1)]).toEqual([run[0], run[100]]);
+  expect(r.slice(1, -1).every(([, y]) => y > 3 && y < 7)).toBe(true);
+  expect(resample(run.slice(0, 5), 12)).toHaveLength(5);
 });
 
 it("draws a run through its midpoints and ends on its last point", () => {

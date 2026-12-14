@@ -33,26 +33,30 @@ export function segments(points: readonly Point[]): (readonly [number, number])[
   return runs.filter((r) => r.length > 1);
 }
 
-// thin averages a run down to at most max points, slice by slice, so a small
-// chart shows the trend rather than every day's noise; the first and last
-// points are kept as they are.
-export function thin(
+// resample maps a run onto at most n points: the run's time span is cut into
+// equal slices and each slice becomes the mean of its points, so every range
+// (a day of minutes, a year of days) reaches the chart at the same density.
+// The first and last points are kept as they are; a shorter run is unchanged.
+export function resample(
   run: readonly (readonly [number, number])[],
-  max: number,
+  n: number,
 ): (readonly [number, number])[] {
-  if (run.length <= max) return [...run];
-  const inner = run.slice(1, -1);
-  const step = inner.length / (max - 2);
-  const mid = Array.from({ length: max - 2 }, (_, i) => {
-    const s = inner.slice(Math.floor(i * step), Math.floor((i + 1) * step));
-    const mean = (k: 0 | 1) => s.reduce((n, p) => n + p[k], 0) / s.length;
-    return [mean(0), mean(1)] as const;
-  });
-  return [
-    run[0] as readonly [number, number],
-    ...mid,
-    run[run.length - 1] as readonly [number, number],
-  ];
+  const first = run[0],
+    last = run[run.length - 1];
+  if (run.length <= n || !first || !last) return [...run];
+  const slices = n - 2,
+    span = last[0] - first[0];
+  const sums = Array.from({ length: slices }, () => ({ x: 0, y: 0, c: 0 }));
+  for (const [x, y] of run.slice(1, -1)) {
+    const s = sums[Math.min(slices - 1, Math.floor(((x - first[0]) / span) * slices))];
+    if (s) {
+      s.x += x;
+      s.y += y;
+      s.c += 1;
+    }
+  }
+  const mid = sums.filter((s) => s.c > 0).map((s) => [s.x / s.c, s.y / s.c] as const);
+  return [first, ...mid, last];
 }
 
 // smoothPath draws a run as an SVG path of quadratic curves through the

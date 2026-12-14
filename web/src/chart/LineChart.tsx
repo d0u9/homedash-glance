@@ -1,4 +1,4 @@
-import { at, type Domain, domain, type Point, segments, smoothPath, thin } from "./scale";
+import { at, type Domain, domain, type Point, resample, segments, smoothPath } from "./scale";
 
 export interface Line {
   points: readonly Point[];
@@ -15,7 +15,9 @@ export interface LineChartProps {
 }
 
 const barShare = 35; // percent of the plot height a full bar takes
-const maxPoints = 48; // a line keeps the trend of at most this many points
+// Every line reaches the plot as at most this many points, whatever its
+// range: smooth curves without each day's spikes, the same for every range.
+const linePoints = 24;
 
 // LineChart draws lines, optional bars and a baseline in SVG, and places
 // text in HTML over it so labels keep their size when the plot stretches.
@@ -51,7 +53,7 @@ export function LineChart({
               <path
                 key={`${i}-${run[0]?.[0]}`}
                 className={l.className}
-                d={smoothPath(thin(run, maxPoints).map(([px, py]) => [x(px), y(py)] as const))}
+                d={smoothPath(resample(run, linePoints).map(([px, py]) => [x(px), y(py)] as const))}
               />
             )),
           )}
