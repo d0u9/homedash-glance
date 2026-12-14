@@ -169,6 +169,20 @@ function Week({ p, locale }: { p: Place; locale: string }) {
 // Weather shows the first place as the local one: large has today, its
 // facts, the coming day as a chart and the other places as a list; xlarge
 // has today and the coming hours above the week in columns.
+// Brief is the local weather at a glance: now, facts and the next 24
+// hours. The calendar shows it too.
+export function Brief({ p, now, text }: { p: Place; now: number; text: Catalog }) {
+  return (
+    <>
+      <div className="wx-head">
+        <Main p={p} text={text} brief />
+        <Facts p={p} text={text} />
+      </div>
+      <Next24 p={p} now={now} text={text} />
+    </>
+  );
+}
+
 function Weather({ inputs, now, text, size }: WidgetProps<Record<string, never>>) {
   const input = inputs.data;
   if (!input) return null;
@@ -187,11 +201,7 @@ function Weather({ inputs, now, text, size }: WidgetProps<Record<string, never>>
       )}
       {first && !wide && (
         <>
-          <div className="wx-head">
-            <Main p={first} text={text} brief />
-            <Facts p={first} text={text} />
-          </div>
-          <Next24 p={first} now={now} text={text} />
+          <Brief p={first} now={now} text={text} />
           <Cities places={rest} text={text} />
         </>
       )}

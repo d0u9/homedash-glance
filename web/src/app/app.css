@@ -29,7 +29,7 @@
 }
 body {
   margin: 0;
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1.6;
   overflow: hidden;
 }
@@ -85,6 +85,7 @@ body {
   transform: translate(-50%, -50%) scale(var(--scale));
 }
 .card {
+  position: relative;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -97,12 +98,12 @@ body {
     0 4px 16px #00000008;
 }
 .card h2 {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 500;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   color: var(--muted);
-  margin: 0 0 10px;
+  margin: 0 0 8px;
 }
 /* The widget fills the card below its title. */
 .card > :not(h2) {
@@ -147,18 +148,24 @@ pre {
 
 /* calendar */
 .cal-date {
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
 }
 .cal-weekday {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 400;
   color: var(--muted);
   margin-left: 6px;
 }
 .cal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
   font-size: 13px;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
+}
+.cal-now {
+  text-align: right;
 }
 .calendar {
   display: flex;
@@ -175,12 +182,18 @@ pre {
   text-align: center;
 }
 .cal-grid .wd {
-  font-size: 11px;
+  font-size: 10px;
+  line-height: 1.2;
   color: var(--muted);
   padding-bottom: 0.25rem;
 }
 .day {
   position: relative;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -188,14 +201,15 @@ pre {
   border-radius: 8px;
 }
 .day .num {
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 500;
 }
 .day .sub {
-  font-size: 10px;
+  font-size: 8px;
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
+  text-overflow: ellipsis;
 }
 .day.weekend .num,
 .day.off .num {
@@ -207,6 +221,9 @@ pre {
 .day.today .num,
 .day.today .sub {
   color: #fff;
+}
+.day.picked {
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 .day .badge {
   position: absolute;
@@ -544,11 +561,35 @@ pre {
 }
 
 /* calendar, xlarge: the month and a side half */
+.calendar {
+  min-height: 0;
+}
+.cal-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
 .calendar.wide {
+  display: flex;
+}
+.calendar.wide .cal-body {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  grid-gap: 24px;
-  gap: 24px;
+  grid-gap: 0;
+  gap: 0;
+}
+.calendar.wide .cal-grid {
+  flex: 1;
+  grid-template-columns: repeat(7, 1fr);
+  grid-auto-rows: 1fr;
+  align-content: start;
+  min-height: 0;
+  grid-gap: 2px 4px;
+  gap: 2px 4px;
+}
+.calendar.wide .day {
+  padding: 2px 3px;
 }
 .cal-month {
   display: flex;
@@ -559,34 +600,135 @@ pre {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  font-size: 12px;
 }
-.cal-side h3 {
-  margin: 10px 0 0;
-}
-.cal-weather {
-  display: flex;
-  flex-direction: column;
-  padding-bottom: 8px;
+.cal-detail {
+  padding-bottom: 12px;
+  margin-bottom: 10px;
   border-bottom: 1px solid var(--line);
 }
-.cal-weather-temp {
-  font-size: 22px;
-  font-weight: 300;
+.cal-detail-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
 }
-.cal-week {
-  height: 84px;
+.tags {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  height: 18px;
+  margin-top: 6px;
+  overflow: hidden;
+  white-space: nowrap;
 }
-.chart polyline.low {
-  stroke: #7fa7e0;
+.tag {
+  font-size: 10px;
+  padding: 0 8px;
+  border-radius: 10px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.tag.term {
+  color: var(--up);
+  background: color-mix(in srgb, var(--up) 12%, transparent);
+}
+.tag.off {
+  color: var(--off);
+  background: color-mix(in srgb, var(--off) 12%, transparent);
 }
 .cal-row {
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  grid-gap: 8px;
-  gap: 8px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--line);
+  grid-template-columns: 52px 1fr auto;
+  align-items: center;
+  grid-gap: 10px;
+  gap: 10px;
+  padding: 4px 0;
 }
-.off-name {
+.cal-chip {
+  font-size: 10px;
+  text-align: center;
+  border-radius: 6px;
   color: var(--off);
+  background: color-mix(in srgb, var(--off) 12%, transparent);
+}
+.cal-row.term .cal-chip {
+  color: var(--up);
+  background: color-mix(in srgb, var(--up) 12%, transparent);
+}
+.cal-side .wx-head {
+  font-size: 11px;
+  align-items: start;
+}
+.cal-side .wx-main > div {
+  margin-bottom: 0;
+}
+.cal-side .wx-temp {
+  font-size: 28px;
+}
+.cal-side .wx-icon {
+  font-size: 18px;
+}
+.cal-side .wx-facts {
+  line-height: 1.6;
+  font-size: 10px;
+}
+.cal-side .wx-facts > div {
+  grid-template-columns: 4.5em auto;
+}
+.cal-side .wx-main > .muted:first-child {
+  display: none;
+}
+.calendar.wide .cal-side {
+  margin-left: 40px;
+}
+.cal-side .wx-chart {
+  flex: 1;
+  height: auto;
+  min-height: 64px;
+  margin-top: 20px;
+}
+.cal-side .chart-value,
+.cal-side .chart-ticks span {
+  font-size: 9px;
+}
+.cal-side .chart-value {
+  margin-top: -13px;
+}
+.cal-side h3 {
+  margin: 14px 0 2px;
+  font-size: 11px;
+  font-weight: 500;
+}
+.cal-side .cal-row {
+  padding: 2px 0;
+  grid-template-columns: 40px 1fr auto;
+  font-size: 11px;
+}
+.calendar.wide .day .badge {
+  top: 3px;
+  right: 3px;
+  font-size: 8px;
+  line-height: 1;
+}
+.day.marked::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--up);
+}
+.day.today.marked::after {
+  background: #fff;
+}
+/* The local place, on the card title's line at its right edge. */
+.cal-place {
+  position: absolute;
+  top: 16px;
+  right: 20px;
+  font-size: 11px;
+  color: var(--muted);
 }

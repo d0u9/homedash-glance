@@ -1,11 +1,11 @@
-import { LineChart } from "../chart/LineChart";
+import { useState } from "react";
 import type { Catalog } from "../i18n/catalog";
 import type { Day } from "../kinds/calendar";
 import type { Place } from "../kinds/weather";
 import { InputStatus } from "./InputStatus";
 import { daysUntil, formatDate, inDays, isoDate, mondayIndex, round, weekdayNames } from "./time";
 import { defineWidget, kindData, type WidgetProps } from "./types";
-import { wmo } from "./weather";
+import { Brief } from "./weather";
 
 type Text = Catalog["calendar"];
 
@@ -14,18 +14,18 @@ export function lunarName(lunar: NonNullable<Day["lunar"]>, t: Text): string {
   return `${lunar.leap ? t.leap : ""}${t.lunarMonths[lunar.month - 1]}${t.lunarDays[lunar.day - 1]}`;
 }
 
-// subLabel is the one line under a day number: a day-off holiday, then a
-// festival, then the solar term, then the lunar day (the month name on the
-// first day of a lunar month).
+// subLabel is the one line under a day number: the lunar day, or the
+// month name on the first day of a lunar month. Holidays, festivals and
+// solar terms show as marks and, once the day is picked, as tags.
 export function subLabel(d: Day, t: Text): string {
-  const holiday = d.holidays.find((h) => h.off);
-  if (holiday) return holiday.name;
-  const festival = d.festivals[0];
-  if (festival) return festival;
-  if (d.solar_term) return d.solar_term;
   if (!d.lunar) return "";
   if (d.lunar.day === 1) return `${d.lunar.leap ? t.leap : ""}${t.lunarMonths[d.lunar.month - 1]}`;
   return t.lunarDays[d.lunar.day - 1] ?? "";
+}
+
+// marked tells whether a day has a festival or solar term to show when picked.
+export function marked(d: Day): boolean {
+  return d.festivals.length > 0 || d.solar_term !== null;
 }
 
 // badge marks days off before make-up working days.
@@ -35,20 +35,30 @@ export function badge(d: Day, t: Text): string | undefined {
   return undefined;
 }
 
-function DayCell({ day, today, t }: { day: Day; today: string; t: Text }) {
+interface CellProps {
+  day: Day;
+  today: string;
+  picked: boolean;
+  onPick: (id: string) => void;
+  t: Text;
+}
+
+function DayCell({ day, today, picked, onPick, t }: CellProps) {
   const b = badge(day, t);
   const cls = [
     "day",
     day.id === today && "today",
+    picked && "picked",
+    !b && marked(day) && "marked",
     mondayIndex(day.id) >= 5 && "weekend",
     b === t.off && "off",
   ];
   return (
-    <div className={cls.filter(Boolean).join(" ")}>
+    <button type="button" className={cls.filter(Boolean).join(" ")} onClick={() => onPick(day.id)}>
       {b && <span className="badge">{b}</span>}
       <span className="num">{Number(day.id.slice(8))}</span>
       <span className="sub">{subLabel(day, t)}</span>
-    </div>
+    </button>
   );
 }
 
@@ -82,140 +92,135 @@ export function nextTerm(items: readonly Day[], today: string): Coming | undefin
     : undefined;
 }
 
-function Today({ day, text }: { day: Day; text: Catalog }) {
-  const names = [...day.festivals, ...day.holidays.map((h) => h.name), day.solar_term];
-  const unique = [...new Set(names.filter(Boolean))];
-  const lunar = day.lunar && `${day.lunar.year} ${lunarName(day.lunar, text.calendar)}`;
-  return (
-    <div className="cal-head">
-      <div className="cal-date">
-        {formatDate(day.id, text.locale, { month: "long", day: "numeric" })}
-        <span className="cal-weekday">{formatDate(day.id, text.locale, { weekday: "long" })}</span>
-      </div>
-      <div className="muted">{[lunar, ...unique].filter(Boolean).join(" · ")}</div>
-    </div>
-  );
-}
-
-// LocalWeather is today's weather where the dashboard is, from the first
-// place of the optional weather input, and the week's highs and lows.
-function LocalWeather({ place, text }: { place: Place; text: Catalog }) {
-  const w = wmo(place.current.weather_code);
-  const today = place.days[0];
-  const days = place.days.slice(0, 7);
-  return (
-    <div className="cal-weather">
-      <div>
-        <span className="cal-weather-temp">{round(place.current.temperature)}°</span> {w.icon}{" "}
-        {text.weather[w.group]}
-        {today && (
-          <span className="muted">{` · ${round(today.temperature_min)}–${round(today.temperature_max)}°`}</span>
-        )}
-      </div>
-      <LineChart
-        className="cal-week"
-        lines={[
-          {
-            points: days.map((d) => [Date.parse(d.date), d.temperature_max] as const),
-            className: "temp",
-          },
-          {
-            points: days.map((d) => [Date.parse(d.date), d.temperature_min] as const),
-            className: "low",
-          },
-        ]}
-        values={days.flatMap((d) =>
-          d.temperature_max === null
-            ? []
-            : [
-                {
-                  x: Date.parse(d.date),
-                  y: d.temperature_max,
-                  text: `${round(d.temperature_max)}°`,
-                },
-              ],
-        )}
-        ticks={days.map((d) => ({
-          x: Date.parse(d.date),
-          text: formatDate(d.date, text.locale, { weekday: "short" }),
-        }))}
-      />
-    </div>
-  );
-}
-
-// Side is the xlarge calendar's right half: local weather when bound, the
-// next solar term and the coming holidays.
-function Side({
-  items,
-  today,
-  place,
-  text,
-}: {
-  items: readonly Day[];
-  today: string;
-  place?: Place;
-  text: Catalog;
-}) {
+// Detail is the picked day: its date, weekday and lunar date.
+function Detail({ day, today, text }: { day: Day; today: string; text: Catalog }) {
   const t = text.calendar;
-  const term = nextTerm(items, today);
-  const when = (c: Coming) =>
-    `${formatDate(c.date, text.locale, { month: "short", day: "numeric" })} · ${inDays(c.days, text.locale)}`;
+  const days = daysUntil(today, day.id);
   return (
-    <div className="cal-side">
-      {place && <LocalWeather place={place} text={text} />}
-      {term && (
-        <div className="cal-row">
-          <span className="muted">{t.nextTerm}</span>
-          <span>{term.name}</span>
-          <span className="muted">{when(term)}</span>
-        </div>
-      )}
-      <h3 className="muted small">{t.holidays}</h3>
-      {upcomingHolidays(items, today, 4).map((c) => (
-        <div key={c.name + c.date} className="cal-row">
-          <span className="off-name">{c.name}</span>
-          <span />
-          <span className="muted">{when(c)}</span>
-        </div>
+    <div className="cal-detail">
+      <div className="cal-detail-line">
+        <span>
+          <span className="cal-date">
+            {formatDate(day.id, text.locale, { month: "long", day: "numeric" })}
+          </span>
+          <span className="cal-weekday">
+            {formatDate(day.id, text.locale, { weekday: "long" })}
+            {days !== 0 && ` · ${inDays(days, text.locale)}`}
+          </span>
+        </span>
+        {day.lunar && (
+          <span className="muted">{`${day.lunar.year} ${lunarName(day.lunar, t)}`}</span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// Tags are the picked day's solar term, festivals and holidays, under the
+// month in one row of fixed height, so picking a day never moves the layout.
+function Tags({ day, t }: { day: Day; t: Text }) {
+  return (
+    <div className="tags">
+      {day.solar_term && <span className="tag term">{day.solar_term}</span>}
+      {day.festivals.map((f) => (
+        <span key={f} className="tag">
+          {f}
+        </span>
+      ))}
+      {day.holidays.map((h) => (
+        <span key={h.id} className={h.off ? "tag off" : "tag"}>
+          {`${h.name} ${h.off ? t.off : t.workday}`}
+        </span>
       ))}
     </div>
   );
 }
 
-// Calendar shows the month; xlarge adds the side half.
+// ComingRow is one coming day: a date block, its name and the countdown.
+function ComingRow({ c, kind, text }: { c: Coming; kind: string; text: Catalog }) {
+  return (
+    <div className={`cal-row ${kind}`}>
+      <span className="cal-chip">
+        {formatDate(c.date, text.locale, { month: "numeric", day: "numeric" })}
+      </span>
+      <span className="cal-name">{c.name}</span>
+      <span className="muted">{inDays(c.days, text.locale)}</span>
+    </div>
+  );
+}
+
+interface SideProps {
+  items: readonly Day[];
+  today: string;
+  place?: Place;
+  now: number;
+  text: Catalog;
+}
+
+// Side is the xlarge calendar's right half: the local weather when bound, the next solar term and coming holidays.
+function Side({ items, today, place, now, text }: SideProps) {
+  const term = nextTerm(items, today);
+  return (
+    <div className="cal-side">
+      {place && <Brief p={place} now={now} text={text} />}
+      <h3 className="muted small">{text.calendar.coming}</h3>
+      {term && <ComingRow c={term} kind="term" text={text} />}
+      {upcomingHolidays(items, today, 3).map((c) => (
+        <ComingRow key={c.name + c.date} c={c} kind="off" text={text} />
+      ))}
+    </div>
+  );
+}
+
+// Calendar shows the month; a click picks a day, and xlarge adds the side
+// half with the local weather and coming days.
 function Calendar({ inputs, now, text, size }: WidgetProps<Record<string, never>>) {
+  const [pick, setPick] = useState<string>();
   const input = inputs.data;
   if (!input) return null;
   const data = kindData(input, "homedash.calendar");
   const weather = inputs.weather && kindData(inputs.weather, "homedash.weather");
+  const place = weather?.items[0];
   const today = data ? isoDate(now, data.timezone) : "";
   const days = data?.items.filter((d) => d.id.startsWith(today.slice(0, 7))) ?? [];
   const todayDay = days.find((d) => d.id === today);
+  const picked = days.find((d) => d.id === pick) ?? todayDay;
+  const onPick = (id: string) => setPick(id === pick ? undefined : id);
   const lead = days[0] ? mondayIndex(days[0].id) : 0;
   const wide = size === "xlarge";
   return (
     <div className={wide ? "calendar wide" : "calendar"}>
-      <div className="cal-month">
-        {todayDay && <Today day={todayDay} text={text} />}
-        {days.length > 0 && (
-          <div className="cal-grid">
-            {weekdayNames(text.locale).map((w, i) => (
-              // Narrow names repeat (S, S); the position is the key.
-              <span key={i} className="wd">
-                {w}
-              </span>
-            ))}
-            {lead > 0 && <span style={{ gridColumn: `span ${lead}` }} />}
-            {days.map((d) => (
-              <DayCell key={d.id} day={d} today={today} t={text.calendar} />
-            ))}
-          </div>
+      {place && <span className="cal-place">{place.name}</span>}
+      <div className="cal-body">
+        <div className="cal-month">
+          {picked && <Detail day={picked} today={today} text={text} />}
+          {days.length > 0 && (
+            <div className="cal-grid">
+              {weekdayNames(text.locale).map((w, i) => (
+                // Narrow names repeat (S, S); the position is the key.
+                <span key={i} className="wd">
+                  {w}
+                </span>
+              ))}
+              {lead > 0 && <span style={{ gridColumn: `span ${lead}` }} />}
+              {days.map((d) => (
+                <DayCell
+                  key={d.id}
+                  day={d}
+                  today={today}
+                  picked={d.id === pick}
+                  onPick={onPick}
+                  t={text.calendar}
+                />
+              ))}
+            </div>
+          )}
+          {picked && <Tags day={picked} t={text.calendar} />}
+        </div>
+        {wide && data && picked && (
+          <Side items={data.items} today={today} place={place} now={now} text={text} />
         )}
       </div>
-      {wide && data && (
-        <Side items={data.items} today={today} place={weather?.items[0]} text={text} />
-      )}
       <InputStatus input={input} text={text} />
     </div>
   );

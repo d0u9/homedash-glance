@@ -1,7 +1,7 @@
 import { describe, expect, it, test } from "vitest";
 import { catalogFor } from "../i18n/catalog";
 import type { Day } from "../kinds/calendar";
-import { badge, lunarName, nextTerm, subLabel, upcomingHolidays } from "./calendar";
+import { badge, lunarName, marked, nextTerm, subLabel, upcomingHolidays } from "./calendar";
 import { mondayIndex, weekdayNames } from "./time";
 
 const t = catalogFor("zh-CN").calendar;
@@ -14,9 +14,10 @@ const day = (over: Partial<Day>): Day => ({
   ...over,
 });
 
-test("subLabel prefers festival, then solar term, then lunar day", () => {
-  expect(subLabel(day({ festivals: ["腊八"], solar_term: "冬至" }), t)).toBe("腊八");
-  expect(subLabel(day({ solar_term: "冬至" }), t)).toBe("冬至");
+test("subLabel is the lunar day; festivals and terms are marks", () => {
+  expect(subLabel(day({ festivals: ["腊八"], solar_term: "冬至" }), t)).toBe("初五");
+  expect(marked(day({ solar_term: "冬至" }))).toBe(true);
+  expect(marked(day({}))).toBe(false);
   expect(subLabel(day({}), t)).toBe("初五");
   expect(subLabel(day({ lunar: { year: "丙午", month: 12, day: 1, leap: false } }), t)).toBe(
     "腊月",
@@ -68,9 +69,5 @@ describe("coming days", () => {
 
   it("finds the next solar term after today", () => {
     expect(nextTerm(items, "2026-12-22")).toEqual({ name: "小寒", date: "2027-01-05", days: 14 });
-  });
-
-  it("names a day off before its festival", () => {
-    expect(subLabel(items[2] as Day, t)).toBe("元旦");
   });
 });

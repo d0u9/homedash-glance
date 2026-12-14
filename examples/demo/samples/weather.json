@@ -8,7 +8,7 @@
     "items": [
       {
         "id": "here",
-        "name": "Here",
+        "name": "Example Heights, Example Region",
         "timezone": "Asia/Shanghai",
         "current": {
           "time": "2026-12-13T04:00:00Z",

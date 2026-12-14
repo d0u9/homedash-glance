@@ -33,7 +33,7 @@ export const zhCN: Catalog = {
     workday: "班",
     leap: "闰",
     nextTerm: "下一节气",
-    holidays: "假期",
+    coming: "即将到来",
     lunarMonths: ["正月", ...DIGITS.slice(1, 10).map((d) => `${d}月`), "冬月", "腊月"],
     lunarDays: [
       ...DIGITS.map((d) => `初${d}`),

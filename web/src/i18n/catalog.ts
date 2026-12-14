@@ -51,7 +51,7 @@ export interface Catalog {
     lunarMonths: readonly string[]; // 12 names, month 1 first
     lunarDays: readonly string[]; // 30 names, day 1 first
     nextTerm: string;
-    holidays: string;
+    coming: string;
   };
   weather: Record<WeatherGroup, string> & {
     feelsLike: string; // {t}
