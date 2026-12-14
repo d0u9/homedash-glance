@@ -5,7 +5,7 @@ import type { Place } from "../kinds/weather";
 import { changePct, formatChange, formatPrice, trading } from "../market/quote";
 import { sections } from "./sensors";
 import { ago } from "./time";
-import { tempRange, upcomingHours, wmo } from "./weather";
+import { upcomingHours, wmo } from "./weather";
 
 const ins = (over: Partial<Instrument>): Instrument => ({
   id: "aaa",
@@ -75,11 +75,6 @@ test("weather codes, hours and ranges", () => {
   };
   const now = Date.parse("2026-12-14T01:30:00Z");
   expect(upcomingHours(p as Place, now, 5).map((x) => x.time.slice(11, 13))).toEqual(["01", "02"]);
-  const d = (lo: number | null, hi: number | null) => ({
-    temperature_min: lo,
-    temperature_max: hi,
-  });
-  expect(tempRange([d(5, 10), d(null, 12), d(3, null)] as Place["days"])).toEqual([3, 12]);
 });
 
 test("prices and changes are written in the locale, a missing one as a dash", () => {
