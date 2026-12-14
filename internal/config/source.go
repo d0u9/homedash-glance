@@ -2,13 +2,14 @@ package config
 
 import (
 	"fmt"
-	"github.com/d0u9/homedash-glance/contracts"
 	"maps"
 	"net/url"
 	"regexp"
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/d0u9/homedash-glance/contracts"
 )
 
 // Connection is an external system's address and credential reference.

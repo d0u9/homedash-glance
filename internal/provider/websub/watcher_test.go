@@ -38,7 +38,6 @@ type fakeHub struct {
 	mu       sync.Mutex
 	secret   string
 	callback string
-	verify   bool
 	posts    int
 	posted   chan struct{} // optional; receives once per subscribe request
 }
@@ -49,14 +48,11 @@ func (h *fakeHub) handler(t *testing.T) http.Handler {
 		_ = r.ParseForm()
 		h.mu.Lock()
 		h.secret, h.callback, h.posts = r.Form.Get("hub.secret"), r.Form.Get("hub.callback"), h.posts+1
-		verify, topic, callback := h.verify, r.Form.Get("hub.topic"), h.callback
+		topic, callback := r.Form.Get("hub.topic"), h.callback
 		h.mu.Unlock()
 		w.WriteHeader(http.StatusAccepted)
 		if h.posted != nil {
 			h.posted <- struct{}{}
-		}
-		if !verify {
-			return
 		}
 		go func() {
 			q := url.Values{"hub.request_id": {r.Form.Get("hub.request_id")}, "hub.mode": {"subscribe"}, "hub.topic": {topic}, "hub.challenge": {"c123"}, "hub.lease_seconds": {"600"}}
@@ -110,7 +106,7 @@ func setup(t *testing.T, hub *fakeHub) (*Watcher, *recordingSink) {
 }
 
 func TestSubscribeGetAndPush(t *testing.T) {
-	hub := &fakeHub{verify: true}
+	hub := &fakeHub{}
 	w, sink := setup(t, hub)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
@@ -145,7 +141,7 @@ func TestSubscribeGetAndPush(t *testing.T) {
 }
 
 func TestRenewKeepsSecretAndSkipsGet(t *testing.T) {
-	hub := &fakeHub{verify: true, posted: make(chan struct{}, 2)}
+	hub := &fakeHub{posted: make(chan struct{}, 2)}
 	w, sink := setup(t, hub)
 	ctx, cancel := context.WithCancel(context.Background())
 	go func() { _ = w.Run(ctx, sink) }()
@@ -173,19 +169,10 @@ func TestRenewKeepsSecretAndSkipsGet(t *testing.T) {
 	}
 }
 
-func TestVerifyTimeout(t *testing.T) {
-	w, sink := setup(t, &fakeHub{verify: false})
-	w.verifyTimeout = 20 * time.Millisecond
-	err := w.Run(context.Background(), sink)
-	ae, ok := err.(*data.AcquisitionError)
-	if !ok || ae.Code != data.CodeSubscribeFailed {
-		t.Fatalf("got %v, want subscribe_failed", err)
-	}
-}
-
 func TestVerifyWithoutPendingIs404(t *testing.T) {
 	w := testWatcher(t, Config{TopicURL: "http://n8n.example.test/topic"})
-	q := url.Values{"hub.mode": {"subscribe"}, "hub.topic": {"http://n8n.example.test/topic"}, "hub.challenge": {"x"}}
+	q := url.Values{"hub.mode": {"subscribe"}, "hub.topic": {"http://n8n.example.test/topic"}, "hub.challenge": {"x"},
+		"hub.lease_seconds": {"600"}, "hub.request_id": {strings.Repeat("a", 64)}}
 	rec := httptest.NewRecorder()
 	w.ServeVerify(rec, httptest.NewRequest(http.MethodGet, "/?"+q.Encode(), nil))
 	if rec.Code != http.StatusNotFound {

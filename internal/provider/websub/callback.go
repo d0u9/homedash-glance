@@ -17,14 +17,23 @@ func (w *Watcher) ServeVerify(rw http.ResponseWriter, r *http.Request) {
 		http.NotFound(rw, r)
 		return
 	}
-	raw := q.Get("hub.lease_seconds")
-	n, err := strconv.Atoi(raw)
-	if err != nil || strconv.Itoa(n) != raw || n < w.bounds.Minimum || n > w.bounds.Maximum || !w.confirm(q.Get("hub.request_id"), time.Duration(n)*time.Second) {
+	lease, ok := w.grant(q.Get("hub.lease_seconds"))
+	if !ok || !w.confirm(q.Get("hub.request_id"), lease) {
 		http.NotFound(rw, r)
 		return
 	}
 	rw.Header().Set("Content-Type", "text/plain")
 	_, _ = rw.Write([]byte(q.Get("hub.challenge")))
+}
+
+// grant decodes a granted lease: canonical decimal seconds within the
+// contract's bounds.
+func (w *Watcher) grant(raw string) (time.Duration, bool) {
+	n, err := strconv.Atoi(raw)
+	if err != nil || strconv.Itoa(n) != raw || n < w.bounds.Minimum || n > w.bounds.Maximum {
+		return 0, false
+	}
+	return time.Duration(n) * time.Second, true
 }
 
 // confirm makes the pending subscription current.
