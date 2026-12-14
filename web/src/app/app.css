@@ -226,9 +226,34 @@ pre {
   font-size: 13px;
 }
 .weather.wide {
-  grid-template-rows: 1fr;
+  grid-template-rows: auto 1fr;
+}
+.wx-now {
+  display: grid;
   grid-template-columns: 1fr 1fr;
+  align-items: end;
+  grid-gap: 24px;
   gap: 24px;
+}
+.wx-now .wx-hours {
+  border-top: 0;
+  margin-top: 0;
+}
+.wx-week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  align-items: center;
+  border-top: 1px solid var(--line);
+  text-align: center;
+  font-size: 14px;
+}
+.wx-week > div {
+  display: grid;
+  grid-gap: 4px;
+  gap: 4px;
+}
+.wx-week-icon {
+  font-size: 22px;
 }
 .wx-temp {
   font-size: 44px;
