@@ -23,7 +23,6 @@ sources:
   weather: {contract: homedash.weather, pull: {connection: demo, path: /samples/weather.json, interval: 1m}}
   stocks: {contract: homedash.quote, pull: {connection: demo, path: /samples/quote-stocks.json, interval: 30s}}
   macro: {contract: homedash.quote, pull: {connection: demo, path: /samples/quote-macro.json, interval: 30s}}
-  servers: {contract: homedash.sensor, pull: {connection: demo, path: /samples/servers.json, interval: 5m}}
   news: {contract: homedash.news, pull: {connection: demo, path: /samples/news.json, interval: 5m}}
   sensors: {contract: homedash.sensor, pull: {connection: demo, path: /samples/sensor.json, interval: 30s}}
   floorplan: {contract: homedash.layout, file: {name: layout.json}}
@@ -48,8 +47,7 @@ dashboard:
         - {type: floorplan, title: Home, size: xlarge, bindings: {layout: {source: floorplan}, readings: {source: sensors}}}
         - {type: weather, title: Weather, size: large, bindings: {data: {source: weather}}}
         - {type: markets, title: Stocks, size: large, options: {history: bars}, bindings: {data: {source: stocks}}}
-        # An empty slot for a server status card: its kind does not exist yet.
-        - {type: sensors, title: Servers, size: large, bindings: {data: {source: servers}}}
+        - {type: placeholder, title: Servers, size: large}
         - {type: markets, title: Rates and commodities, size: large, options: {history: bars, pairs: true}, bindings: {data: {source: macro}}}
   # A TV at /tv: the same sources without news and the sensor list.
   routes:

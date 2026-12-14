@@ -70,6 +70,7 @@ export interface Catalog {
   };
   quote: { all: string; trading: string; closed: string; flip: string; flipMark: string };
   sensor: { offline: string };
+  placeholder: { building: string };
   floorplan: {
     alt: string;
     noReading: string;
