@@ -1,7 +1,7 @@
+import { LineChart } from "../chart/LineChart";
 import type { Catalog } from "../i18n/catalog";
 import type { Instrument } from "../kinds/quote";
 import { InputStatus } from "./InputStatus";
-import { Sparkline } from "./Sparkline";
 import { defineWidget, kindData, type WidgetProps } from "./types";
 
 // changePct is the change from the previous close in percent, or null.
@@ -35,7 +35,11 @@ function Row({ ins, now, text }: { ins: Instrument; now: number; text: Catalog }
         {ins.name}
         {trading(ins, now) && <span className="dot" title={text.quote.trading} />}
       </span>
-      <Sparkline points={ins.spark.points} base={ins.previous_close ?? undefined} up={up} />
+      <LineChart
+        className={`spark ${up ? "up" : "down"}`}
+        lines={[{ points: ins.spark.points.map(([t, v]) => [Date.parse(t), v] as const) }]}
+        base={ins.previous_close ?? undefined}
+      />
       <span className="num">{ins.price === null ? "–" : price.format(ins.price)}</span>
       <span className={`chg ${up ? "up" : "down"}`}>
         {pct === null ? "–" : `${signed.format(pct)}%`}

@@ -57,6 +57,11 @@ export interface Catalog {
     uv: string; // {v}
     aqi: string; // {v}
     highLow: string; // {hi} {lo}
+    sunrise: string;
+    sunset: string;
+    uvIndex: string;
+    air: string;
+    now: string;
   };
   quote: { trading: string };
   sensor: { offline: string };
