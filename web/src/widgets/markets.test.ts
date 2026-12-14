@@ -39,6 +39,12 @@ const aud = {
   low_52w: 1,
   session: null,
   spark: { points: [["2030-01-01T00:00:00Z", 4]] },
+  week: {
+    points: [
+      ["2029-12-26T00:00:00Z", 2],
+      ["2030-01-01T00:00:00Z", 4],
+    ],
+  },
 } as unknown as Instrument;
 
 test("a flipped pair quotes the other way round", () => {
@@ -70,4 +76,10 @@ test("prices keep five significant digits below 1000", () => {
   expect(formatPrice(4.883, "en")).toBe("4.8830");
   expect(formatPrice(77.73, "en")).toBe("77.730");
   expect(formatPrice(null, "en")).toBe("–");
+});
+
+test("a week comes from the quote's own intraday series, flipped with it", () => {
+  const w = series(aud, "1W", null, false);
+  expect([w.points.length, w.base, w.pct]).toEqual([2, 2, 150]);
+  expect(series(invert(aud), "1W", null, true).base).toBe(0.5);
 });

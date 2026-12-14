@@ -39,5 +39,6 @@ export function invert(ins: Instrument): Instrument {
     high_52w: inverse(ins.low_52w),
     low_52w: inverse(ins.high_52w),
     spark: { points: ins.spark.points.map(([t, v]): [string, number | null] => [t, inverse(v)]) },
+    week: { points: ins.week.points.map(([t, v]): [string, number | null] => [t, inverse(v)]) },
   };
 }

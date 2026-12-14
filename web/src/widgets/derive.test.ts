@@ -24,6 +24,7 @@ const ins = (over: Partial<Instrument>): Instrument => ({
   as_of: null,
   session: { start: "2026-12-14T14:30:00Z", end: "2026-12-14T21:00:00Z" },
   spark: { points: [] },
+  week: { points: [] },
   ...over,
 });
 

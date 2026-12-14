@@ -71,6 +71,15 @@ export interface Instrument {
      */
     points?: unknown[];
   };
+  /**
+   * Prices over the last seven days, for a small chart: intraday, such as hourly, where the producer has it. At most 200 points.
+   */
+  week: Series & {
+    /**
+     * @maxItems 200
+     */
+    points?: unknown[];
+  };
 }
 /**
  * A span of time from start (inclusive) to end (exclusive).

@@ -17,7 +17,7 @@
     "Price": { "type": ["number", "null"], "description": "In the instrument's currency; null when unknown." },
     "Instrument": {
       "type": "object",
-      "required": ["id", "name", "symbol", "pair", "currency", "timezone", "price", "previous_close", "day_high", "day_low", "high_52w", "low_52w", "as_of", "session", "spark"],
+      "required": ["id", "name", "symbol", "pair", "currency", "timezone", "price", "previous_close", "day_high", "day_low", "high_52w", "low_52w", "as_of", "session", "spark", "week"],
       "properties": {
         "id": { "$ref": "../common/schema.json#/$defs/Id" },
         "name": { "$ref": "../common/schema.json#/$defs/Name" },
@@ -54,6 +54,13 @@
         },
         "spark": {
           "description": "Prices of the current or last session, for a small chart. At most 200 points.",
+          "allOf": [
+            { "$ref": "../common/schema.json#/$defs/Series" },
+            { "properties": { "points": { "type": "array", "maxItems": 200 } } }
+          ]
+        },
+        "week": {
+          "description": "Prices over the last seven days, for a small chart: intraday, such as hourly, where the producer has it. At most 200 points.",
           "allOf": [
             { "$ref": "../common/schema.json#/$defs/Series" },
             { "properties": { "points": { "type": "array", "maxItems": 200 } } }

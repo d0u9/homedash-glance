@@ -42,6 +42,12 @@ export function series(
   state: DetailState | null,
   flip: boolean,
 ): Series {
+  // The week is in the quote itself, intraday; the longer ranges come from the bars.
+  if (range === "1W") {
+    const points = ins.week.points.map(([t, v]): Point => [Date.parse(t), v]);
+    const first = points.find(([, v]) => v !== null)?.[1] ?? null;
+    return { points, base: first, pct: pct(ins.price, first), loading: false };
+  }
   if (range === "1D" || !state) {
     const points = ins.spark.points.map(([t, v]): Point => [Date.parse(t), v]);
     return { points, base: ins.previous_close, pct: changePct(ins), loading: false };
@@ -138,7 +144,7 @@ function Markets({ inputs, options, now, text, detail }: WidgetProps<Options>) {
             key={ins.id}
             ins={ins}
             range={range}
-            detail={history && range !== "1D" ? detail(history, ins.id) : null}
+            detail={history && range !== "1D" && range !== "1W" ? detail(history, ins.id) : null}
             canFlip={options.pairs && ins.pair !== null}
             flipped={flipped.has(ins.id)}
             onFlip={() => flip(ins.id)}
