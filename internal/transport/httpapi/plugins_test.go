@@ -21,7 +21,7 @@ func TestPluginFiles(t *testing.T) {
 		"plugin.json": `{"id":"example","version":"1.0.0","api_version":1,"widgets":[],"kinds":[]}`,
 		"index.js":    `import "./helper.js"; // import "./unused.js"`,
 		"helper.js":   `export {f} from "./dep.js";`, "dep.js": "export const f=1",
-		"unused.js": "private", "locales/en.json": "{}", "recipes/secret.jq": "private", "kinds/example/schema.json": "{}",
+		"unused.js": "private", "locales/en.json": "{}", "recipes/secret/secret.jq": ".", "recipes/secret/input.json": "{}", "kinds/example/schema.json": "{}",
 	} {
 		name := filepath.Join(dir, "example", path)
 		if err := os.MkdirAll(filepath.Dir(name), 0700); err != nil {
@@ -48,7 +48,7 @@ func TestPluginFiles(t *testing.T) {
 		"/plugins/example/index.js": 200, "/plugins/example/helper.js": 200, "/plugins/example/dep.js": 200,
 		"/plugins/example/locales/en.json": 200, "/plugins/example/link.js": 404, "/files/link.js": 404,
 		"/plugins/example/unused.js": 404, "/plugins/example/": 404, "/plugins/example/locales": 404,
-		"/plugins/example/recipes/secret.jq": 404, "/plugins/example/kinds/example/schema.json": 404,
+		"/plugins/example/recipes/secret/secret.jq": 404, "/plugins/example/kinds/example/schema.json": 404,
 		"/plugins/example/plugin.json": 404, "/plugins/example/../index.js": 404, "/plugins/example/%2e%2e/index.js": 404,
 		"/plugins/example/locales%2fen.json": 404, "/api/v1/plugins": 200, "/api/v1/status": 200,
 	} {

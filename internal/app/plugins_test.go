@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"github.com/d0u9/homedash-glance/internal/config"
 	"github.com/d0u9/homedash-glance/internal/data"
 	"testing"
 	"testing/synctest"
@@ -40,4 +41,24 @@ func TestPluginFileSource(t *testing.T) {
 		return
 	}
 	t.Fatal("demo plugin source missing")
+}
+
+func TestPluginRecipe(t *testing.T) {
+	p, err := prepare("../../examples/demo/config.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := dirs{plugins: p.plugins}
+	m, err := d.loadMapping(config.Source{Mapping: "example-clock/tick.jq"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = m.Map([]byte(`{"sample":"9","instant":"2030-01-02T00:00:00Z"}`)); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"example-clock/unknown.jq", "other/tick.jq", "example-clock/../tick.jq"} {
+		if _, err := d.loadMapping(config.Source{Mapping: name}); err == nil {
+			t.Errorf("accepted %q", name)
+		}
+	}
 }

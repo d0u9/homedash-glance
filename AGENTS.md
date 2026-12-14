@@ -220,6 +220,7 @@ something without a row adds the row and its owner in the same change.
 | Decide whether a sample wins      | the accept rule in `internal/data`       | version checks elsewhere             |
 | Compute expiry and freshness      | `internal/data` constructors and methods | a stored freshness flag              |
 | Check data against a contract     | the injected contract validator          | hand-written shape checks            |
+| Resolve plugin mappings | `Source.RecipeOwner` and `plugin.Catalog.Recipe` | join a mapping path supplied by the user |
 | Turn a foreign format into a kind | the source's jq mapping                  | per-source code                      |
 | Read a deployment file            | a `file` source or `/files/` (assets_dir) | reads of deployment paths elsewhere  |
 | Type a kind in TypeScript         | types generated from `contracts/`        | hand-written interfaces              |
@@ -286,7 +287,7 @@ Guarded now:
   `floorplan.test.ts` in `web/src/widgets`. ha-panel runs the same
   vectors.
 - Mapping recipes pass their contracts: `TestRecipesPassContracts` in
-  `contracts` runs each `examples/recipes/*/*.jq` on its `input.json`.
+  `contracts` runs each `examples/recipes/*/*.jq` and each example plugin recipe on its `input.json`. `TestPluginRecipe` in `internal/app` guards name resolution.
 - Mappings are sandboxed (no environment, no `input`, a time limit, one
   output): `TestSandbox` in `internal/mapping/jq`.
 - Generated kind types are current: `scripts/gen-kinds.mjs --check`, the
