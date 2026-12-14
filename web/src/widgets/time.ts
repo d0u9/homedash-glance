@@ -60,6 +60,16 @@ export function round(n: number | null): string {
   return n === null ? "–" : String(Math.round(n));
 }
 
+// daysUntil is the whole days from one YYYY-MM-DD date to another.
+export function daysUntil(from: string, to: string): number {
+  return Math.round((utcDay(to).getTime() - utcDay(from).getTime()) / 86_400_000);
+}
+
+// inDays says a coming day relative to today: "tomorrow", "in 8 days".
+export function inDays(n: number, locale: string): string {
+  return new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(n, "day");
+}
+
 // ago is how long before now an instant was, in the largest whole unit:
 // "3 hours ago", "2 天前".
 export function ago(iso: string, now: number, locale: string): string {

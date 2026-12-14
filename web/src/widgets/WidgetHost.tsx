@@ -44,7 +44,10 @@ function WidgetBody({ registry, spec, sources, contracts, now, text }: HostProps
   const inputs: Record<string, BindingResult> = {};
   for (const [name, kind] of Object.entries(def.inputs)) {
     const b = spec.bindings?.[name];
-    if (!b) return <ConfigError text={text} message={fill(text.missingBinding, { name })} />;
+    if (!b) {
+      if (def.optional.includes(name)) continue;
+      return <ConfigError text={text} message={fill(text.missingBinding, { name })} />;
+    }
     const contract = contracts[b.source] ?? "";
     if (kind !== null && contract !== kind) {
       const message = fill(text.wrongKind, { source: b.source, contract, kind });

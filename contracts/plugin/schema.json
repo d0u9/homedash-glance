@@ -89,6 +89,14 @@
                   "$ref": "../common/schema.json#/$defs/WidgetSize"
                 }
               },
+              "optional": {
+                "description": "Inputs a dashboard may leave unbound. Each names a key of inputs.",
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "type": "string"
+                }
+              },
               "render": {
                 "x-js-type": "function"
               }

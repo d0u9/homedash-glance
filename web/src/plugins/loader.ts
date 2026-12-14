@@ -79,7 +79,10 @@ function verifyModule(entry: Entry, raw: unknown): RegisteredWidget[] {
       Array.isArray(w.inputs) ||
       !Array.isArray(w.sizes) ||
       w.sizes.length === 0 ||
-      !w.sizes.every(isWidgetSize)
+      !w.sizes.every(isWidgetSize) ||
+      (w.optional !== undefined &&
+        (!Array.isArray(w.optional) ||
+          !w.optional.every((n) => typeof n === "string" && n in w.inputs)))
     )
       throw Error("widget");
     for (const k of Object.values(w.inputs)) {
@@ -90,6 +93,7 @@ function verifyModule(entry: Entry, raw: unknown): RegisteredWidget[] {
       type: `${entry.id}.${w.type}`,
       inputs: { ...w.inputs },
       sizes: [...w.sizes],
+      optional: [...(w.optional ?? [])],
       render: w.render,
     };
   });
@@ -145,6 +149,7 @@ export async function register(
           type,
           inputs: {},
           sizes: widgetSizes,
+          optional: [],
           render: (_, __, { text }) => ({
             ok: false,
             error:

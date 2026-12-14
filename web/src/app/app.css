@@ -542,3 +542,51 @@ pre {
 .wx-city .num {
   text-align: right;
 }
+
+/* calendar, xlarge: the month and a side half */
+.calendar.wide {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-gap: 24px;
+  gap: 24px;
+}
+.cal-month {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.cal-side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.cal-side h3 {
+  margin: 10px 0 0;
+}
+.cal-weather {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.cal-weather-temp {
+  font-size: 22px;
+  font-weight: 300;
+}
+.cal-week {
+  height: 84px;
+}
+.chart polyline.low {
+  stroke: #7fa7e0;
+}
+.cal-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-gap: 8px;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.off-name {
+  color: var(--off);
+}

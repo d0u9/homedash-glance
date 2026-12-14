@@ -30,6 +30,8 @@ export interface WidgetDefinition<TOptions, K extends string = KindId> {
   inputs: InputKinds<K>;
   // sizes the widget is designed for; the host refuses any other.
   sizes: readonly WidgetSize[];
+  // optional inputs may be left unbound; the widget then gets no value.
+  optional?: readonly string[];
   // parseOptions reports errors in the page's language, from text.
   parseOptions: (raw: Readonly<Record<string, unknown>>, text: Catalog) => Parsed<TOptions>;
   Component: ComponentType<WidgetProps<TOptions>>;
@@ -41,6 +43,7 @@ export interface RegisteredWidget<K extends string = string> {
   type: string;
   inputs: InputKinds<K>;
   sizes: readonly WidgetSize[];
+  optional: readonly string[];
   render: (
     rawOptions: Readonly<Record<string, unknown>>,
     inputs: Readonly<Record<string, BindingResult>>,
@@ -59,6 +62,7 @@ export function registerWidget<T, K extends string>(
     type: def.type,
     inputs: def.inputs,
     sizes: def.sizes,
+    optional: def.optional ?? [],
     render: (raw, inputs, ctx) => {
       const opts = def.parseOptions(raw, ctx.text);
       if (!opts.ok) return opts;

@@ -29,6 +29,8 @@ export const en: Catalog = {
     off: "Off",
     workday: "Work",
     leap: "Leap ",
+    nextTerm: "Next solar term",
+    holidays: "Holidays",
     lunarMonths: Array.from({ length: 12 }, (_, i) => `Month ${i + 1}`),
     lunarDays: Array.from({ length: 30 }, (_, i) => `Day ${i + 1}`),
   },
