@@ -1,10 +1,11 @@
-import { useState } from "react";
-import type { Catalog } from "../i18n/catalog";
-import type { Day } from "../kinds/calendar";
+import { useRef, useState } from "react";
+import { type Catalog, fill } from "../i18n/catalog";
+import type { Day, HomedashCalendar } from "../kinds/calendar";
 import type { Place } from "../kinds/weather";
 import { InputStatus } from "./InputStatus";
+import { addMonths, monthDays } from "./month";
 import { daysUntil, formatDate, inDays, isoDate, mondayIndex, weekdayNames } from "./time";
-import { defineWidget, kindData, type WidgetProps } from "./types";
+import { defineWidget, kindData, type Parsed, type WidgetProps } from "./types";
 import { Brief } from "./weather";
 
 type Text = Catalog["calendar"];
@@ -172,52 +173,143 @@ function Side({ items, today, place, now, text }: SideProps) {
   );
 }
 
-// Calendar shows the month; a click picks a day, and xlarge adds the side
-// half with the local weather and coming days.
-function Calendar({ inputs, now, text, size }: WidgetProps<Record<string, never>>) {
+interface Options {
+  months?: string; // the detail that serves other months; plain days without it
+}
+
+function parseOptions(raw: Readonly<Record<string, unknown>>, text: Catalog): Parsed<Options> {
+  const { months } = raw;
+  if (months !== undefined && typeof months !== "string")
+    return { ok: false, error: fill(text.option.string, { name: "months" }) };
+  return { ok: true, value: { months } };
+}
+
+interface NavProps {
+  month: string;
+  onMonth: (n: number) => void;
+  onJump: (date: string) => void;
+  onToday: () => void;
+  text: Catalog;
+}
+
+// MonthNav names the month shown, steps a month either way and returns to
+// today; a click on the name opens the browser's date picker to jump.
+function MonthNav({ month, onMonth, onJump, onToday, text }: NavProps) {
+  const t = text.calendar;
+  const picker = useRef<HTMLInputElement>(null);
+  return (
+    <div className="cal-nav">
+      <button
+        type="button"
+        className="cal-month-name"
+        onClick={() => picker.current?.showPicker?.()}
+      >
+        {formatDate(`${month}-01`, text.locale, { year: "numeric", month: "long" })}
+      </button>
+      <input
+        ref={picker}
+        type="date"
+        className="cal-picker"
+        tabIndex={-1}
+        aria-label={t.jump}
+        onChange={(e) => e.currentTarget.value && onJump(e.currentTarget.value)}
+      />
+      <span className="cal-steps">
+        <button type="button" onClick={() => onMonth(-1)} aria-label={t.previous}>
+          {t.previousMark}
+        </button>
+        <button type="button" onClick={onToday}>
+          {t.today}
+        </button>
+        <button type="button" onClick={() => onMonth(1)} aria-label={t.next}>
+          {t.nextMark}
+        </button>
+      </span>
+    </div>
+  );
+}
+
+interface GridProps {
+  days: readonly Day[];
+  today: string;
+  pick?: string;
+  onPick: (id: string) => void;
+  text: Catalog;
+}
+
+function MonthGrid({ days, today, pick, onPick, text }: GridProps) {
+  const lead = days[0] ? mondayIndex(days[0].id) : 0;
+  return (
+    <div className="cal-grid">
+      {weekdayNames(text.locale).map((w, i) => (
+        // Narrow names repeat (S, S); the position is the key.
+        <span key={i} className="wd">
+          {w}
+        </span>
+      ))}
+      {lead > 0 && <span style={{ gridColumn: `span ${lead}` }} />}
+      {days.map((d) => (
+        <DayCell
+          key={d.id}
+          day={d}
+          today={today}
+          picked={d.id === pick}
+          onPick={onPick}
+          t={text.calendar}
+        />
+      ))}
+    </div>
+  );
+}
+
+// Calendar shows a month, today's by default; the arrows and the date
+// picker move it, and a click picks a day. Other months come from the
+// months detail when one is set, else they show plain days. xlarge adds
+// the side half with the local weather and coming days.
+function Calendar({ inputs, options, now, text, size, detail }: WidgetProps<Options>) {
+  const [view, setView] = useState<string>();
   const [pick, setPick] = useState<string>();
   const input = inputs.data;
   if (!input) return null;
   const data = kindData(input, "homedash.calendar");
   const weather = inputs.weather && kindData(inputs.weather, "homedash.weather");
   const place = weather?.items[0];
-  const today = data ? isoDate(now, data.timezone) : "";
-  const days = data?.items.filter((d) => d.id.startsWith(today.slice(0, 7))) ?? [];
-  const todayDay = days.find((d) => d.id === today);
-  const picked = days.find((d) => d.id === pick) ?? todayDay;
-  const onPick = (id: string) => setPick(id === pick ? undefined : id);
-  const lead = days[0] ? mondayIndex(days[0].id) : 0;
+  const today = data ? isoDate(now, data.timezone) : isoDate(now);
+  const month = view ?? today.slice(0, 7);
+  const fetched = options.months ? detail(options.months, month) : undefined;
+  const extra = fetched?.status === "ok" ? (fetched.sample.data as HomedashCalendar).items : [];
+  const days = monthDays(month, [data?.items ?? [], extra]);
+  const picked = days.find((d) => d.id === (pick ?? today)) ?? days[0];
   const wide = size === "xlarge";
   return (
     <div className={wide ? "calendar wide" : "calendar"}>
       {place && <span className="card-corner">{place.name}</span>}
       <div className="cal-body">
         <div className="cal-month">
+          <MonthNav
+            month={month}
+            onMonth={(n) => setView((v) => addMonths(v ?? today.slice(0, 7), n))}
+            onJump={(date) => {
+              setView(date.slice(0, 7));
+              setPick(date);
+            }}
+            onToday={() => {
+              setView(undefined);
+              setPick(undefined);
+            }}
+            text={text}
+          />
           {picked && <Detail day={picked} today={today} text={text} />}
-          {days.length > 0 && (
-            <div className="cal-grid">
-              {weekdayNames(text.locale).map((w, i) => (
-                // Narrow names repeat (S, S); the position is the key.
-                <span key={i} className="wd">
-                  {w}
-                </span>
-              ))}
-              {lead > 0 && <span style={{ gridColumn: `span ${lead}` }} />}
-              {days.map((d) => (
-                <DayCell
-                  key={d.id}
-                  day={d}
-                  today={today}
-                  picked={d.id === pick}
-                  onPick={onPick}
-                  t={text.calendar}
-                />
-              ))}
-            </div>
-          )}
+          <MonthGrid
+            days={days}
+            today={today}
+            pick={pick}
+            onPick={(id) => setPick(id === pick ? undefined : id)}
+            text={text}
+          />
           {picked && <Tags day={picked} t={text.calendar} />}
         </div>
-        {wide && data && picked && (
+        {wide && data && (
           <Side items={data.items} today={today} place={place} now={now} text={text} />
         )}
       </div>
@@ -231,6 +323,6 @@ export const calendar = defineWidget({
   sizes: ["large", "xlarge"],
   inputs: { data: "homedash.calendar", weather: "homedash.weather" },
   optional: ["weather"],
-  parseOptions: () => ({ ok: true, value: {} }),
+  parseOptions,
   Component: Calendar,
 });

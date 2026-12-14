@@ -933,3 +933,58 @@ main[lang^="zh"] .spark.down polyline {
   fill: var(--accent);
   opacity: 0.6;
 }
+/* calendar month navigation */
+.cal-nav {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.cal-month-name,
+.cal-steps button {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.cal-month-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+.cal-steps {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px;
+  border-radius: 7px;
+  background: var(--bg);
+}
+.cal-steps button {
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: 5px;
+  font-size: 11px;
+  line-height: 18px;
+  color: var(--muted);
+}
+.cal-steps button:hover {
+  color: var(--text);
+  background: var(--card);
+}
+/* The date input only lends its picker; it is never seen. */
+.cal-picker {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.cal-month-name:focus:not(:focus-visible),
+.cal-steps button:focus:not(:focus-visible) {
+  outline: none;
+}

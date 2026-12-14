@@ -54,6 +54,12 @@ export interface Catalog {
     lunarDays: readonly string[]; // 30 names, day 1 first
     nextTerm: string;
     coming: string;
+    today: string;
+    jump: string;
+    previous: string;
+    next: string;
+    previousMark: string;
+    nextMark: string;
   };
   weather: Record<WeatherGroup, string> & {
     feelsLike: string; // {t}

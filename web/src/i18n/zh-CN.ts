@@ -37,6 +37,12 @@ export const zhCN: Catalog = {
     leap: "闰",
     nextTerm: "下一节气",
     coming: "即将到来",
+    today: "今天",
+    jump: "跳转到日期",
+    previous: "上个月",
+    next: "下个月",
+    previousMark: "‹",
+    nextMark: "›",
     lunarMonths: ["正月", ...DIGITS.slice(1, 10).map((d) => `${d}月`), "冬月", "腊月"],
     lunarDays: [
       ...DIGITS.map((d) => `初${d}`),
