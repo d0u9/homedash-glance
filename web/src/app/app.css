@@ -10,8 +10,9 @@
   --up: #30a46c;
   --down: #e5484d;
   --off: #e5484d;
+  /* The system font: SF Pro and PingFang SC on Apple. */
   font-family:
-    -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+    -apple-system, system-ui, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   background: var(--bg);
   color: var(--text);
   -webkit-font-smoothing: antialiased;
@@ -28,7 +29,7 @@
 }
 body {
   margin: 0;
-  font-size: 15px;
+  font-size: 13px;
   overflow: hidden;
 }
 .connection {
@@ -245,7 +246,7 @@ pre {
   align-items: center;
   border-top: 1px solid var(--line);
   text-align: center;
-  font-size: 14px;
+  font-size: 13px;
 }
 .wx-week > div {
   display: grid;
@@ -316,7 +317,7 @@ pre {
   grid-gap: 10px;
   gap: 10px;
   padding: 8px 0;
-  font-size: 14px;
+  font-size: 13px;
   border-bottom: 1px solid var(--line);
 }
 .mk-row:last-of-type {
@@ -377,7 +378,7 @@ pre {
   align-content: start;
   grid-gap: 10px;
   gap: 10px;
-  font-size: 14px;
+  font-size: 13px;
 }
 .sensor-group h3 {
   margin: 0 0 2px;
@@ -398,7 +399,7 @@ pre {
 .news {
   display: grid;
   align-content: start;
-  font-size: 14px;
+  font-size: 13px;
 }
 .news-item {
   display: flex;
@@ -429,7 +430,7 @@ pre {
 }
 .plan-legend {
   align-self: center;
-  font-size: 14px;
+  font-size: 13px;
 }
 .plan-legend-values {
   display: flex;
