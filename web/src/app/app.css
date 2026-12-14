@@ -151,9 +151,16 @@ pre {
   font-size: 13px;
   margin-bottom: 8px;
 }
+.calendar {
+  display: flex;
+  flex-direction: column;
+}
 .cal-grid {
+  flex: 1;
   display: grid;
   grid-template-columns: repeat(7, 1fr);
+  grid-auto-rows: 1fr;
+  grid-template-rows: auto;
   gap: 2px;
   text-align: center;
 }
@@ -166,6 +173,7 @@ pre {
   position: relative;
   display: flex;
   flex-direction: column;
+  justify-content: center;
   padding: 3px 0;
   border-radius: 8px;
 }
@@ -204,11 +212,12 @@ pre {
 /* weather */
 .weather {
   display: grid;
-  align-content: start;
+  grid-template-rows: auto 1fr;
   gap: 12px;
   font-size: 13px;
 }
 .weather.wide {
+  grid-template-rows: 1fr;
   grid-template-columns: 1fr 1fr;
   gap: 24px;
 }
@@ -238,6 +247,10 @@ pre {
   flex-direction: column;
   gap: 0.2rem;
 }
+.wx-days {
+  display: grid;
+  align-content: space-evenly;
+}
 .wx-day {
   display: grid;
   grid-template-columns: 2.5rem 1.75rem 2.5rem 2rem 1fr 2rem;
@@ -266,7 +279,7 @@ pre {
   grid-template-columns: minmax(0, 1fr) minmax(0, 4rem) auto auto;
   align-items: center;
   gap: 10px;
-  padding: 6px 0;
+  padding: 8px 0;
   font-size: 14px;
   border-bottom: 1px solid var(--line);
 }
@@ -336,7 +349,7 @@ pre {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  padding: 4px 0;
+  padding: 8px 0;
   border-bottom: 1px solid var(--line);
 }
 .sensor-value {
@@ -354,7 +367,7 @@ pre {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 7px 0;
+  padding: 8px 0;
   border-bottom: 1px solid var(--line);
 }
 .news-item a {
