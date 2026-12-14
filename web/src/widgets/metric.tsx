@@ -49,6 +49,7 @@ function Metric({ inputs, options, text }: WidgetProps<MetricOptions>) {
 
 export const metric = defineWidget({
   type: "metric",
+  sizes: ["small", "medium"],
   inputs: { value: null },
   parseOptions,
   Component: Metric,

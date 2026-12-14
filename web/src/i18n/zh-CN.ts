@@ -9,6 +9,7 @@ export const zhCN: Catalog = {
   disconnected: "已断开",
   noWidgets: "没有配置组件。",
   unknownWidget: "未知组件类型 {type}",
+  wrongSize: "{type} 没有 {size} 尺寸，可用 {sizes}",
   missingBinding: "缺少绑定 {name}",
   configError: "配置错误：{message}",
   option: {

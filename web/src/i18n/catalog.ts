@@ -23,6 +23,7 @@ export type WeatherGroup =
 export interface Catalog {
   plugins?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   unknownWidget: string;
+  wrongSize: string;
   missingBinding: string;
   locale: string;
   connecting: string;

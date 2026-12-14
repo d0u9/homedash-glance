@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { Dashboard } from "../dashboard/Dashboard";
 import type { Store } from "../data/store";
 import { useDash, useServerNow } from "../data/useDash";
@@ -14,18 +14,18 @@ export function App({ store, plugins }: { store: Store; plugins: Bootstrap }) {
     [sources],
   );
   const connection = { connecting: text.reconnecting, open: "", closed: text.disconnected };
+  useEffect(() => {
+    if (dashboard?.title) document.title = dashboard.title;
+  }, [dashboard?.title]);
   return (
     <main lang={text.locale}>
-      <header>
-        <h1>{dashboard?.title ?? "homedash-glance"}</h1>
-        <span className="connection">{connection[state.connection]}</span>
-      </header>
+      <span className="connection">{connection[state.connection]}</span>
       {state.revision === null ? (
         <p>{text.connecting}</p>
       ) : (
         <Dashboard
           registry={plugins.widgets}
-          spec={dashboard ?? { columns: 12 }}
+          spec={dashboard ?? { idle_return: 0 }}
           sources={state.sources}
           contracts={contracts}
           serverNow={serverNow}

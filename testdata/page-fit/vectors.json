@@ -1,0 +1,19 @@
+{
+  "description": "Whether a page's widgets, in order, fit one page. Go checks the cell count (config.PageUse); the frontend places them first fit into the page's two 2×2 halves. Both run these cases.",
+  "cases": [
+    { "sizes": [], "fits": true },
+    { "sizes": ["xlarge"], "fits": true },
+    { "sizes": ["xlarge", "small"], "fits": false },
+    { "sizes": ["large", "large"], "fits": true },
+    { "sizes": ["large", "large", "small"], "fits": false },
+    { "sizes": ["large", "medium", "medium"], "fits": true },
+    { "sizes": ["small", "large", "medium", "small"], "fits": true },
+    { "sizes": ["small", "medium", "large", "small"], "fits": true },
+    { "sizes": ["medium", "small", "small", "large"], "fits": true },
+    { "sizes": ["small", "small", "small", "medium", "small"], "fits": true },
+    { "sizes": ["medium", "medium", "medium", "medium"], "fits": true },
+    { "sizes": ["small", "small", "small", "small", "small", "small", "small", "small"], "fits": true },
+    { "sizes": ["small", "small", "small", "small", "small", "small", "small", "small", "small"], "fits": false },
+    { "sizes": ["small", "small", "small", "medium", "small", "large"], "fits": false }
+  ]
+}

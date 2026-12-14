@@ -203,7 +203,7 @@ and undone only with the user's agreement.
   `web/src/chart/renderers/<lib>/` import a chart library, and they are
   loaded with dynamic `import()`.
 - **Shared test vectors.** Behaviour that both Go and TypeScript implement
-  inside this repository (JSON Pointer, freshness, weekly bars) is tested
+  inside this repository (JSON Pointer, page fit, freshness, weekly bars) is tested
   from the same files in `testdata/`. Behaviour shared with other programs
   is a contract.
 
@@ -227,6 +227,7 @@ something without a row adds the row and its owner in the same change.
 | Show text to a user               | the locale catalog                       | string literals in components        |
 | Outbound HTTP                     | the shared `http.Client` per Connection  | a new client or `http.DefaultClient` |
 | Resolve WebSub grant bounds | `contracts.WebSubLease` from the message schema | local min/max copies |
+| Widget sizes and page capacity | `contracts.WidgetSizes` from the common schema | a size table in code |
 | Compare secrets and signatures    | `hmac.Equal`                             | `==` on secrets                      |
 | Logging                           | `log/slog`                               | `log` or `fmt` to stderr             |
 | Tests that use time               | `testing/synctest`                       | `time.Sleep` in tests                |
@@ -306,6 +307,9 @@ Guarded now:
   `TestNoRealSleepInTests` in `internal/guard`.
 - Every name in the ownership table's "Use" column exists in the code:
   `TestOwnershipTable` in `internal/guard`.
+- A page's widgets fit exactly when their cells fit its capacity:
+  `TestPageFitVectors` in `internal/config` runs
+  `testdata/page-fit/vectors.json`; the frontend placement runs it too.
 - Every source's contract is a known kind: `TestValidateKinds` in
   `internal/config`. `Config.ValidateKinds` is separate from
   `Config.Validate` because plugin kinds exist only after `plugins_dir`,

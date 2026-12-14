@@ -2,19 +2,26 @@ package config
 
 import (
 	"encoding/json"
+	"os"
 	"strings"
 	"testing"
+
+	"github.com/d0u9/homedash-glance/contracts"
 )
+
+const page = "dashboard:\n  pages:\n  - widgets:\n"
 
 const withSource = base + "sources:\n  m:\n    contract: homedash.quote\n    pull: {connection: n8n, path: /m, interval: 1m}\n"
 
 func TestDashboard(t *testing.T) {
 	cases := []struct{ name, body, wantErr string }{
-		{"valid", "dashboard:\n  widgets:\n    - type: metric\n      width: 3\n      bindings:\n        value: {source: m, path: /qqq}\n", ""},
-		{"unknown source", "dashboard:\n  widgets:\n    - type: metric\n      bindings:\n        value: {source: nope}\n", `unknown source "nope"`},
-		{"bad path", "dashboard:\n  widgets:\n    - type: metric\n      bindings:\n        value: {source: m, path: qqq}\n", "bindings.value.path"},
-		{"too wide", "dashboard:\n  columns: 4\n  widgets:\n    - type: metric\n      width: 5\n", "width: must be between 1 and 4"},
-		{"missing type", "dashboard:\n  widgets:\n    - title: x\n", "type: required"},
+		{"valid", page + "    - type: metric\n      size: small\n      bindings:\n        value: {source: m, path: /qqq}\n", ""},
+		{"unknown source", page + "    - type: metric\n      size: small\n      bindings:\n        value: {source: nope}\n", `unknown source "nope"`},
+		{"bad path", page + "    - type: metric\n      size: small\n      bindings:\n        value: {source: m, path: qqq}\n", "bindings.value.path"},
+		{"page full", page + "    - {type: metric, size: xlarge}\n    - {type: metric, size: small}\n", "dashboard.pages[0]: widgets take 9 cells, a page holds 8"},
+		{"missing size", page + "    - type: metric\n", "size"},
+		{"missing type", page + "    - {title: x, size: small}\n", "type"},
+		{"negative idle", "dashboard:\n  idle_return: -1s\n", "idle_return: must not be negative"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -33,16 +40,45 @@ func TestDashboard(t *testing.T) {
 }
 
 func TestPublicConfig(t *testing.T) {
-	c, err := Load(writeFile(t, withSource+"client:\n  hidden_disconnect: 2m\n  locale: zh-CN\ndashboard:\n  title: Home\n  widgets:\n    - type: metric\n      options: {precision: 2}\n      bindings:\n        value: {source: m, path: /qqq}\n"))
+	c, err := Load(writeFile(t, withSource+"client:\n  hidden_disconnect: 2m\n  locale: zh-CN\ndashboard:\n  title: Home\n  pages:\n  - widgets:\n    - type: metric\n      size: small\n      options: {precision: 2}\n      bindings:\n        value: {source: m, path: /qqq}\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	b, _ := json.Marshal(c.Public())
-	want := `{"client":{"hidden_disconnect":120,"locale":"zh-CN"},"sources":{"m":{"contract":"homedash.quote"}},"dashboard":{"title":"Home","columns":12,"widgets":[{"type":"metric","options":{"precision":2},"bindings":{"value":{"source":"m","path":"/qqq"}}}]}}`
+	want := `{"client":{"hidden_disconnect":120,"locale":"zh-CN"},"sources":{"m":{"contract":"homedash.quote"}},"dashboard":{"title":"Home","pages":[{"widgets":[{"type":"metric","size":"small","options":{"precision":2},"bindings":{"value":{"source":"m","path":"/qqq"}}}]}],"idle_return":60}}`
 	if string(b) != want {
 		t.Fatalf("got  %s\nwant %s", b, want)
 	}
 	if strings.Contains(string(b), "n8n") {
 		t.Fatal("public config leaks a connection")
+	}
+}
+
+func TestPageFitVectors(t *testing.T) {
+	raw, err := os.ReadFile("../../testdata/page-fit/vectors.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var v struct {
+		Cases []struct {
+			Sizes []string
+			Fits  bool
+		}
+	}
+	if err := json.Unmarshal(raw, &v); err != nil {
+		t.Fatal(err)
+	}
+	sizes, err := contracts.WidgetSizes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range v.Cases {
+		var page Page
+		for _, s := range c.Sizes {
+			page.Widgets = append(page.Widgets, Widget{Size: s})
+		}
+		if fits := PageUse(sizes, page) <= sizes.Page; fits != c.Fits {
+			t.Errorf("%v: fits %v, want %v", c.Sizes, fits, c.Fits)
+		}
 	}
 }

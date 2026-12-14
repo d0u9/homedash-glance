@@ -1,4 +1,4 @@
-import { Component, type ReactNode } from "react";
+import { Component, type CSSProperties, type ReactNode } from "react";
 import { type BindingResult, resolveBinding } from "../binding/resolve";
 import type { WidgetSpec } from "../config/types";
 import type { SourceDTO } from "../data/protocol";
@@ -6,21 +6,27 @@ import { type Catalog, fill } from "../i18n/catalog";
 import type { WidgetRegistry } from "./registry";
 import type { RenderContext } from "./types";
 
-interface HostProps extends RenderContext {
+interface HostProps extends Omit<RenderContext, "size"> {
   registry: WidgetRegistry;
   spec: WidgetSpec;
   sources: Readonly<Record<string, SourceDTO>>;
   contracts: Readonly<Record<string, string>>; // source id → the kind it serves
+  // area is the card's grid area per orientation; null when it does not fit.
+  area: { landscape: string; portrait: string } | null;
 }
 
 // WidgetHost looks up the widget kind, resolves its bindings and renders it
 // inside its own error boundary. Configuration errors show in the card.
-export function WidgetHost({ spec, text, ...rest }: HostProps) {
+export function WidgetHost({ spec, text, area, ...rest }: HostProps) {
+  if (!area) return null;
   return (
-    <section className="card" style={{ gridColumn: `span ${spec.width ?? 1}` }}>
+    <section
+      className="card"
+      style={{ "--area-l": area.landscape, "--area-p": area.portrait } as CSSProperties}
+    >
       {spec.title && <h2>{spec.title}</h2>}
       <Boundary text={text}>
-        <WidgetBody spec={spec} text={text} {...rest} />
+        <WidgetBody spec={spec} text={text} area={area} {...rest} />
       </Boundary>
     </section>
   );
@@ -30,6 +36,14 @@ function WidgetBody({ registry, spec, sources, contracts, now, text }: HostProps
   const def = registry.get(spec.type);
   if (!def)
     return <ConfigError text={text} message={fill(text.unknownWidget, { type: spec.type })} />;
+  if (!def.sizes.includes(spec.size)) {
+    const message = fill(text.wrongSize, {
+      type: spec.type,
+      size: spec.size,
+      sizes: def.sizes.join(", "),
+    });
+    return <ConfigError text={text} message={message} />;
+  }
   const inputs: Record<string, BindingResult> = {};
   for (const [name, kind] of Object.entries(def.inputs)) {
     const b = spec.bindings?.[name];
@@ -44,7 +58,7 @@ function WidgetBody({ registry, spec, sources, contracts, now, text }: HostProps
     }
     inputs[name] = resolveBinding(b, sources[b.source], now);
   }
-  const r = def.render(spec.options ?? {}, inputs, { now, text });
+  const r = def.render(spec.options ?? {}, inputs, { now, text, size: spec.size });
   return r.ok ? r.value : <ConfigError text={text} message={r.error} />;
 }
 

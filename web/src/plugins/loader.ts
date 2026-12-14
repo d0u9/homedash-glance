@@ -2,6 +2,7 @@
 // contract and lists only loaded plugins; this checks what only the browser
 // can see, the module itself, before publishing its widgets.
 import schema from "../../../contracts/plugin/schema.json";
+import { isWidgetSize, widgetSizes } from "../dashboard/page";
 import { type Catalog, catalogFor, fill } from "../i18n/catalog";
 import { builtins, type WidgetRegistry } from "../widgets/registry";
 import type { RegisteredWidget } from "../widgets/types";
@@ -75,14 +76,22 @@ function verifyModule(entry: Entry, raw: unknown): RegisteredWidget[] {
       typeof w.render !== "function" ||
       !w.inputs ||
       typeof w.inputs !== "object" ||
-      Array.isArray(w.inputs)
+      Array.isArray(w.inputs) ||
+      !Array.isArray(w.sizes) ||
+      w.sizes.length === 0 ||
+      !w.sizes.every(isWidgetSize)
     )
       throw Error("widget");
     for (const k of Object.values(w.inputs)) {
       if (k !== null && (typeof k !== "string" || (!allowed.has(k) && !builtinKind.test(k))))
         throw Error("kind");
     }
-    return { type: `${entry.id}.${w.type}`, inputs: { ...w.inputs }, render: w.render };
+    return {
+      type: `${entry.id}.${w.type}`,
+      inputs: { ...w.inputs },
+      sizes: [...w.sizes],
+      render: w.render,
+    };
   });
   if (remaining.size) throw Error("missing widget");
   return defs;
@@ -135,6 +144,7 @@ export async function register(
         widgets.set(type, {
           type,
           inputs: {},
+          sizes: widgetSizes,
           render: (_, __, { text }) => ({
             ok: false,
             error:

@@ -9,13 +9,16 @@ const entry = { ...manifest, entry: "/plugins/example-clock/index.js", locales: 
 const widget = {
   type: "clock",
   inputs: { data: "example-clock.tick" },
+  sizes: ["small"],
   render: () => ({ ok: true, value: "tick" }),
 };
 const moduleValue = { ...manifest, widgets: [widget] };
 
 it("has unique widget types and independent registries", () => {
   const a = builtins();
-  expect(a.get("metric")?.render({ precision: "two" }, {}, { now: 0, text: en }).ok).toBe(false);
+  expect(
+    a.get("metric")?.render({ precision: "two" }, {}, { now: 0, text: en, size: "small" }).ok,
+  ).toBe(false);
   a.clear();
   expect(builtins().has("metric")).toBe(true);
 });
@@ -55,7 +58,9 @@ it("isolates import, version, identity, namespace and widget list failures", asy
       return value;
     });
     expect(
-      plugins.widgets.get("example-clock.clock")?.render({}, {}, { now: 0, text: en }),
+      plugins.widgets
+        .get("example-clock.clock")
+        ?.render({}, {}, { now: 0, text: en, size: "small" }),
     ).toEqual({ ok: false, error: en.widgetFailed });
     expect(plugins.widgets.has("metric")).toBe(true);
   }
@@ -74,7 +79,9 @@ it("merges locales by namespace and selects the client language", async () => {
 
 it("names both versions when the module differs from its declaration", async () => {
   const plugins = await register([entry], origin, async () => ({ ...moduleValue, api_version: 2 }));
-  expect(plugins.widgets.get("example-clock.clock")?.render({}, {}, { now: 0, text: en })).toEqual({
+  expect(
+    plugins.widgets.get("example-clock.clock")?.render({}, {}, { now: 0, text: en, size: "small" }),
+  ).toEqual({
     ok: false,
     error: "Plugin API 2 does not match host API 1.",
   });

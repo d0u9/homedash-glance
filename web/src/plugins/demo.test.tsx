@@ -22,8 +22,18 @@ it("renders the file sample through the built example module and host", async ()
       text={state.catalog("zh-CN")}
       serverNow={0}
       spec={{
-        columns: 12,
-        widgets: [{ type: "example-clock.clock", bindings: { data: { source: "clock" } } }],
+        idle_return: 0,
+        pages: [
+          {
+            widgets: [
+              {
+                type: "example-clock.clock",
+                size: "small",
+                bindings: { data: { source: "clock" } },
+              },
+            ],
+          },
+        ],
       }}
       contracts={{ clock: "example-clock.tick" }}
       sources={{

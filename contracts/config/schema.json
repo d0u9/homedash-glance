@@ -199,72 +199,87 @@
             "title": {
               "type": "string"
             },
-            "columns": {
-              "type": "integer"
+            "idle_return": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Go duration after which an idle screen returns to the first page; 0 never."
             },
-            "widgets": {
+            "pages": {
               "type": "array",
               "items": {
                 "type": "object",
                 "properties": {
-                  "type": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "title": {
-                    "type": "string"
-                  },
-                  "width": {
-                    "type": "integer"
-                  },
-                  "options": {
-                    "type": "object"
-                  },
-                  "bindings": {
-                    "type": "object",
-                    "additionalProperties": {
+                  "widgets": {
+                    "type": "array",
+                    "items": {
                       "type": "object",
                       "properties": {
-                        "source": {
+                        "type": {
                           "type": "string",
                           "minLength": 1
                         },
-                        "path": {
+                        "title": {
                           "type": "string"
                         },
-                        "observed_at_path": {
-                          "type": "string"
+                        "size": {
+                          "$ref": "../common/schema.json#/$defs/WidgetSize"
                         },
-                        "transforms": {
-                          "type": "array",
-                          "items": {
-                            "type": "object"
+                        "options": {
+                          "type": "object"
+                        },
+                        "bindings": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "object",
+                            "properties": {
+                              "source": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "path": {
+                                "type": "string"
+                              },
+                              "observed_at_path": {
+                                "type": "string"
+                              },
+                              "transforms": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object"
+                                }
+                              }
+                            },
+                            "required": [
+                              "source"
+                            ],
+                            "additionalProperties": false
                           }
+                        },
+                        "open": {
+                          "type": "object",
+                          "properties": {
+                            "view": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "key": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
-                        "source"
+                        "type",
+                        "size"
                       ],
                       "additionalProperties": false
                     }
-                  },
-                  "open": {
-                    "type": "object",
-                    "properties": {
-                      "view": {
-                        "type": "string",
-                        "minLength": 1
-                      },
-                      "key": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [],
-                    "additionalProperties": false
                   }
                 },
                 "required": [
-                  "type"
+                  "widgets"
                 ],
                 "additionalProperties": false
               }

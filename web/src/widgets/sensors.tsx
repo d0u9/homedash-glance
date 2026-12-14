@@ -63,6 +63,7 @@ function Sensors({ inputs, text }: WidgetProps<Record<string, never>>) {
 
 export const sensors = defineWidget({
   type: "sensors",
+  sizes: ["medium", "large", "xlarge"],
   inputs: { data: "homedash.sensor" },
   parseOptions: () => ({ ok: true, value: {} }),
   Component: Sensors,
