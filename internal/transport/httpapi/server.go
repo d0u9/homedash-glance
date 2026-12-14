@@ -2,6 +2,7 @@
 package httpapi
 
 import (
+	"github.com/d0u9/homedash-glance/internal/plugin"
 	"io/fs"
 	"net"
 	"net/http"
@@ -23,6 +24,7 @@ const (
 
 // Options are the settings the HTTP layer needs.
 type Options struct {
+	Plugins      plugin.Catalog
 	Listen       string
 	AllowedHosts []string
 	Heartbeat    time.Duration

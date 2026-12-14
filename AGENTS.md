@@ -214,6 +214,8 @@ something without a row adds the row and its owner in the same change.
 
 | To do                             | Use                                      | Do not write                         |
 | --------------------------------- | ---------------------------------------- | ------------------------------------ |
+| Load and stage plugins | `internal/plugin.Load` | mutate the live registry during validation |
+| Read a deployment file safely | `internal/regular.Tree` | unchecked path joins or symlink traversal |
 | Write summary state               | `Sink.Accept`                            | direct cache writes from a provider  |
 | Decide whether a sample wins      | the accept rule in `internal/data`       | version checks elsewhere             |
 | Compute expiry and freshness      | `internal/data` constructors and methods | a stored freshness flag              |
@@ -258,8 +260,10 @@ Guarded now:
 - Core imports: `TestCoreImports` in `internal/guard`.
 - Providers and transports never import each other: `TestAdapterImports`
   in `internal/guard`.
+- Required source contracts: `contracts/config/schema.json` and `TestContractSuite`.
 - Every contract directory is complete; valid samples pass and invalid
   ones fail where declared: `TestContractSuite` in `contracts`.
+- Plugin manifest vectors and atomic registration: `TestManifestVectors` and `TestPluginRegistration` in `internal/plugin`.
 - WebSub v1 signature bytes and clock skew: `TestSignatureVectors` in
   `internal/provider/websub` runs `contracts/websub/vectors.json`.
 - WebSub attempt correlation and bounded reads: `TestVerificationAttempt` and `TestRequestDeadline` in `internal/provider/websub`.
@@ -292,7 +296,7 @@ it is kept by review.
 
 | Rule | Planned guard | Why none yet |
 | ---- | ------------- | ------------ |
-| Every source declares a kind | config schema | no config schema yet |
+
 | No display strings in components | source scan test | not written yet |
 | Only `Sink.Accept` writes the cache | source scan test | not written yet |
 | No `http.DefaultClient`, no real `time.Sleep` in tests | source scan test | not written yet |

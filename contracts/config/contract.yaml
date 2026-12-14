@@ -1,0 +1,9 @@
+id: homedash.config
+version: 1
+kind: message
+owner: homedash-glance
+producer: operator
+consumer: homedash-glance
+schema: schema.json
+invalid:
+  plugins.json: /plugins_dir

@@ -120,6 +120,9 @@ func (l fsLoader) Load(url string) (any, error) {
 		return nil, fmt.Errorf("schema %s is outside the contracts", url)
 	}
 	b, err := fs.ReadFile(l.fsys, name)
+	if errors.Is(err, fs.ErrNotExist) && name == "common/schema.json" {
+		b, err = Files.ReadFile(name)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -257,6 +260,9 @@ func NewRegistry(fsys fs.FS) (Registry, error) {
 	}
 	r := make(Registry, len(list))
 	for _, c := range list {
+		if prev, ok := r[c.Spec.ID]; ok {
+			return nil, fmt.Errorf("contract %s declared by both %s and %s", c.Spec.ID, prev.Dir, c.Dir)
+		}
 		r[c.Spec.ID] = c
 	}
 	return r, nil

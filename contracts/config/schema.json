@@ -1,0 +1,283 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://homedash-glance.contracts/config/schema.json",
+  "$ref": "#/$defs/config",
+  "$defs": {
+    "config": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "server": {
+          "type": "object",
+          "properties": {
+            "listen": {
+              "type": "string",
+              "minLength": 1
+            },
+            "allowed_hosts": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "heartbeat": {
+              "type": "string",
+              "minLength": 1
+            },
+            "callback_base": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "listen",
+            "allowed_hosts"
+          ],
+          "additionalProperties": false
+        },
+        "plugins_dir": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "assets_dir": {
+          "type": "string"
+        },
+        "mappings_dir": {
+          "type": "string"
+        },
+        "client": {
+          "type": "object",
+          "properties": {
+            "locale": {
+              "type": "string"
+            },
+            "hidden_disconnect": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "connections": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "base_url": {
+                "type": "string",
+                "minLength": 1
+              },
+              "bearer_token_env": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "base_url"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "sources": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "contract": {
+                "type": "string",
+                "pattern": "^[a-z0-9-]+\\.[a-z0-9-]+$"
+              },
+              "mapping": {
+                "type": "string"
+              },
+              "file": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "interval": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              "pull": {
+                "type": "object",
+                "properties": {
+                  "connection": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "path": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "interval": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "timeout": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "connection",
+                  "path",
+                  "interval"
+                ],
+                "additionalProperties": false
+              },
+              "websub": {
+                "type": "object",
+                "properties": {
+                  "connection": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "topic": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "hub": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "lease": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "resync": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "connection",
+                  "topic",
+                  "hub"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "contract"
+            ],
+            "additionalProperties": false,
+            "oneOf": [
+              {
+                "required": [
+                  "file"
+                ]
+              },
+              {
+                "required": [
+                  "pull"
+                ]
+              },
+              {
+                "required": [
+                  "websub"
+                ]
+              }
+            ]
+          }
+        },
+        "dashboard": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "columns": {
+              "type": "integer"
+            },
+            "widgets": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "width": {
+                    "type": "integer"
+                  },
+                  "options": {
+                    "type": "object"
+                  },
+                  "bindings": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "object",
+                      "properties": {
+                        "source": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "path": {
+                          "type": "string"
+                        },
+                        "observed_at_path": {
+                          "type": "string"
+                        },
+                        "transforms": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        }
+                      },
+                      "required": [
+                        "source"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "open": {
+                    "type": "object",
+                    "properties": {
+                      "view": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "key": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "version",
+        "server"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

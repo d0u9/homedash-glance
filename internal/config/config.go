@@ -2,14 +2,18 @@
 package config
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/d0u9/homedash-glance/contracts"
 	"math"
 	"net"
 	"net/url"
 	"os"
 	"regexp"
 	"strconv"
+	"strings"
 	"time"
 
 	"go.yaml.in/yaml/v4"
@@ -27,9 +31,10 @@ type Config struct {
 	// AssetsDir holds files the browser may read (floor plan images) and
 	// file sources (layouts). A relative path is relative to the
 	// configuration file. The program never writes it.
-	AssetsDir string    `yaml:"assets_dir"`
-	Client    Client    `yaml:"client"`
-	Dashboard Dashboard `yaml:"dashboard"`
+	PluginsDir string    `yaml:"plugins_dir"`
+	AssetsDir  string    `yaml:"assets_dir"`
+	Client     Client    `yaml:"client"`
+	Dashboard  Dashboard `yaml:"dashboard"`
 }
 
 // Server holds the listening and request-check settings.
@@ -57,18 +62,36 @@ func (s Server) HeartbeatInterval() time.Duration {
 
 // Load reads, decodes and validates the file at path. Unknown keys are errors.
 func Load(path string) (Config, error) {
-	f, err := os.Open(path)
+	reg, err := contracts.NewRegistry(contracts.Files)
 	if err != nil {
 		return Config{}, err
 	}
-	defer f.Close()
-	dec := yaml.NewDecoder(f)
+	return LoadWithRegistry(path, reg)
+}
+
+func LoadWithRegistry(path string, reg contracts.Registry) (Config, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return Config{}, err
+	}
+	dec := yaml.NewDecoder(bytes.NewReader(raw))
 	dec.KnownFields(true)
 	var c Config
 	if err := dec.Decode(&c); err != nil {
 		return Config{}, fmt.Errorf("%s: %w", path, err)
 	}
 	if err := c.Validate(); err != nil {
+		return Config{}, fmt.Errorf("%s: %w", path, err)
+	}
+	var doc map[string]any
+	if err := yaml.Unmarshal(raw, &doc); err != nil {
+		return Config{}, err
+	}
+	value, err := json.Marshal(doc)
+	if err != nil {
+		return Config{}, err
+	}
+	if err = reg.Validate("homedash.config", value); err != nil {
 		return Config{}, fmt.Errorf("%s: %w", path, err)
 	}
 	return c, nil
@@ -78,6 +101,9 @@ func Load(path string) (Config, error) {
 // "what is wrong with this configuration".
 func (c Config) Validate() error {
 	var errs []error
+	if c.PluginsDir != "" && (strings.TrimSpace(c.PluginsDir) == "" || strings.ContainsRune(c.PluginsDir, 0)) {
+		errs = append(errs, errors.New("plugins_dir: invalid directory"))
+	}
 	if c.Version != 1 {
 		errs = append(errs, fmt.Errorf("version: must be 1, got %d", c.Version))
 	}
