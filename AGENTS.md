@@ -241,7 +241,8 @@ something without a row adds the row and its owner in the same change.
 - A new dependency is the user's decision, presented with its maintenance
   state and what breaks without it. Agreed: `santhosh-tekuri/jsonschema`
   (Go validation), `itchyny/gojq` (mappings), `json-schema-to-typescript`
-  (dev, type generation).
+  (dev, type generation), `@vitejs/plugin-legacy` with `terser` (dev,
+  the legacy page for old TV browsers).
 - A function stays within 60 lines, unless it is one flat table.
 - Run `make check` before every commit: `go vet`, `gofmt`, `go test -race`
   and, in `web/`, `npm run check` (generated kinds current, Biome,

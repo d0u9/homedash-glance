@@ -3,6 +3,7 @@ package config
 import (
 	"fmt"
 	"maps"
+	"regexp"
 	"slices"
 	"time"
 
@@ -21,10 +22,20 @@ type Client struct {
 // widget types and options belong to the frontend registry, which reports
 // its own errors in place.
 type Dashboard struct {
-	Title      string         `yaml:"title" json:"title,omitempty"`
-	IdleReturn *time.Duration `yaml:"idle_return" json:"-"` // nil: default; 0: never
-	Pages      []Page         `yaml:"pages" json:"pages,omitempty"`
+	Title      string           `yaml:"title" json:"title,omitempty"`
+	IdleReturn *time.Duration   `yaml:"idle_return" json:"-"` // nil: default; 0: never
+	Pages      []Page           `yaml:"pages" json:"pages,omitempty"`
+	Routes     map[string]Route `yaml:"routes" json:"routes,omitempty"` // by name, served at /<name>
 }
+
+// Route is a dashboard for one kind of screen, such as a TV, served at
+// its own path. It shares the sources and the idle return.
+type Route struct {
+	Pages []Page `yaml:"pages" json:"pages"`
+}
+
+// reservedRoutes are first path segments the server already uses.
+var reservedRoutes = []string{"api", "assets", "files", "host", "plugins"}
 
 // Page is one screen of widgets, placed in order.
 type Page struct {
@@ -76,17 +87,37 @@ func (c Config) validateDashboard() []error {
 	if c.Dashboard.IdleReturnOrDefault() < 0 {
 		errs = append(errs, fmt.Errorf("dashboard.idle_return: must not be negative"))
 	}
-	for p, page := range c.Dashboard.Pages {
-		at := fmt.Sprintf("dashboard.pages[%d]", p)
+	errs = append(errs, c.validatePages("dashboard.pages", sizes, c.Dashboard.Pages)...)
+	for _, name := range c.Dashboard.RouteNames() {
+		at := "dashboard.routes." + name
+		if !routeName.MatchString(name) || slices.Contains(reservedRoutes, name) {
+			errs = append(errs, fmt.Errorf("%s: want [a-z0-9-]+ other than %v", at, reservedRoutes))
+		}
+		errs = append(errs, c.validatePages(at+".pages", sizes, c.Dashboard.Routes[name].Pages)...)
+	}
+	if c.Client.HiddenDisconnect < 0 {
+		errs = append(errs, fmt.Errorf("client.hidden_disconnect: must be positive"))
+	}
+	return errs
+}
+
+var routeName = regexp.MustCompile(`^[a-z0-9-]+$`)
+
+// RouteNames are the configured routes, sorted.
+func (d Dashboard) RouteNames() []string {
+	return slices.Sorted(maps.Keys(d.Routes))
+}
+
+func (c Config) validatePages(at string, sizes contracts.PageCells, pages []Page) []error {
+	var errs []error
+	for p, page := range pages {
+		at := fmt.Sprintf("%s[%d]", at, p)
 		if used := PageUse(sizes, page); used > sizes.Capacity() {
 			errs = append(errs, fmt.Errorf("%s: widgets take %d cells, a page holds %d", at, used, sizes.Capacity()))
 		}
 		for i, w := range page.Widgets {
 			errs = append(errs, c.validateWidget(fmt.Sprintf("%s.widgets[%d]", at, i), sizes, w)...)
 		}
-	}
-	if c.Client.HiddenDisconnect < 0 {
-		errs = append(errs, fmt.Errorf("client.hidden_disconnect: must be positive"))
 	}
 	return errs
 }

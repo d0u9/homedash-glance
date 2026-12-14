@@ -1,11 +1,10 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./app/App";
-import { bootstrap } from "./plugins/loader";
-import "./app/app.css";
 import { Client } from "./data/client";
 import { attachLifecycle } from "./data/lifecycle";
 import { Store } from "./data/store";
+import { bootstrap } from "./plugins/loader";
 
 const RELOADED_KEY = "homedash.reloadedFor";
 

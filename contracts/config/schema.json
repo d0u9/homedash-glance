@@ -205,81 +205,23 @@
               "description": "Go duration after which an idle screen returns to the first page; 0 never."
             },
             "pages": {
-              "type": "array",
-              "items": {
+              "$ref": "#/$defs/pages"
+            },
+            "routes": {
+              "description": "Dashboards for other screens, such as a TV, each served at /<name>. Names other than api, assets, files, host and plugins.",
+              "type": "object",
+              "propertyNames": {
+                "pattern": "^[a-z0-9-]+$"
+              },
+              "additionalProperties": {
                 "type": "object",
                 "properties": {
-                  "widgets": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "type": {
-                          "type": "string",
-                          "minLength": 1
-                        },
-                        "title": {
-                          "type": "string"
-                        },
-                        "size": {
-                          "$ref": "../common/schema.json#/$defs/WidgetSize"
-                        },
-                        "options": {
-                          "type": "object"
-                        },
-                        "bindings": {
-                          "type": "object",
-                          "additionalProperties": {
-                            "type": "object",
-                            "properties": {
-                              "source": {
-                                "type": "string",
-                                "minLength": 1
-                              },
-                              "path": {
-                                "type": "string"
-                              },
-                              "observed_at_path": {
-                                "type": "string"
-                              },
-                              "transforms": {
-                                "type": "array",
-                                "items": {
-                                  "type": "object"
-                                }
-                              }
-                            },
-                            "required": [
-                              "source"
-                            ],
-                            "additionalProperties": false
-                          }
-                        },
-                        "open": {
-                          "type": "object",
-                          "properties": {
-                            "view": {
-                              "type": "string",
-                              "minLength": 1
-                            },
-                            "key": {
-                              "type": "string"
-                            }
-                          },
-                          "required": [],
-                          "additionalProperties": false
-                        }
-                      },
-                      "required": [
-                        "type",
-                        "size"
-                      ],
-                      "additionalProperties": false
-                    }
+                  "pages": {
+                    "$ref": "#/$defs/pages"
                   }
                 },
                 "required": [
-                  "widgets"
+                  "pages"
                 ],
                 "additionalProperties": false
               }
@@ -294,6 +236,86 @@
         "server"
       ],
       "additionalProperties": false
+    },
+    "pages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "widgets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "title": {
+                  "type": "string"
+                },
+                "size": {
+                  "$ref": "../common/schema.json#/$defs/WidgetSize"
+                },
+                "options": {
+                  "type": "object"
+                },
+                "bindings": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "object",
+                    "properties": {
+                      "source": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "path": {
+                        "type": "string"
+                      },
+                      "observed_at_path": {
+                        "type": "string"
+                      },
+                      "transforms": {
+                        "type": "array",
+                        "items": {
+                          "type": "object"
+                        }
+                      }
+                    },
+                    "required": [
+                      "source"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "open": {
+                  "type": "object",
+                  "properties": {
+                    "view": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "key": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "type",
+                "size"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "widgets"
+        ],
+        "additionalProperties": false
+      }
     }
   }
 }

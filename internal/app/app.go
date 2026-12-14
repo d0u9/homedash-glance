@@ -112,6 +112,7 @@ func Run(ctx context.Context, configPath string) error {
 		BuildID:      buildID(),
 		PublicConfig: cfg.Public(),
 		Static:       web.Files(),
+		Routes:       cfg.Dashboard.RouteNames(),
 		Plugins:      p.plugins,
 		WebSub:       built.callbacks,
 		Assets:       assets,

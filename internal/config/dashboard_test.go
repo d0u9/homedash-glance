@@ -21,6 +21,9 @@ func TestDashboard(t *testing.T) {
 		{"page full", page + "    - {type: metric, size: xlarge}\n    - {type: metric, size: xlarge}\n    - {type: metric, size: xlarge}\n    - {type: metric, size: xlarge}\n    - {type: metric, size: small}\n", "dashboard.pages[0]: widgets take 33 cells, a page holds 32"},
 		{"missing size", page + "    - type: metric\n", "size"},
 		{"missing type", page + "    - {title: x, size: small}\n", "type"},
+		{"route", "dashboard:\n  routes:\n    tv:\n      pages:\n      - widgets:\n        - {type: metric, size: small, bindings: {value: {source: m, path: /qqq}}}\n", ""},
+		{"reserved route", "dashboard:\n  routes:\n    api: {pages: []}\n", "dashboard.routes.api: want"},
+		{"route page full", "dashboard:\n  routes:\n    tv:\n      pages:\n      - widgets:\n        - {type: m, size: xlarge}\n        - {type: m, size: xlarge}\n        - {type: m, size: xlarge}\n        - {type: m, size: xlarge}\n        - {type: m, size: small}\n", "dashboard.routes.tv.pages[0]: widgets take 33"},
 		{"negative idle", "dashboard:\n  idle_return: -1s\n", "idle_return: must not be negative"},
 	}
 	for _, tc := range cases {

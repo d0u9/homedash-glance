@@ -159,7 +159,11 @@ export async function register(
   return { widgets, catalog: (locale) => catalog(locales, locale) };
 }
 
+// bootstrap loads the deployment's plugins. Plugins are ES modules that
+// share the host's React through an import map; the legacy page for old
+// TVs has neither and runs built-in widgets only.
 export async function bootstrap(): Promise<Bootstrap> {
-  const entries = await json("/api/v1/plugins").catch(() => []);
+  const legacy = import.meta.env.MODE === "legacy";
+  const entries = legacy ? [] : await json("/api/v1/plugins").catch(() => []);
   return register(Array.isArray(entries) ? entries : [], location.origin);
 }

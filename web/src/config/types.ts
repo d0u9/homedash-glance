@@ -31,4 +31,5 @@ export interface DashboardSpec {
   title?: string;
   idle_return: number; // seconds; 0: never
   pages?: PageSpec[];
+  routes?: Record<string, { pages: PageSpec[] }>; // served at /<name>
 }

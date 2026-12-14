@@ -1,6 +1,8 @@
 package httpapi
 
 import (
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -65,6 +67,33 @@ func TestPluginFiles(t *testing.T) {
 			if json.Unmarshal(rec.Body.Bytes(), &list) != nil || len(list) != 1 || list[0].Entry != "/plugins/example/index.js" {
 				t.Error(rec.Body.String())
 			}
+		}
+	}
+}
+
+func TestScriptPolicyHashesInlineScripts(t *testing.T) {
+	page := `<script type="importmap">{}</script><script type="module" src="/a.js"></script>` +
+		`<script type="module">x()</script><script nomodule src="/b.js"></script>`
+	got := scriptPolicy(fstest.MapFS{"index.html": {Data: []byte(page)}, "legacy/index.html": {Data: []byte("<script>y()</script>")}})
+	for _, body := range []string{"{}", "x()", "y()"} {
+		digest := sha256.Sum256([]byte(body))
+		if !strings.Contains(got, "'sha256-"+base64.StdEncoding.EncodeToString(digest[:])+"'") {
+			t.Errorf("no hash for %q in %s", body, got)
+		}
+	}
+	if strings.Count(got, "sha256-") != 3 {
+		t.Errorf("want exactly the three inline scripts: %s", got)
+	}
+}
+
+func TestRoutesServeLegacyPage(t *testing.T) {
+	static := fstest.MapFS{"index.html": {Data: []byte("main page")}, "legacy/index.html": {Data: []byte("host page")}}
+	h := New(data.NewService(nil), Options{AllowedHosts: []string{"example.test"}, Static: static, Routes: []string{"tv"}}).Handler
+	for p, want := range map[string]string{"/tv": "host page", "/": "main page", "/radio": "404 page not found\n"} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "http://example.test"+p, nil))
+		if rec.Body.String() != want {
+			t.Errorf("%s: %d %q", p, rec.Code, rec.Body.String())
 		}
 	}
 }
