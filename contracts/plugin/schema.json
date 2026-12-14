@@ -1,0 +1,189 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://homedash-glance.contracts/plugin/schema.json",
+  "x-api-version": 1,
+  "$ref": "#/$defs/manifest",
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "names": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/id"
+      },
+      "uniqueItems": true
+    },
+    "manifest": {
+      "type": "object",
+      "required": [
+        "id",
+        "version",
+        "api_version",
+        "widgets",
+        "kinds"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-(0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*)(\\.(0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*))*)?(\\+[0-9a-zA-Z-]+(\\.[0-9a-zA-Z-]+)*)?$"
+        },
+        "api_version": {
+          "type": "integer"
+        },
+        "widgets": {
+          "$ref": "#/$defs/names"
+        },
+        "kinds": {
+          "$ref": "#/$defs/names"
+        }
+      }
+    },
+    "module": {
+      "type": "object",
+      "required": [
+        "id",
+        "api_version",
+        "widgets"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "api_version": {
+          "type": "integer"
+        },
+        "widgets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "type",
+              "inputs",
+              "render"
+            ],
+            "properties": {
+              "type": {
+                "$ref": "#/$defs/id"
+              },
+              "inputs": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "render": {
+                "x-js-type": "function"
+              }
+            }
+          }
+        }
+      }
+    },
+    "list": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "api_version",
+          "widgets",
+          "kinds",
+          "entry",
+          "locales"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-(0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*)(\\.(0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*))*)?(\\+[0-9a-zA-Z-]+(\\.[0-9a-zA-Z-]+)*)?$"
+          },
+          "api_version": {
+            "type": "integer"
+          },
+          "widgets": {
+            "$ref": "#/$defs/names"
+          },
+          "kinds": {
+            "$ref": "#/$defs/names"
+          },
+          "entry": {
+            "type": "string",
+            "pattern": "^/plugins/[a-z0-9-]+/index\\.js$"
+          },
+          "locales": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9-]+$"
+            },
+            "uniqueItems": true
+          }
+        }
+      }
+    },
+    "status": {
+      "type": "object",
+      "required": [
+        "id",
+        "version",
+        "error"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "locale": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "host": {
+      "type": "object",
+      "required": [
+        "specifier",
+        "runtime",
+        "types"
+      ],
+      "properties": {
+        "specifier": {
+          "const": "@homedash/plugin-api"
+        },
+        "runtime": {
+          "const": [
+            "defineWidget"
+          ]
+        },
+        "types": {
+          "const": [
+            "WidgetProps",
+            "RenderContext",
+            "Parsed"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,146 @@
+[
+  {
+    "directory": "example-clock",
+    "manifest": {
+      "id": "example-clock",
+      "version": "1.0.0",
+      "api_version": 1,
+      "widgets": [
+        "clock"
+      ],
+      "kinds": [
+        "tick"
+      ]
+    },
+    "result": "ok"
+  },
+  {
+    "directory": "example-clock",
+    "manifest": {
+      "id": "example-clock",
+      "version": "0.1.0-rc.1+build",
+      "api_version": 1,
+      "widgets": [
+        "clock"
+      ],
+      "kinds": [
+        "tick"
+      ]
+    },
+    "result": "ok"
+  },
+  {
+    "directory": "example-clock",
+    "manifest": {
+      "id": "example-clock",
+      "version": "1.0.0",
+      "api_version": 1,
+      "widgets": [],
+      "kinds": []
+    },
+    "result": "ok"
+  },
+  {
+    "directory": "example-clock",
+    "manifest": {
+      "id": "example-clock",
+      "version": "1.0.0",
+      "api_version": 2,
+      "widgets": [
+        "clock"
+      ],
+      "kinds": [
+        "tick"
+      ]
+    },
+    "result": "api_version"
+  },
+  {
+    "directory": "example-clock",
+    "manifest": {
+      "id": "other",
+      "version": "1.0.0",
+      "api_version": 1,
+      "widgets": [
+        "clock"
+      ],
+      "kinds": [
+        "tick"
+      ]
+    },
+    "result": "directory"
+  },
+  {
+    "directory": "example-clock",
+    "manifest": {
+      "id": "../x",
+      "version": "1.0.0",
+      "api_version": 1,
+      "widgets": [
+        "clock"
+      ],
+      "kinds": [
+        "tick"
+      ]
+    },
+    "result": "manifest"
+  },
+  {
+    "directory": "example-clock",
+    "manifest": {
+      "id": "example-clock",
+      "version": "01.0.0",
+      "api_version": 1,
+      "widgets": [
+        "clock"
+      ],
+      "kinds": [
+        "tick"
+      ]
+    },
+    "result": "manifest"
+  },
+  {
+    "directory": "example-clock",
+    "manifest": {
+      "id": "example-clock",
+      "version": "1.0.0",
+      "api_version": 1,
+      "widgets": [
+        "a",
+        "a"
+      ],
+      "kinds": [
+        "tick"
+      ]
+    },
+    "result": "manifest"
+  },
+  {
+    "directory": "example-clock",
+    "manifest": {
+      "id": "example-clock",
+      "version": "1.0.0",
+      "api_version": 1,
+      "widgets": [
+        "clock"
+      ],
+      "kinds": [
+        "a.b"
+      ]
+    },
+    "result": "manifest"
+  },
+  {
+    "directory": "example-clock",
+    "manifest": {
+      "id": "example-clock",
+      "version": "1.0.0",
+      "api_version": 1,
+      "kinds": [
+        "tick"
+      ]
+    },
+    "result": "manifest"
+  }
+]

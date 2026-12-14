@@ -1,0 +1,12 @@
+id: homedash.plugin
+version: 1
+kind: message
+owner: homedash-glance
+producer: plugin-author
+consumer: homedash-glance
+schema: schema.json
+invalid:
+  name.json: /id
+  version.json: /version
+  duplicate.json: /widgets
+  missing.json: ""
