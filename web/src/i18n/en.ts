@@ -9,6 +9,7 @@ export const en: Catalog = {
   unknownWidget: 'Unknown widget type "{type}"',
   missingBinding: "Binding {name} is required",
   configError: "Configuration error: {message}",
+  pluginVersion: "Plugin API {plugin} does not match host API {host}.",
   widgetFailed: "This widget failed to render.",
   wholeKind: "Bind the complete {kind} data without a path or transforms.",
   wrongKind: "source {source} serves {contract}; this input takes {kind}",

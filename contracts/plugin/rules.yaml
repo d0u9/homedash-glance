@@ -9,6 +9,7 @@ module:
   match_manifest: [id, api_version, widget_type_set]
   host: schema.json#/$defs/host
   imports: [react, react/jsx-runtime, "@homedash/plugin-api", same_directory_relative_js]
+  remote_enforced_by: "Content-Security-Policy script-src 'self'"
   remote: forbidden
   trust: same_as_host
 api_version: schema.json#/x-api-version
@@ -18,8 +19,9 @@ on_browser_failure: isolate_widgets
 namespace: "<id>.<local-name>"
 on_collision: abort_startup_report_both_owners
 files: {read_only: true, regular_only: true, symlinks: false, traversal: false}
-public: [index.js, imported_sibling_modules, locales/*.json]
+public: ["*.js", "*.mjs", locales/*.json]
 private: [plugin.json, kinds, recipes]
+separate_roots: [plugins_dir, assets_dir]
 kinds: kinds/<kind>/contract.yaml
 recipes: recipes/<name>/<name>.jq
 list: {GET: /api/v1/plugins, response: "schema.json#/$defs/list"}

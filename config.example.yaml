@@ -1,5 +1,7 @@
 # Example configuration with invented addresses. See docs/architecture.md §6.5.
 version: 1
+# Optional trusted ES modules. See docs/plugins.md.
+# plugins_dir: plugins
 
 server:
   listen: 127.0.0.1:8080   # required; the user decides which network sees it

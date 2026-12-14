@@ -6,6 +6,7 @@ package contracts
 import (
 	"bytes"
 	"embed"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -279,6 +280,22 @@ const maxReported = 5
 
 // Validate returns nil when doc follows the contract, or an error listing
 // its first violations by JSON Pointer.
+// ValidateSample checks an envelope and then its data against the kind the
+// envelope names.
+func (r Registry) ValidateSample(b []byte) error {
+	if err := r.Validate("homedash.envelope", b); err != nil {
+		return err
+	}
+	var env struct {
+		Contract string          `json:"contract"`
+		Data     json.RawMessage `json:"data"`
+	}
+	if err := json.Unmarshal(b, &env); err != nil {
+		return err
+	}
+	return r.Validate(env.Contract, env.Data)
+}
+
 func (r Registry) Validate(id string, doc []byte) error {
 	c, ok := r[id]
 	if !ok {

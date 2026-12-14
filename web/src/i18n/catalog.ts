@@ -31,6 +31,7 @@ export interface Catalog {
   noWidgets: string;
   configError: string; // {message}
   widgetFailed: string;
+  pluginVersion: string;
   wholeKind: string;
   wrongKind: string; // {source} {contract} {kind}
   status: {

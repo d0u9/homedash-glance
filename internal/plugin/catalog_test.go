@@ -2,11 +2,12 @@ package plugin
 
 import (
 	"encoding/json"
-	"github.com/d0u9/homedash-glance/contracts"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/d0u9/homedash-glance/contracts"
 )
 
 func registry(t *testing.T) contracts.Registry {
@@ -17,6 +18,7 @@ func registry(t *testing.T) contracts.Registry {
 	}
 	return r
 }
+
 func TestManifestVectors(t *testing.T) {
 	r := registry(t)
 	raw, err := os.ReadFile("../../contracts/plugin/vectors.json")
@@ -30,8 +32,13 @@ func TestManifestVectors(t *testing.T) {
 	if err := json.Unmarshal(raw, &cases); err != nil || len(cases) == 0 {
 		t.Fatal(err)
 	}
+	h, err := hostAPI()
+	if err != nil {
+		t.Fatal(err)
+	}
+	apiVersion := h.API
 	for _, v := range cases {
-		c := manifest(r, v.Directory, v.Manifest)
+		c := manifest(r, apiVersion, v.Directory, v.Manifest)
 		got := "ok"
 		if c.err != nil {
 			got, _, _ = strings.Cut(c.err.Error(), ":")
@@ -75,5 +82,34 @@ func TestPluginRegistration(t *testing.T) {
 	}
 	if _, err = Load(dir, r); err == nil || !strings.Contains(err.Error(), "homedash.calendar") {
 		t.Fatal(err)
+	}
+}
+
+func TestPluginConflicts(t *testing.T) {
+	for _, section := range []string{"widgets", "kinds"} {
+		dir := t.TempDir()
+		m := map[string]any{"id": "example", "version": "1.0.0", "api_version": 1, "widgets": []string{}, "kinds": []string{}}
+		m[section] = []string{"tick", "tick"}
+		body, marshalErr := json.Marshal(m)
+		if marshalErr != nil {
+			t.Fatal(marshalErr)
+		}
+		put(t, dir, "example/plugin.json", string(body))
+		_, err := Load(dir, registry(t))
+		if err == nil || !strings.Contains(err.Error(), section+"[0]") || !strings.Contains(err.Error(), section+"[1]") {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestRecipeOutputMustPassContract(t *testing.T) {
+	dir := t.TempDir()
+	put(t, dir, "example/plugin.json", `{"id":"example","version":"1.0.0","api_version":1,"widgets":[],"kinds":[]}`)
+	put(t, dir, "example/index.js", "export default {}")
+	put(t, dir, "example/recipes/bad/bad.jq", `{contract: "homedash.sensor", data: .}`)
+	put(t, dir, "example/recipes/bad/input.json", `{}`)
+	c, err := Load(dir, registry(t))
+	if err != nil || len(c.Entries()) != 0 || !strings.HasPrefix(*c.Statuses()[0].Error, "recipe bad: output on input.json") {
+		t.Fatalf("%v %+v", err, c.Statuses())
 	}
 }

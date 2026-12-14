@@ -266,6 +266,7 @@ Guarded now:
   ones fail where declared: `TestContractSuite` in `contracts`.
 - Browser manifest vectors, registry conflicts, isolation and same-origin imports: `web/src/widgets/registry.test.ts`.
 - Shared React instance and plugin hooks: `web/src/plugin-api/index.test.tsx`.
+- Plugin directory separation and duplicate declarations: `TestSeparatePlugins` in `internal/app` and `TestPluginConflicts` in `internal/plugin`.
 - Plugin public file allowlist, symlinks and CSP: `TestPluginFiles` in `internal/transport/httpapi`.
 - Example plugin contracts, file acquisition and rendering: `TestPluginContractSuite` in `contracts`, `TestPluginFileSource` in `internal/app` and `web/src/plugins/demo.test.tsx`.
 - Plugin manifest vectors and atomic registration: `TestManifestVectors` and `TestPluginRegistration` in `internal/plugin`.
@@ -301,7 +302,6 @@ it is kept by review.
 
 | Rule | Planned guard | Why none yet |
 | ---- | ------------- | ------------ |
-
 | No display strings in components | source scan test | not written yet |
 | Only `Sink.Accept` writes the cache | source scan test | not written yet |
 | No `http.DefaultClient`, no real `time.Sleep` in tests | source scan test | not written yet |
@@ -328,5 +328,4 @@ it removes the line.
 
 - Configuration error details shown in widget cards (widgets' `parseOptions`) are English literals, not catalog entries.
 - `sources.*.contract` is checked against the build's contracts in
-  `internal/app`, not in `config.Validate`, because `config` does not
-  load contracts.
+  `internal/app`, not in `config.Validate`, because the registered set includes deployment plugins resolved after config validation.

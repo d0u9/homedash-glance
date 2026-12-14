@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://homedash-glance.contracts/plugin/schema.json",
   "x-api-version": 1,
+  "x-reserved-namespace": "homedash",
   "$ref": "#/$defs/manifest",
   "$defs": {
     "id": {

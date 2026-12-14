@@ -54,10 +54,16 @@ func prepare(configPath string) (Service, error) {
 	if err := checkDirs(map[string]string{"mappings_dir": dirs.mappings, "assets_dir": dirs.assets}); err != nil {
 		return Service{}, err
 	}
-	dirs.plugins, err = plugin.Load(configRelative(configPath, cfg.PluginsDir), reg)
+	pluginRoot := configRelative(configPath, cfg.PluginsDir)
+	if err := separatePlugins(dirs.assets, pluginRoot); err != nil {
+		return Service{}, err
+	}
+	dirs.plugins, err = plugin.Load(pluginRoot, reg)
 	if err != nil {
 		return Service{}, err
 	}
+	reg = maps.Clone(reg)
+	maps.Copy(reg, dirs.plugins.Kinds())
 	built, err := buildSources(cfg, conns, reg, dirs)
 	if err != nil {
 		return Service{}, err
@@ -189,4 +195,33 @@ func buildID() string {
 		return rev + "-dirty"
 	}
 	return rev
+}
+
+// Prevent /files from exposing contracts, source and jq programs.
+func separatePlugins(assets, plugins string) error {
+	if assets == "" || plugins == "" {
+		return nil
+	}
+	real := func(dir string) (string, error) {
+		abs, err := filepath.Abs(dir)
+		if err != nil {
+			return "", err
+		}
+		return filepath.EvalSymlinks(abs)
+	}
+	a, err := real(assets)
+	if err != nil {
+		return err
+	}
+	p, err := real(plugins)
+	if err != nil {
+		return err
+	}
+	for _, pair := range [][2]string{{a, p}, {p, a}} {
+		rel, err := filepath.Rel(pair[0], pair[1])
+		if err == nil && filepath.IsLocal(rel) {
+			return errors.New("plugins_dir and assets_dir must not overlap")
+		}
+	}
+	return nil
 }
