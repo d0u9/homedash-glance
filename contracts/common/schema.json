@@ -63,7 +63,7 @@
       }
     },
     "WidgetSize": {
-      "description": "Widget sizes in cells. A page is two 2×2 halves, side by side in landscape and stacked in portrait; x-shapes gives each size in cells (w across, h down) and x-page-cells is the page capacity.",
+      "description": "Widget sizes in cells (w across, h down) and the page they fill. A page splits in two along its longer side (height on a square), down to single cells; each size is one of those blocks, and widgets take the first free block of their size in order.",
       "enum": [
         "small",
         "medium",
@@ -76,7 +76,7 @@
         "large": { "w": 2, "h": 2 },
         "xlarge": { "w": 4, "h": 2 }
       },
-      "x-page-cells": 8
+      "x-page": { "w": 8, "h": 4 }
     }
   }
 }

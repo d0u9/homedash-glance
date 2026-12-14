@@ -18,7 +18,7 @@ func TestDashboard(t *testing.T) {
 		{"valid", page + "    - type: metric\n      size: small\n      bindings:\n        value: {source: m, path: /qqq}\n", ""},
 		{"unknown source", page + "    - type: metric\n      size: small\n      bindings:\n        value: {source: nope}\n", `unknown source "nope"`},
 		{"bad path", page + "    - type: metric\n      size: small\n      bindings:\n        value: {source: m, path: qqq}\n", "bindings.value.path"},
-		{"page full", page + "    - {type: metric, size: xlarge}\n    - {type: metric, size: small}\n", "dashboard.pages[0]: widgets take 9 cells, a page holds 8"},
+		{"page full", page + "    - {type: metric, size: xlarge}\n    - {type: metric, size: xlarge}\n    - {type: metric, size: xlarge}\n    - {type: metric, size: xlarge}\n    - {type: metric, size: small}\n", "dashboard.pages[0]: widgets take 33 cells, a page holds 32"},
 		{"missing size", page + "    - type: metric\n", "size"},
 		{"missing type", page + "    - {title: x, size: small}\n", "type"},
 		{"negative idle", "dashboard:\n  idle_return: -1s\n", "idle_return: must not be negative"},
@@ -77,7 +77,7 @@ func TestPageFitVectors(t *testing.T) {
 		for _, s := range c.Sizes {
 			page.Widgets = append(page.Widgets, Widget{Size: s})
 		}
-		if fits := PageUse(sizes, page) <= sizes.Page; fits != c.Fits {
+		if fits := PageUse(sizes, page) <= sizes.Capacity(); fits != c.Fits {
 			t.Errorf("%v: fits %v, want %v", c.Sizes, fits, c.Fits)
 		}
 	}

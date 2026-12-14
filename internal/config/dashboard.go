@@ -78,8 +78,8 @@ func (c Config) validateDashboard() []error {
 	}
 	for p, page := range c.Dashboard.Pages {
 		at := fmt.Sprintf("dashboard.pages[%d]", p)
-		if used := PageUse(sizes, page); used > sizes.Page {
-			errs = append(errs, fmt.Errorf("%s: widgets take %d cells, a page holds %d", at, used, sizes.Page))
+		if used := PageUse(sizes, page); used > sizes.Capacity() {
+			errs = append(errs, fmt.Errorf("%s: widgets take %d cells, a page holds %d", at, used, sizes.Capacity()))
 		}
 		for i, w := range page.Widgets {
 			errs = append(errs, c.validateWidget(fmt.Sprintf("%s.widgets[%d]", at, i), sizes, w)...)
@@ -92,7 +92,7 @@ func (c Config) validateDashboard() []error {
 }
 
 // PageUse is the cells a page's widgets take. Placing widgets in order,
-// first fit, into the page's two 2×2 halves succeeds exactly when this is
+// each in the first free block of its size, succeeds exactly when this is
 // at most the page's capacity (testdata/page-fit/vectors.json).
 func PageUse(sizes contracts.PageCells, page Page) int {
 	used := 0

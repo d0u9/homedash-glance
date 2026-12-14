@@ -61,7 +61,7 @@ function Main({ p, text }: { p: Place; text: Catalog }) {
 function Hourly({ p, now, locale }: { p: Place; now: number; locale: string }) {
   return (
     <div className="wx-hours">
-      {upcomingHours(p, now, 12).map((h) => (
+      {upcomingHours(p, now, 6).map((h) => (
         <div key={h.time}>
           <span className="muted small">{hour(h.time, locale, p.timezone)}</span>
           <span>{wmo(h.weather_code).icon}</span>
@@ -79,12 +79,13 @@ export function tempRange(days: Place["days"]): [number, number] {
   return [Math.min(...lows), Math.max(...highs)];
 }
 
-function Daily({ p, locale }: { p: Place; locale: string }) {
-  const [lo, hi] = tempRange(p.days);
+function Daily({ p, locale, n }: { p: Place; locale: string; n: number }) {
+  const days = p.days.slice(0, n);
+  const [lo, hi] = tempRange(days);
   const pct = (t: number | null) => `${(((t ?? lo) - lo) / (hi - lo || 1)) * 100}%`;
   return (
     <div className="wx-days">
-      {p.days.map((d) => (
+      {days.map((d) => (
         <div key={d.date} className="wx-day">
           <span>{formatDate(d.date, locale, { weekday: "short" })}</span>
           <span>{wmo(d.weather_code).icon}</span>
@@ -105,41 +106,25 @@ function Daily({ p, locale }: { p: Place; locale: string }) {
   );
 }
 
-function Others({ places }: { places: Place[] }) {
-  return (
-    <div className="wx-others">
-      {places.map((p) => (
-        <div key={p.id} className="row">
-          <span>{p.name}</span>
-          <span>{wmo(p.current.weather_code).icon}</span>
-          <span className="num">{round(p.current.temperature)}°</span>
-          {p.days[0] && (
-            <span className="muted small">
-              {round(p.days[0].temperature_min)}° / {round(p.days[0].temperature_max)}°
-            </span>
-          )}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function Weather({ inputs, now, text }: WidgetProps<Record<string, never>>) {
+// Weather shows the first place: large has today and the next days;
+// xlarge adds the coming hours beside them. Further places need a widget
+// of their own.
+function Weather({ inputs, now, text, size }: WidgetProps<Record<string, never>>) {
   const input = inputs.data;
   if (!input) return null;
-  const [first, ...rest] = kindData(input, "homedash.weather")?.items ?? [];
+  const first = kindData(input, "homedash.weather")?.items[0];
+  const wide = size === "xlarge";
   return (
-    <div className="weather">
+    <div className={wide ? "weather wide" : "weather"}>
       {first && (
         <>
-          <div className="wx-top">
+          <div>
             <Main p={first} text={text} />
-            <Daily p={first} locale={text.locale} />
+            {wide && <Hourly p={first} now={now} locale={text.locale} />}
           </div>
-          <Hourly p={first} now={now} locale={text.locale} />
+          <Daily p={first} locale={text.locale} n={wide ? 7 : 5} />
         </>
       )}
-      {rest.length > 0 && <Others places={rest} />}
       <InputStatus input={input} text={text} />
     </div>
   );

@@ -44,7 +44,7 @@ function Sensors({ inputs, text }: WidgetProps<Record<string, never>>) {
   if (!input) return null;
   const data = kindData(input, "homedash.sensor");
   return (
-    <div>
+    <div className="sensor-groups">
       {data &&
         sections(data).map((s) => (
           <div key={s.id} className="sensor-group">

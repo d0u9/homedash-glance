@@ -1,4 +1,4 @@
-import { Component, type CSSProperties, type ReactNode } from "react";
+import { Component, type ReactNode } from "react";
 import { type BindingResult, resolveBinding } from "../binding/resolve";
 import type { WidgetSpec } from "../config/types";
 import type { SourceDTO } from "../data/protocol";
@@ -11,8 +11,8 @@ interface HostProps extends Omit<RenderContext, "size"> {
   spec: WidgetSpec;
   sources: Readonly<Record<string, SourceDTO>>;
   contracts: Readonly<Record<string, string>>; // source id → the kind it serves
-  // area is the card's grid area per orientation; null when it does not fit.
-  area: { landscape: string; portrait: string } | null;
+  // area is the card's grid area; null when it does not fit its page.
+  area: string | null;
 }
 
 // WidgetHost looks up the widget kind, resolves its bindings and renders it
@@ -20,10 +20,7 @@ interface HostProps extends Omit<RenderContext, "size"> {
 export function WidgetHost({ spec, text, area, ...rest }: HostProps) {
   if (!area) return null;
   return (
-    <section
-      className="card"
-      style={{ "--area-l": area.landscape, "--area-p": area.portrait } as CSSProperties}
-    >
+    <section className="card" style={{ gridArea: area }}>
       {spec.title && <h2>{spec.title}</h2>}
       <Boundary text={text}>
         <WidgetBody spec={spec} text={text} area={area} {...rest} />

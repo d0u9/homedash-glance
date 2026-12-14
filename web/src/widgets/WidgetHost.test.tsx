@@ -5,7 +5,7 @@ import { en } from "../i18n/en";
 import { builtins } from "./registry";
 import { WidgetHost } from "./WidgetHost";
 
-const area = { landscape: "1 / 1", portrait: "1 / 1" };
+const area = "1 / 1";
 
 function render(binding: BindingSpec, type = "calendar", contract = "homedash.calendar") {
   const spec = {
