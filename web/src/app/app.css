@@ -411,12 +411,12 @@ pre {
 }
 /* Chinese markets show a rise in red and a fall in green. */
 main[lang^="zh"] .chg.up,
-main[lang^="zh"] .spark.up polyline {
+main[lang^="zh"] .spark.up path {
   background: var(--down);
   stroke: var(--down);
 }
 main[lang^="zh"] .chg.down,
-main[lang^="zh"] .spark.down polyline {
+main[lang^="zh"] .spark.down path {
   background: var(--up);
   stroke: var(--up);
 }
@@ -424,15 +424,15 @@ main[lang^="zh"] .spark.down polyline {
   width: 100%;
   height: var(--row-chart-h);
 }
-.spark polyline {
+.spark path {
   fill: none;
   stroke-width: 1.2;
   vector-effect: non-scaling-stroke;
 }
-.spark.up polyline {
+.spark.up path {
   stroke: var(--up);
 }
-.spark.down polyline {
+.spark.down path {
   stroke: var(--down);
 }
 .spark.loading {
@@ -565,7 +565,7 @@ main[lang^="zh"] .spark.down polyline {
   height: 100%;
   overflow: visible;
 }
-.chart polyline {
+.chart path {
   fill: none;
   stroke: var(--accent);
   stroke-width: 1.5;
@@ -623,7 +623,7 @@ main[lang^="zh"] .spark.down polyline {
 .wx-chart {
   height: 110px;
 }
-.chart polyline.temp {
+.chart path.temp {
   stroke: #e8a33d;
 }
 .weather {
@@ -706,9 +706,6 @@ main[lang^="zh"] .spark.down polyline {
 .wx-spark {
   position: absolute;
   inset: 0;
-}
-.chart polyline.rain {
-  stroke: #7fa7e0;
 }
 .wx-city-days {
   padding: 0 0 6px;
@@ -1035,6 +1032,12 @@ main[lang^="zh"] .spark.down polyline {
   min-height: 0;
   overflow-y: auto;
   scrollbar-width: none;
+}
+/* Room under the last row for the button, so the end of the list is never under it. */
+.scroll-body.scrolls::after {
+  content: "";
+  display: block;
+  height: 30px;
 }
 .scroll-body::-webkit-scrollbar {
   display: none;

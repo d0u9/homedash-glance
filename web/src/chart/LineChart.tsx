@@ -1,4 +1,4 @@
-import { at, type Domain, domain, type Point, segments } from "./scale";
+import { at, type Domain, domain, type Point, segments, smoothPath, thin } from "./scale";
 
 export interface Line {
   points: readonly Point[];
@@ -15,6 +15,7 @@ export interface LineChartProps {
 }
 
 const barShare = 35; // percent of the plot height a full bar takes
+const maxPoints = 48; // a line keeps the trend of at most this many points
 
 // LineChart draws lines, optional bars and a baseline in SVG, and places
 // text in HTML over it so labels keep their size when the plot stretches.
@@ -47,10 +48,10 @@ export function LineChart({
           )}
           {lines.map((l, i) =>
             segments(l.points).map((run) => (
-              <polyline
+              <path
                 key={`${i}-${run[0]?.[0]}`}
                 className={l.className}
-                points={run.map(([px, py]) => `${x(px).toFixed(2)},${y(py).toFixed(2)}`).join(" ")}
+                d={smoothPath(thin(run, maxPoints).map(([px, py]) => [x(px), y(py)] as const))}
               />
             )),
           )}

@@ -196,22 +196,6 @@ function Five({ p, today, locale }: { p: Place; today: string; locale: string })
   );
 }
 
-// Spark is a small line over a local day's hours.
-function Spark({ hours, value, className }: SparkProps) {
-  return (
-    <LineChart
-      className={`wx-spark ${className}`}
-      lines={[{ points: hours.map((h) => [Date.parse(h.time), value(h)] as const), className }]}
-    />
-  );
-}
-
-interface SparkProps {
-  hours: Place["hours"];
-  value: (h: Place["hours"][number]) => number | null;
-  className: string;
-}
-
 // Range is a day's high and low, high first, as three grid cells; the low is muted.
 function Range({ hi, lo }: { hi: number | null; lo: number | null }) {
   return (
@@ -232,9 +216,8 @@ interface CityProps {
   text: Catalog;
 }
 
-// City is one followed place: now, the next 24 hours' temperature and rain
-// chance as two lines laid over each other, each on its own scale, and
-// today's range; opened, its next three days.
+// City is one followed place: now, the next 24 hours' temperature as a line
+// over their rain chance as bars, and today's range; opened, its next three days.
 function City({ p, now, today, open, onToggle, text }: CityProps) {
   const d = p.days.find((x) => x.date === today);
   const hours = upcomingHours(p, now, 24);
@@ -245,8 +228,19 @@ function City({ p, now, today, open, onToggle, text }: CityProps) {
         <WeatherIcon code={p.current.weather_code} />
         <span className="wx-num">{`${round(p.current.temperature)}°`}</span>
         <span className="wx-sparks">
-          <Spark hours={hours} value={(h) => h.temperature} className="temp" />
-          <Spark hours={hours} value={(h) => h.precipitation_probability} className="rain" />
+          <LineChart
+            className="wx-spark"
+            lines={[
+              {
+                points: hours.map((h) => [Date.parse(h.time), h.temperature] as const),
+                className: "temp",
+              },
+            ]}
+            bars={{
+              points: hours.map((h) => [Date.parse(h.time), h.precipitation_probability] as const),
+              max: 100,
+            }}
+          />
         </span>
         <Range hi={d?.temperature_max ?? null} lo={d?.temperature_min ?? null} />
       </button>

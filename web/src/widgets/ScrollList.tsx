@@ -49,16 +49,19 @@ export function ScrollList({
     else el.scrollBy({ top: el.clientHeight * 0.8, behavior: "smooth" });
   };
   const below = at === "start" || at === "middle";
+  const scrolls = at !== "fits";
   return (
     <div className="scroll-list">
       <div
         ref={list}
-        className={below ? `${className} scroll-body below` : `${className} scroll-body`}
+        className={[className, "scroll-body", below && "below", scrolls && "scrolls"]
+          .filter(Boolean)
+          .join(" ")}
         onScroll={measure}
       >
         {children}
       </div>
-      {at !== "fits" && (
+      {scrolls && (
         <button type="button" className="scroll-button" onClick={step}>
           {at === "end" ? text.list.start : text.list.more}
         </button>
