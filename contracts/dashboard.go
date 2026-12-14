@@ -12,10 +12,15 @@ type Shape struct {
 }
 
 // PageCells is the widget size table shared by the configuration and
-// plugin contracts: each size's shape and the cells one page holds.
+// plugin contracts: each size's shape and the page's shape.
 type PageCells struct {
 	Shapes map[string]Shape `json:"x-shapes"`
-	Page   int              `json:"x-page-cells"`
+	Page   Shape            `json:"x-page"`
+}
+
+// Capacity is the cells one page holds.
+func (p PageCells) Capacity() int {
+	return p.Page.W * p.Page.H
 }
 
 // Cells is the cells a size takes, or 0 for an unknown size.
@@ -39,7 +44,7 @@ func WidgetSizes() (PageCells, error) {
 		return PageCells{}, err
 	}
 	sizes := schema.Defs.WidgetSize
-	if sizes.Page <= 0 || len(sizes.Shapes) == 0 {
+	if sizes.Capacity() <= 0 || len(sizes.Shapes) == 0 {
 		return PageCells{}, fmt.Errorf("invalid widget size table")
 	}
 	return sizes, nil

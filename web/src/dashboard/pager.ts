@@ -77,24 +77,21 @@ export function usePager(count: number, idleSeconds: number): number {
   return Math.min(index, Math.max(count - 1, 0));
 }
 
-// Reference page sizes in CSS pixels; the page scales to fill the screen.
-const landscape = { w: 1280, h: 720 };
+// The page is laid out at a reference size and scaled to fill the window,
+// as StandBy does. The reference is a MacBook Pro browser window, where a
+// cell is about as large as an Apple small widget on the Mac.
+export const reference = { w: 1520, h: 776 };
 
-function readFit() {
-  const portrait = window.innerHeight > window.innerWidth;
-  const w = portrait ? landscape.h : landscape.w;
-  const h = portrait ? landscape.w : landscape.h;
-  return { portrait, scale: Math.min(window.innerWidth / w, window.innerHeight / h) };
-}
+const readScale = () => Math.min(window.innerWidth / reference.w, window.innerHeight / reference.h);
 
-// usePageFit is the page's orientation and its scale to fill the window.
-export function usePageFit(): { portrait: boolean; scale: number } {
-  const [fit, setFit] = useState({ portrait: false, scale: 1 });
+// usePageFit is the page's scale to fill the window.
+export function usePageFit(): number {
+  const [scale, setScale] = useState(1);
   useEffect(() => {
-    const onResize = () => setFit(readFit());
+    const onResize = () => setScale(readScale());
     onResize();
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
-  return fit;
+  return scale;
 }

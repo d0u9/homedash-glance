@@ -40,8 +40,8 @@ body {
   color: #c80;
 }
 
-/* One page per screen. The page is laid out at a reference size (1280×720,
-   or 720×1280 in portrait) and scaled to fill the window, as StandBy does. */
+/* One page per screen: 8×4 cells laid out at the reference size in
+   dashboard/pager.ts (1520×776) and scaled to fill the window. */
 .pages {
   height: 100dvh;
   overflow: hidden;
@@ -63,26 +63,21 @@ body {
 }
 .page-grid {
   box-sizing: border-box;
-  width: 1280px;
-  height: 720px;
+  width: 1520px;
+  height: 776px;
   padding: 24px;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-template-rows: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(4, minmax(0, 1fr));
   gap: 16px;
   position: absolute;
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%) scale(var(--scale));
 }
-.portrait .page-grid {
-  width: 720px;
-  height: 1280px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(4, minmax(0, 1fr));
-}
 .card {
-  grid-area: var(--area-l);
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   background: var(--card);
   border-radius: 14px;
@@ -100,8 +95,10 @@ body {
   color: var(--muted);
   margin: 0 0 10px;
 }
-.portrait .card {
-  grid-area: var(--area-p);
+/* The widget fills the card below its title. */
+.card > :not(h2) {
+  flex: 1;
+  min-height: 0;
 }
 .muted {
   color: var(--muted);
@@ -206,11 +203,15 @@ pre {
 }
 
 /* weather */
-.wx-top {
+.weather {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-  gap: 12px 20px;
+  align-content: start;
+  gap: 12px;
   font-size: 13px;
+}
+.weather.wide {
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
 }
 .wx-temp {
   font-size: 44px;
@@ -226,7 +227,7 @@ pre {
 }
 .wx-hours {
   display: grid;
-  grid-template-columns: repeat(12, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   text-align: center;
   border-top: 1px solid var(--line);
   margin-top: 12px;
@@ -258,18 +259,6 @@ pre {
   bottom: 0;
   border-radius: 2px;
   background: linear-gradient(90deg, #5ac8fa, #ff9f0a);
-}
-.wx-others {
-  border-top: 1px solid var(--line);
-  margin-top: 0.75rem;
-  padding-top: 0.5rem;
-}
-.wx-others .row {
-  display: grid;
-  grid-template-columns: 1fr 2rem 3rem 6rem;
-  align-items: center;
-  padding: 6px 0;
-  font-size: 14px;
 }
 
 /* markets */
@@ -335,21 +324,30 @@ pre {
 }
 
 /* sensors */
+.sensor-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  align-content: start;
+  gap: 8px 16px;
+}
+.sensor-group h3 {
+  margin: 0 0 6px;
+}
 .sensors {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
-  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 8px;
 }
 .sensor {
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
   background: var(--bg);
-  border-radius: 12px;
-  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 12px;
 }
 .sensor-value {
-  font-size: 1.75rem;
+  font-size: 22px;
   font-weight: 500;
 }
 .sensor.offline .sensor-value {
@@ -359,7 +357,7 @@ pre {
 /* Floor plan: the image is placed by imageRect, markers by markerAt. */
 .plan {
   position: relative;
-  height: clamp(16rem, 50vh, 40rem);
+  height: 100%;
 }
 .plan-image {
   position: absolute;

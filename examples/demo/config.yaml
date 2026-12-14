@@ -28,16 +28,17 @@ assets_dir: assets
 client:
   locale: zh-CN
 
-# Each page is one screen. A page holds 8 cells: small 1, medium 2,
-# large 4, xlarge 8. The clock source stays for the example plugin.
+# Each page is one screen of 8×4 cells: small 1×1, medium 2×1, large 2×2,
+# xlarge 4×2. Widgets fill it in order, each in the first free block of its
+# size: the left 4×4 before the right, top before bottom. The clock source
+# stays for the example plugin.
 dashboard:
   title: Home
   idle_return: 1m
   pages:
     - widgets:
-        - {type: weather, title: Weather, size: large, bindings: {data: {source: weather}}}
+        - {type: weather, title: Weather, size: xlarge, bindings: {data: {source: weather}}}
+        - {type: sensors, title: At home, size: xlarge, bindings: {data: {source: sensors}}}
         - {type: calendar, title: Calendar, size: large, bindings: {data: {source: calendar}}}
-    - widgets:
-        - {type: markets, title: Markets, size: medium, bindings: {data: {source: markets}}}
-        - {type: sensors, title: At home, size: medium, bindings: {data: {source: sensors}}}
-        - {type: floorplan, title: Floor plan, size: large, bindings: {layout: {source: floorplan}, readings: {source: sensors}}}
+        - {type: markets, title: Markets, size: large, bindings: {data: {source: markets}}}
+        - {type: floorplan, title: Floor plan, size: xlarge, bindings: {layout: {source: floorplan}, readings: {source: sensors}}}

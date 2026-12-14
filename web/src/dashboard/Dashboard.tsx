@@ -24,11 +24,11 @@ type PageProps = Omit<Props, "spec"> & { page: PageSpec };
 export function Dashboard({ spec, ...rest }: Props) {
   const pages = spec.pages ?? [];
   const index = usePager(pages.length, spec.idle_return);
-  const { portrait, scale } = usePageFit();
+  const scale = usePageFit();
   if (pages.length === 0) return <p>{rest.text.noWidgets}</p>;
   const style = { "--scale": scale, "--index": index } as CSSProperties;
   return (
-    <div className={portrait ? "pages portrait" : "pages"} style={style}>
+    <div className="pages" style={style}>
       <div className="track">
         {pages.map((page, i) => (
           // Pages have no ids; their position in the file is stable per snapshot.
@@ -49,7 +49,7 @@ function Page({ page, registry, sources, contracts, serverNow, text }: PageProps
           return (
             <WidgetHost
               key={i}
-              area={slot && { landscape: gridArea(slot, false), portrait: gridArea(slot, true) }}
+              area={slot && gridArea(slot)}
               registry={registry}
               spec={w}
               sources={sources}
