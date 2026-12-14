@@ -3,10 +3,11 @@ import { type BindingResult, resolveBinding } from "../binding/resolve";
 import type { WidgetSpec } from "../config/types";
 import type { SourceDTO } from "../data/protocol";
 import { type Catalog, fill } from "../i18n/catalog";
-import { widgetRegistry } from "./registry";
+import type { WidgetRegistry } from "./registry";
 import type { RenderContext } from "./types";
 
 interface HostProps extends RenderContext {
+  registry: WidgetRegistry;
   spec: WidgetSpec;
   sources: Readonly<Record<string, SourceDTO>>;
   contracts: Readonly<Record<string, string>>; // source id → the kind it serves
@@ -18,13 +19,15 @@ export function WidgetHost({ spec, text, ...rest }: HostProps) {
   return (
     <section className="card" style={{ gridColumn: `span ${spec.width ?? 1}` }}>
       {spec.title && <h2>{spec.title}</h2>}
-      <Boundary text={text}>{renderWidget({ spec, text, ...rest })}</Boundary>
+      <Boundary text={text}>
+        <WidgetBody spec={spec} text={text} {...rest} />
+      </Boundary>
     </section>
   );
 }
 
-function renderWidget({ spec, sources, contracts, now, text }: HostProps): ReactNode {
-  const def = widgetRegistry.get(spec.type);
+function WidgetBody({ registry, spec, sources, contracts, now, text }: HostProps): ReactNode {
+  const def = registry.get(spec.type);
   if (!def)
     return <ConfigError text={text} message={fill(text.unknownWidget, { type: spec.type })} />;
   const inputs: Record<string, BindingResult> = {};

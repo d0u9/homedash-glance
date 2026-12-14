@@ -7,17 +7,12 @@ import { sensors } from "./sensors";
 import type { RegisteredWidget } from "./types";
 import { weather } from "./weather";
 
-// The only list of widget kinds. Adding a kind is one file plus one entry.
-export const widgetKinds: readonly RegisteredWidget[] = [
-  metric,
-  json,
-  calendar,
-  weather,
-  markets,
-  sensors,
-  floorplan,
-];
-
-export const widgetRegistry: ReadonlyMap<string, RegisteredWidget> = new Map(
-  widgetKinds.map((w) => [w.type, w]),
-);
+export type WidgetRegistry = ReadonlyMap<string, RegisteredWidget>;
+export function builtins() {
+  const widgets = new Map<string, RegisteredWidget>();
+  for (const w of [metric, json, calendar, weather, markets, sensors, floorplan]) {
+    if (widgets.has(w.type)) throw Error("duplicate built-in " + w.type);
+    widgets.set(w.type, w);
+  }
+  return widgets;
+}

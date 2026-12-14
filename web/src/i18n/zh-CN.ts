@@ -15,6 +15,7 @@ export const zhCN: Catalog = {
     integerRange: "options.{name} 须为 {min} 到 {max} 的整数",
     string: "options.{name} 须为字符串",
   },
+  pluginsFailed: "插件加载失败，请刷新页面。",
   widgetFailed: "组件渲染失败。",
   wholeKind: "请绑定完整的 {kind} 数据，移除路径和转换。",
   wrongKind: "数据源 {source} 提供 {contract}，此输入需要 {kind}",

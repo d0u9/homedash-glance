@@ -13,6 +13,7 @@ export const en: Catalog = {
     integerRange: "options.{name} must be an integer from {min} to {max}",
     string: "options.{name} must be a string",
   },
+  pluginsFailed: "Plugins could not be loaded. Reload the page.",
   widgetFailed: "This widget failed to render.",
   wholeKind: "Bind the complete {kind} data without a path or transforms.",
   wrongKind: "source {source} serves {contract}; this input takes {kind}",

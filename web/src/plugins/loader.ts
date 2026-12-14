@@ -1,0 +1,165 @@
+// homedash.plugin v1. Validate the full module before publishing its widgets.
+import schema from "../../../contracts/plugin/schema.json";
+import { type Catalog, catalogFor } from "../i18n/catalog";
+import { builtins, type WidgetRegistry } from "../widgets/registry";
+import type { RegisteredWidget } from "../widgets/types";
+
+interface Manifest {
+  id: string;
+  version: string;
+  api_version: number;
+  kinds: string[];
+  widgets: string[];
+}
+export interface Entry extends Manifest {
+  entry: string;
+  locales: string[];
+}
+const idPattern = new RegExp(schema.$defs.id.pattern);
+const versionPattern = new RegExp(schema.$defs.manifest.properties.version.pattern);
+const localePattern = new RegExp(schema.$defs.list.items.properties.locales.items.pattern);
+const identifier = (v: unknown): v is string => typeof v === "string" && idPattern.test(v);
+const names = (v: unknown): v is string[] =>
+  Array.isArray(v) && v.every(identifier) && new Set(v).size === v.length;
+
+export function manifestResult(value: unknown, directory: string) {
+  const m = value as Partial<Manifest>;
+  if (
+    !m ||
+    !identifier(m.id) ||
+    typeof m.version !== "string" ||
+    !versionPattern.test(m.version) ||
+    !Number.isInteger(m.api_version) ||
+    !names(m.widgets) ||
+    !names(m.kinds)
+  )
+    return "manifest";
+  if (m.id !== directory) return "directory";
+  return m.api_version === schema["x-api-version"] ? "ok" : "api_version";
+}
+
+type Locales = Map<string, Readonly<Record<string, string>>>;
+export interface Bootstrap {
+  widgets: WidgetRegistry;
+  catalog: (locale?: string) => Catalog;
+  listFailed: boolean; // the deployment's plugins are unknown, not absent
+}
+
+function catalog(locales: Map<string, Locales>, locale?: string): Catalog {
+  const text = catalogFor(locale);
+  const plugins = Object.fromEntries(
+    Array.from(locales, ([id, translations]) => [
+      id,
+      {
+        ...translations.get("en"),
+        ...translations.get(locale ?? text.locale),
+      },
+    ]),
+  );
+  return { ...text, plugins };
+}
+
+export function entryURL(entry: Entry, origin: string) {
+  const expected = `/plugins/${entry.id}/index.js`;
+  if (!identifier(entry.id) || entry.entry !== expected) throw Error("invalid entry");
+  const url = new URL(entry.entry, origin);
+  if (url.origin !== origin || url.pathname !== expected) throw Error("invalid origin");
+  return url.href;
+}
+
+function verifyModule(entry: Entry, raw: unknown): RegisteredWidget[] {
+  const mod = raw as { id: string; api_version: number; widgets: RegisteredWidget[] };
+  if (
+    !mod ||
+    mod.id !== entry.id ||
+    mod.api_version !== entry.api_version ||
+    !Array.isArray(mod.widgets)
+  )
+    throw Error("module");
+  const remaining = new Set(entry.widgets);
+  const allowed = new Set(entry.kinds.map((k) => `${entry.id}.${k}`));
+  const defs = mod.widgets.map((w) => {
+    if (
+      !remaining.delete(w.type) ||
+      typeof w.render !== "function" ||
+      !w.inputs ||
+      typeof w.inputs !== "object" ||
+      Array.isArray(w.inputs)
+    )
+      throw Error("widget");
+    for (const k of Object.values(w.inputs)) {
+      if (
+        k !== null &&
+        (typeof k !== "string" || (!allowed.has(k) && !/^homedash\.[a-z0-9-]+$/.test(k)))
+      )
+        throw Error("kind");
+    }
+    return { type: `${entry.id}.${w.type}`, inputs: { ...w.inputs }, render: w.render };
+  });
+  if (remaining.size) throw Error("missing widget");
+  return defs;
+}
+
+async function json(url: string) {
+  const response = await fetch(url, { redirect: "error", mode: "same-origin" });
+  if (!response.ok) throw Error("plugin data");
+  return response.json();
+}
+
+async function translations(entry: Entry, base: string, read: typeof json) {
+  const result: Locales = new Map();
+  for (const locale of entry.locales) {
+    if (typeof locale !== "string" || !localePattern.test(locale)) throw Error("locale");
+    const dict = await read(new URL(`locales/${locale}.json`, base).href);
+    if (
+      !dict ||
+      typeof dict !== "object" ||
+      Array.isArray(dict) ||
+      Object.values(dict).some((v) => typeof v !== "string")
+    )
+      throw Error("catalog");
+    result.set(locale, dict);
+  }
+  return result;
+}
+
+export async function register(
+  entries: Entry[],
+  origin: string,
+  load = (url: string): Promise<unknown> => import(/* @vite-ignore */ url).then((m) => m.default),
+  read = json,
+): Promise<Bootstrap> {
+  const widgets = builtins();
+  const locales = new Map<string, Locales>();
+  const seen = new Set<string>();
+  for (const entry of entries) {
+    if (!entry || manifestResult(entry, entry.id) !== "ok") continue;
+    if (seen.has(entry.id) || entry.id === "homedash") throw Error(`duplicate plugin ${entry.id}`);
+    seen.add(entry.id);
+    try {
+      const url = entryURL(entry, origin);
+      const defs = verifyModule(entry, await load(url));
+      const text = await translations(entry, url, read);
+      if (defs.some((w) => widgets.has(w.type))) throw Error("duplicate widget");
+      locales.set(entry.id, text);
+      for (const def of defs) widgets.set(def.type, def);
+    } catch {
+      for (const name of entry.widgets) {
+        const type = `${entry.id}.${name}`;
+        widgets.set(type, {
+          type,
+          inputs: {},
+          render: (_, __, { text }) => ({ ok: false, error: text.widgetFailed }),
+        });
+      }
+    }
+  }
+  return { widgets, catalog: (locale) => catalog(locales, locale), listFailed: false };
+}
+
+export async function bootstrap(): Promise<Bootstrap> {
+  const entries: unknown = await json("/api/v1/plugins").catch(() => null);
+  if (Array.isArray(entries)) return register(entries, location.origin);
+  // Built-in widgets still work; the page says why the others are missing.
+  return { ...(await register([], location.origin)), listFailed: true };
+}

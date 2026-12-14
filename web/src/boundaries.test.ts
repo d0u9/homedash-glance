@@ -25,7 +25,7 @@ const owners: [string, RegExp, string[]][] = [
   ["console", /\bconsole\./, []],
   ["storage", /\b(localStorage|sessionStorage|indexedDB)\b/, ["data/lifecycle.ts", "main.tsx"]],
   ["event streams", /\bEventSource\(/, ["main.tsx"]],
-  ["requests", /\bfetch\(|\bXMLHttpRequest\b/, []],
+  ["requests", /\bfetch\(|\bXMLHttpRequest\b/, ["plugins/loader.ts"]],
 ];
 
 it.each(owners)("only its owners use %s", (_, effect, allowed) => {
