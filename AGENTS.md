@@ -263,6 +263,7 @@ Guarded now:
 - Required source contracts: `contracts/config/schema.json` and `TestContractSuite`.
 - Every contract directory is complete; valid samples pass and invalid
   ones fail where declared: `TestContractSuite` in `contracts`.
+- Shared React instance and plugin hooks: `web/src/plugin-api/index.test.tsx`.
 - Plugin public file allowlist, symlinks and CSP: `TestPluginFiles` in `internal/transport/httpapi`.
 - Plugin manifest vectors and atomic registration: `TestManifestVectors` and `TestPluginRegistration` in `internal/plugin`.
 - WebSub v1 signature bytes and clock skew: `TestSignatureVectors` in

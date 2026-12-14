@@ -7,7 +7,7 @@ export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
 
 // InputKinds names, for each input, the kind its source must serve, or
 // null when the input takes any value (a path into any source).
-export type InputKinds = Readonly<Record<string, KindId | null>>;
+export type InputKinds<K extends string = KindId> = Readonly<Record<string, K | null>>;
 
 // RenderContext is what every widget gets besides its inputs and options.
 export interface RenderContext {
@@ -23,18 +23,18 @@ export interface WidgetProps<TOptions> extends RenderContext {
 // WidgetDefinition is one widget kind: the kinds its inputs accept, how it
 // reads its options, and the component that renders them. A widget only
 // renders what it is given; it never reads the store or fetches.
-export interface WidgetDefinition<TOptions> {
+export interface WidgetDefinition<TOptions, K extends string = KindId> {
   type: string;
-  inputs: InputKinds;
+  inputs: InputKinds<K>;
   parseOptions: (raw: Readonly<Record<string, unknown>>) => Parsed<TOptions>;
   Component: ComponentType<WidgetProps<TOptions>>;
 }
 
 // RegisteredWidget hides each definition's option type so one registry can
 // hold every kind.
-export interface RegisteredWidget {
+export interface RegisteredWidget<K extends string = string> {
   type: string;
-  inputs: InputKinds;
+  inputs: InputKinds<K>;
   render: (
     rawOptions: Readonly<Record<string, unknown>>,
     inputs: Readonly<Record<string, BindingResult>>,
@@ -42,7 +42,13 @@ export interface RegisteredWidget {
   ) => Parsed<ReactNode>;
 }
 
-export function defineWidget<T>(def: WidgetDefinition<T>): RegisteredWidget {
+export function defineWidget<T>(def: WidgetDefinition<T>): RegisteredWidget<KindId> {
+  return registerWidget(def);
+}
+
+export function registerWidget<T, K extends string>(
+  def: WidgetDefinition<T, K>,
+): RegisteredWidget<K> {
   return {
     type: def.type,
     inputs: def.inputs,
