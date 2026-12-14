@@ -4,6 +4,7 @@ import type { HomedashSensor } from "../kinds/sensor";
 import type { Place } from "../kinds/weather";
 import { changePct, formatChange, formatPrice, trading } from "../market/quote";
 import { sections } from "./sensors";
+import { ago } from "./time";
 import { tempRange, upcomingHours, wmo } from "./weather";
 
 const ins = (over: Partial<Instrument>): Instrument => ({
@@ -87,4 +88,11 @@ test("prices and changes are written in the locale, a missing one as a dash", ()
   expect(formatChange(1.234, "en")).toBe("+1.23%");
   expect(formatChange(0, "en")).toBe("0.00%");
   expect(formatChange(null, "en")).toBe("–");
+});
+
+test("ago picks the largest whole unit", () => {
+  const now = Date.parse("2030-01-02T12:00:00Z");
+  expect(ago("2030-01-02T11:55:00Z", now, "en")).toBe("5 minutes ago");
+  expect(ago("2030-01-02T09:00:00Z", now, "en")).toBe("3 hours ago");
+  expect(ago("2029-12-31T12:00:00Z", now, "en")).toBe("2 days ago");
 });

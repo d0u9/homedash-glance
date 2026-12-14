@@ -1,0 +1,13 @@
+id: homedash.news
+version: 1
+kind: message
+owner: homedash-glance
+producer: any producer
+consumer: homedash-glance
+schema: schema.json
+invalid:
+  missing-source.json: /items/0
+  empty-title.json: /items/0/title
+  local-time.json: /items/0/published_at
+unique:
+  - /items/*/id

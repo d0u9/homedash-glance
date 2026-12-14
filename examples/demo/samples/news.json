@@ -1,0 +1,46 @@
+{
+  "contract": "homedash.news",
+  "contract_version": 1,
+  "data_version": "1",
+  "observed_at": null,
+  "max_silence_seconds": null,
+  "data": {
+    "items": [
+      {
+        "id": "n1",
+        "title": "Example City opens a riverside park, free from this weekend",
+        "source": "Example Daily",
+        "published_at": "2026-12-14T01:30:00Z",
+        "url": "https://news.example.test/n1"
+      },
+      {
+        "id": "n2",
+        "title": "Rain this weekend, with a clear drop in temperature",
+        "source": "Example Weather",
+        "published_at": "2026-12-14T00:10:00Z",
+        "url": null
+      },
+      {
+        "id": "n3",
+        "title": "Example Metro Line 3 extension starts trial runs today",
+        "source": "Example Evening News",
+        "published_at": "2026-12-13T22:45:00Z",
+        "url": "https://news.example.test/n3"
+      },
+      {
+        "id": "n4",
+        "title": "Library changes its winter opening hours",
+        "source": "Example Daily",
+        "published_at": "2026-12-13T09:00:00Z",
+        "url": null
+      },
+      {
+        "id": "n5",
+        "title": "Example University publishes next year's admissions plan",
+        "source": "Example Education",
+        "published_at": null,
+        "url": null
+      }
+    ]
+  }
+}

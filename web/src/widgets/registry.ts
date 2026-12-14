@@ -3,6 +3,7 @@ import { floorplan } from "./floorplan";
 import { json } from "./json";
 import { markets } from "./markets";
 import { metric } from "./metric";
+import { news } from "./news";
 import { sensors } from "./sensors";
 import type { RegisteredWidget } from "./types";
 import { weather } from "./weather";
@@ -10,7 +11,7 @@ import { weather } from "./weather";
 export type WidgetRegistry = ReadonlyMap<string, RegisteredWidget>;
 export function builtins() {
   const widgets = new Map<string, RegisteredWidget>();
-  for (const w of [metric, json, calendar, weather, markets, sensors, floorplan]) {
+  for (const w of [metric, json, calendar, weather, markets, news, sensors, floorplan]) {
     if (widgets.has(w.type)) throw Error("duplicate built-in " + w.type);
     widgets.set(w.type, w);
   }

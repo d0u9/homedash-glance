@@ -1,0 +1,12 @@
+{
+  "items": [
+    {
+      "id": "a1",
+      "title": "Example city opens a new riverside park",
+      "source": "Example Daily",
+      "published_at": "2030-01-02T03:04:05Z",
+      "url": "https://news.example.test/a1"
+    },
+    { "id": "a2", "title": "Rain expected over the weekend", "source": "Example Wire", "published_at": null, "url": null }
+  ]
+}
