@@ -122,7 +122,7 @@ function Weather({ inputs, now, text, size }: WidgetProps<Record<string, never>>
             <Main p={first} text={text} />
             {wide && <Hourly p={first} now={now} locale={text.locale} />}
           </div>
-          <Daily p={first} locale={text.locale} n={wide ? 7 : 5} />
+          <Daily p={first} locale={text.locale} n={7} />
         </>
       )}
       <InputStatus input={input} text={text} />
