@@ -382,6 +382,22 @@ pre {
 }
 
 /* Floor plan: the image is placed by imageRect, markers by markerAt. */
+.floorplan {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+.floorplan.wide {
+  grid-template-columns: 1fr 220px;
+  gap: 20px;
+}
+.plan-legend {
+  align-self: center;
+  font-size: 14px;
+}
+.plan-legend-values {
+  display: flex;
+  gap: 8px;
+}
 .plan {
   position: relative;
   height: 100%;

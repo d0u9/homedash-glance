@@ -157,15 +157,42 @@ function Plan({
   );
 }
 
-function FloorPlan({ inputs, text }: WidgetProps<Record<string, never>>) {
+// Legend lists each marker's readings beside the plan, in layout order.
+function Legend({ pinList, text }: { pinList: Pin[]; text: Catalog }) {
+  return (
+    <div className="plan-legend">
+      {pinList.map((p) => (
+        <div key={p.marker.id} className="sensor-row">
+          <span>{p.name}</span>
+          {p.primary ? (
+            <span className="plan-legend-values">
+              {[p.primary, ...p.secondary].map((m) => (
+                <Reading key={m.id} m={m} text={text} />
+              ))}
+            </span>
+          ) : (
+            <span className="muted small">{text.floorplan.noReading}</span>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// FloorPlan shows the plan; xlarge, wider than a plan usually is, lists
+// the readings beside it.
+function FloorPlan({ inputs, text, size }: WidgetProps<Record<string, never>>) {
   const layoutInput = inputs.layout;
   const readingsInput = inputs.readings;
   if (!layoutInput || !readingsInput) return null;
   const layout = kindData(layoutInput, "homedash.layout");
   const readings = kindData(readingsInput, "homedash.sensor");
+  const pinList = layout ? pins(layout, readings) : [];
+  const wide = size === "xlarge";
   return (
-    <div>
-      {layout && <Plan layout={layout} pinList={pins(layout, readings)} text={text} />}
+    <div className={wide ? "floorplan wide" : "floorplan"}>
+      {layout && <Plan layout={layout} pinList={pinList} text={text} />}
+      {layout && wide && <Legend pinList={pinList} text={text} />}
       <InputStatus input={layoutInput} text={text} />
       <InputStatus input={readingsInput} text={text} />
     </div>
