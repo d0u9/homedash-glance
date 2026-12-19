@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { fileURL } from "../data/protocol";
 import { type Catalog, fill } from "../i18n/catalog";
 import type { HomedashLayout, Marker } from "../kinds/layout";
@@ -6,6 +6,7 @@ import type { HomedashSensor, Measurement } from "../kinds/sensor";
 import { InputStatus } from "./InputStatus";
 import { ScrollList } from "./ScrollList";
 import { SensorList } from "./sensors";
+import { spread } from "./spread";
 import { defineWidget, kindData, type WidgetProps } from "./types";
 
 export interface Size {
@@ -79,12 +80,16 @@ function useBoxSize() {
   return { ref, size };
 }
 
+// A pin has no room for the scale's letter, and homedash.sensor fixes it to
+// °C. The list beside the plan shows the unit in full.
+const pinUnit = (unit: string) => (unit === "°C" ? "°" : unit);
+
 function Reading({ m, text }: { m: Measurement; text: Catalog }) {
   const value = new Intl.NumberFormat(text.locale, { maximumFractionDigits: 1 });
   return (
-    <span className="plan-reading">
+    <span className="plan-reading" data-quantity={m.quantity}>
       {m.value === null ? "–" : value.format(m.value)}
-      <span className="unit">{m.unit}</span>
+      <span className="unit">{pinUnit(m.unit)}</span>
     </span>
   );
 }
@@ -113,6 +118,50 @@ function PinView({
           ))}
         </span>
       )}
+    </div>
+  );
+}
+
+// Pins places each marker on its point, then moves apart those whose
+// rendered boxes would overlap. Sizes come from the DOM, since they depend
+// on the readings' text and the font.
+function Pins({
+  pinList,
+  image,
+  box,
+  text,
+}: {
+  pinList: Pin[];
+  image: Size;
+  box: Size;
+  text: Catalog;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [sizes, setSizes] = useState<Size[]>([]);
+  useLayoutEffect(() => {
+    const next = Array.from(ref.current?.children ?? [], (el) => ({
+      width: (el as HTMLElement).offsetWidth,
+      height: (el as HTMLElement).offsetHeight,
+    }));
+    setSizes((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next));
+  });
+  const placed = spread(
+    pinList.map((p, i) => ({
+      ...markerAt(image, box, p.marker),
+      ...(sizes[i] ?? { width: 0, height: 0 }),
+    })),
+    box,
+  );
+  return (
+    <div ref={ref}>
+      {pinList.map((p, i) => (
+        <PinView
+          key={p.marker.id}
+          pin={p}
+          at={{ left: placed[i]?.left ?? 0, top: placed[i]?.top ?? 0 }}
+          text={text}
+        />
+      ))}
     </div>
   );
 }
@@ -153,13 +202,9 @@ function Plan({
           onError={() => setLoaded({ file })}
         />
       )}
-      {r &&
-        state?.size &&
-        !badSize &&
-        !failed &&
-        pinList.map((p) => (
-          <PinView key={p.marker.id} pin={p} at={markerAt(image, size, p.marker)} text={text} />
-        ))}
+      {r && state?.size && !badSize && !failed && (
+        <Pins pinList={pinList} image={image} box={size} text={text} />
+      )}
       {badSize && <p className="plan-error">{fill(text.floorplan.sizeMismatch, { file })}</p>}
       {failed && <p className="plan-error">{fill(text.floorplan.loadFailed, { file })}</p>}
     </div>

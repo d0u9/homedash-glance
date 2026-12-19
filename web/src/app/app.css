@@ -18,6 +18,11 @@
   --accent: #0071e3;
   --up: #30a46c;
   --down: #e5484d;
+  /* Readings by quantity; one without a colour keeps the text colour. */
+  --q-temperature: #b83200;
+  --q-humidity: #0057b8;
+  --q-pressure: #7135a8;
+  --q-co2: #1c6b3a;
   --off: #e5484d;
   /* The system font: SF Pro and PingFang SC on Apple. */
   font-family:
@@ -34,6 +39,10 @@
     --muted: #8e8e93;
     --line: #38383a;
     --accent: #0a84ff;
+    --q-temperature: #ff9f6b;
+    --q-humidity: #6cb6ff;
+    --q-pressure: #c9a0f5;
+    --q-co2: #6fd08c;
   }
 }
 body {
@@ -511,6 +520,20 @@ main[lang^="zh"] .spark.down path {
   overflow: hidden;
 }
 
+/* Readings wear their quantity's colour, in lists and on the plan alike. */
+[data-quantity="temperature"] {
+  color: var(--q-temperature);
+}
+[data-quantity="humidity"] {
+  color: var(--q-humidity);
+}
+[data-quantity="pressure"] {
+  color: var(--q-pressure);
+}
+[data-quantity="co2"] {
+  color: var(--q-co2);
+}
+
 /* Floor plan: the image is placed by imageRect, markers by markerAt. */
 .floorplan {
   display: grid;
@@ -535,18 +558,42 @@ main[lang^="zh"] .spark.down path {
 .plan-image {
   position: absolute;
 }
+/* A tight plate, since a plan has little room. Its colours ignore the theme,
+   as the image under it does. What keeps text this small readable: black on
+   an opaque plate, no light weights, looser letters, and the stems left at
+   full thickness (antialiased thins them). */
 .plan-pin {
+  --q-temperature: #b83200;
+  --q-humidity: #0057b8;
+  --q-pressure: #7135a8;
+  --q-co2: #1c6b3a;
   position: absolute;
   transform: translate(-50%, -50%);
   display: flex;
   flex-direction: column;
   align-items: center;
   white-space: nowrap;
-  background: var(--bg);
-  border-radius: 999px;
-  padding: 0.15rem 0.6rem;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+  font-size: 10px;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+  -webkit-font-smoothing: auto;
+  color: #000;
+  background: #eef2f7;
+  border-radius: 3px;
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.25);
+  padding: 1px 3px;
   font-variant-numeric: tabular-nums;
+}
+.plan-pin .plan-more {
+  font-size: inherit;
+  color: inherit;
+}
+.plan-pin .plan-more .plan-reading {
+  font-weight: 500;
+}
+.plan-pin .unit {
+  font-size: inherit;
+  color: inherit;
 }
 .plan-pin.offline {
   opacity: 0.6;

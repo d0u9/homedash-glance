@@ -30,7 +30,7 @@ function Row({ m, text }: { m: Measurement; text: Catalog }) {
       {m.value === null ? (
         <span className="muted small">{text.sensor.offline}</span>
       ) : (
-        <span className="sensor-value">
+        <span className="sensor-value" data-quantity={m.quantity}>
           {value.format(m.value)}
           <span className="unit">{m.unit}</span>
         </span>

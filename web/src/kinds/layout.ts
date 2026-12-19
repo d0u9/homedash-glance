@@ -3,7 +3,7 @@
 export type Fraction = number;
 
 /**
- * Markers placed on a floor plan image. A point is a fraction of the image's width and height from its top-left corner, and a marker is centred on it. The image is shown whole and keeps its aspect ratio (CSS object-fit: contain); vectors.json fixes the arithmetic.
+ * Markers placed on a floor plan image. A point is a fraction of the image's width and height from its top-left corner, and a marker is centred on it; a consumer may move markers that would overlap just far enough apart. The image is shown whole and keeps its aspect ratio (CSS object-fit: contain); vectors.json fixes the arithmetic.
  */
 export interface HomedashLayout {
   floorplan: {
