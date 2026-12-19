@@ -1,0 +1,8 @@
+# Untracked files only: leaving out a tracked one marks the build dirty.
+bin
+web/dist/*
+!web/dist/.gitkeep
+web/plugin-types
+**/node_modules
+**/.env*
+**/.DS_Store

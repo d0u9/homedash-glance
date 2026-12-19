@@ -48,6 +48,16 @@ Check a configuration without serving:
 bin/homedash-glance check -config path/to/config.yaml
 ```
 
+## Run the container
+
+```bash
+docker run -p 8080:8080 -v ./config:/etc/homedash-glance:ro ghcr.io/d0u9/homedash-glance
+```
+
+`config/` holds `config.yaml` and the directories it names, readable by
+user 65532. In it, listen on `0.0.0.0:8080` and allow the host name your
+browser uses. The program writes no files.
+
 There is no login. `server.allowed_hosts` limits the host names it answers
 to, not who can connect: keep it on a network you trust.
 
