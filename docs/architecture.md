@@ -757,42 +757,43 @@ homedash-glance/
 
 ## 17. Testing and Acceptance
 
-Not yet implemented; the following validation plan must be executed.
+The last column names the tests that cover each scenario. A scenario marked
+“None” has no test, for the reason given.
 
-| Scenario | Expected Behavior |
-| --- | --- |
-| Startup with no browsers | Empty cache, no subscriptions, no requests |
-| First browser connects | Subscribe, GET initial data after verification, push it to the browser |
-| Concurrent connections | Subscribe only once per Source, with at most one pull in flight |
-| Verification does not arrive within 30 seconds | `subscribe_failed`, retry with backoff, visible in Diagnostics |
-| GET result arrives after a newer push delivery | Discard the older version |
-| Invalid signature / timestamp outside the 5-minute tolerance / obsolete key | Reject delivery; cache remains unchanged |
-| All browsers disconnect | Stop renewing subscriptions; continue accepting deliveries until expiration |
-| Browser returns before subscription expiration | Do not resubscribe or reread data |
-| Browser returns after subscription expiration | Resubscribe and read data |
-| One push delivery is missed | Recover via fallback GET |
-| Pull failure / max_silence exceeded | Retain old data and mark it as erroneous or stale |
-| Expiration based on observed_at | Previously observed data retrieved from upstream is correctly displayed as stale |
-| Subscribe concurrent with commits | No missed changes; revision increases |
-| Empty batch in coalescing subscriptions | Do not send it |
-| Slow client | Coalesce updates without blocking other clients |
-| Nothing scheduled | No busy looping |
-| Invalid Host | 403 |
-| Unknown path under `/api/` | 404 JSON |
-| Concurrent detail requests | Coalesce into one upstream request; return 304 when ETag is unchanged |
-| Detail cache exceeds limit | Evict the least recently used entries |
-| Shutdown | Cancel requests and timers; no goroutine leaks |
-| Input or snapshot modified externally | Internal cache remains unchanged |
-| Public boundary | Do not expose credentials, addresses, or raw error messages |
-| Contract violation / kind or version mismatch | The affected Source reports `rejected` or `contract_mismatch` and retains old data |
-| build_id changes | Reload the page once |
-| JSON null / false / 0 / missing | Clear, distinct behavior for each case |
-| number transformation | `""`, `null`, `"0x1A"`, and `unavailable` are invalid |
-| Weekly bar aggregation | Holiday weeks, weeks spanning year boundaries, and weeks in progress follow the rules |
-| Renderer selection | Select a Renderer supporting all series types; display unsupported if none exists |
-| Local Binding error | Does not affect other Widgets |
-| Heartbeat watchdog / hidden disconnection / freeze / online / pageshow | Close or reconnect according to Section 11.2 |
-| Server recovers after returning a non-200 response | Client reconnects with backoff |
+| Scenario | Expected Behavior | Tests |
+| --- | --- | --- |
+| Startup with no browsers | Empty cache, no subscriptions, no requests | `TestPullOnlyWhileWatched`, `TestWatcherFollowsClients` |
+| First browser connects | Subscribe, GET initial data after verification, push it to the browser | `TestSubscribeGetAndPush`, `TestPullOnlyWhileWatched` |
+| Concurrent connections | Subscribe only once per Source, with at most one pull in flight | `TestClientsShareOneFetchAndShutdownCancelsIt`; one Watcher per Source by construction |
+| Verification does not arrive within 30 seconds | `subscribe_failed`, retry with backoff, visible in Diagnostics | `TestVerificationDeadline`, `TestWatcherFailureRestartsWithBackoff` |
+| GET result arrives after a newer push delivery | Discard the older version | `TestWatcherFollowsClients`, `TestEqualVersionConfirms` |
+| Invalid signature / timestamp outside the 5-minute tolerance / obsolete key | Reject delivery; cache remains unchanged | `TestSignatureVectors`, `TestReturnAfterExpirySubscribesAnew` |
+| All browsers disconnect | Stop renewing subscriptions; continue accepting deliveries until expiration | `TestSubscribeGetAndPush`, `TestWatcherFollowsClients` |
+| Browser returns before subscription expiration | Renew with the same secret; do not reread data | `TestRenewKeepsSecretAndSkipsGet` |
+| Browser returns after subscription expiration | Resubscribe and read data | `TestReturnAfterExpirySubscribesAnew` |
+| One push delivery is missed | Recover via fallback GET | `TestResyncRecoversMissedPush` |
+| Pull failure / max_silence exceeded | Retain old data and mark it as erroneous or stale | `TestFailureKeepsDataAndBacksOff`, `TestExpired`, `freshness.test.ts` |
+| Expiration based on observed_at | Previously observed data retrieved from upstream is correctly displayed as stale | `TestPrepare`, `TestExpired` |
+| Subscribe concurrent with commits | No missed changes; revision increases | `TestSubscribeDuringCommits` |
+| Empty batch in coalescing subscriptions | Do not send it | `TestSubscribeThenCoalescedUpdates` (the core); the skip in `events.go` is kept by review |
+| Slow client | Coalesce updates without blocking other clients | `TestSubscribeThenCoalescedUpdates` |
+| Nothing scheduled | No busy looping | `TestNoWakeupWithoutClients` |
+| Invalid Host | 403 | `TestHostCheck` |
+| Unknown path under `/api/` | 404 JSON | `TestUnknownAPIPathIsJSON404` |
+| Concurrent detail requests | Coalesce into one upstream request; return 304 when ETag is unchanged | `TestDetailCoalesces`, `TestDetails` in `httpapi` |
+| Detail cache exceeds limit | Evict the least recently used entries | `TestDetailCache` |
+| Shutdown | Cancel requests and timers; no goroutine leaks | `TestClientsShareOneFetchAndShutdownCancelsIt`, `TestEventsSnapshotHeartbeatAndClose` |
+| Input or snapshot modified externally | Internal cache remains unchanged | `TestCacheIsIsolated` |
+| Public boundary | Do not expose credentials, addresses, or raw error messages | `TestPublicConfig`, `TestMappedRejectionDoesNotQuoteData` |
+| Contract violation / kind or version mismatch | The affected Source reports `rejected` or `contract_mismatch` and retains old data | `TestPrepare`, `TestMismatchNamesBothVersions`, `TestEqualVersionConfirms` |
+| build_id changes | Reload the page once | `client.test.ts`, `lifecycle.test.ts` |
+| JSON null / false / 0 / missing | Clear, distinct behavior for each case | `resolve.test.ts`, `jsonptr.test.ts` |
+| number transformation | `""`, `null`, `"0x1A"`, and `unavailable` are invalid | `resolve.test.ts` |
+| Weekly bar aggregation | Holiday weeks, weeks spanning year boundaries, and weeks in progress follow the rules | None: not implemented |
+| Renderer selection | Select a Renderer supporting all series types; display unsupported if none exists | None: not implemented |
+| Local Binding error | Does not affect other Widgets | `WidgetHost.test.tsx` for configuration errors; none for a widget that throws, because the error boundary needs a DOM |
+| Heartbeat watchdog / hidden disconnection / freeze / online / pageshow | Close or reconnect according to Section 11.2 | `client.test.ts`, `lifecycle.test.ts` |
+| Server recovers after returning a non-200 response | Client reconnects with backoff | `client.test.ts` |
 
 - Scheduling and race tests use `testing/synctest` and channel-based Fake Fetcher / Fake Watcher implementations. HTTP, SSE, and WebSub callback tests use `httptest`.
 - Protocol, JSON Pointer, Freshness, and weekly bar aggregation use shared vectors in `testdata/`.

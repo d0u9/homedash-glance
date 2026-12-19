@@ -1,0 +1,57 @@
+# homedash-glance
+
+A glanceable live dashboard for any screen. One Go binary reads data from
+any producer that speaks its [contracts](contracts/), keeps it in memory and
+pushes it to browsers over SSE. There is no database, and nothing is fetched
+until a browser is connected.
+
+Widgets: calendar, weather, markets, floor plan, sensors, news and more,
+plus your own as [plugins](docs/plugins.md).
+
+## Try the demo
+
+You need Go and Node.js. The demo shows invented data.
+
+```bash
+make build
+```
+
+Serve the sample data, and leave it running:
+
+```bash
+python3 -m http.server 8090 --bind 127.0.0.1 --directory examples/demo
+```
+
+In another terminal:
+
+```bash
+bin/homedash-glance -config examples/demo/config.yaml
+```
+
+Open http://127.0.0.1:8080/.
+
+## Use your own data
+
+Write a configuration file; [the demo's](examples/demo/config.yaml) is a
+starting point, and the [schema](contracts/config/schema.json) lists every
+key. Each source names a contract and where to read it:
+
+- **Pull** an HTTP address at an interval, **subscribe** over WebSub, or read
+  a **file**.
+- A producer that sends another format needs a jq mapping. See the
+  [weather recipe](examples/recipes/open-meteo-weather/).
+- Secrets are read from environment variables, named by the `*_env` keys.
+
+Check a configuration without serving:
+
+```bash
+bin/homedash-glance check -config path/to/config.yaml
+```
+
+There is no login. `server.allowed_hosts` limits the host names it answers
+to, not who can connect: keep it on a network you trust.
+
+## Develop
+
+`make check` runs every check. The [architecture](docs/architecture.md)
+describes the target design, parts of which are not built yet.

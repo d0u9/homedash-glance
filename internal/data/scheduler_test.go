@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -153,5 +154,48 @@ func TestBackoff(t *testing.T) {
 		if got := backoff(tc.interval, tc.failures); got != tc.want {
 			t.Errorf("backoff(%v, %d) = %v, want %v", tc.interval, tc.failures, got, tc.want)
 		}
+	}
+}
+
+// blockingFetcher holds every request until its context ends.
+type blockingFetcher struct{ calls atomic.Int32 }
+
+func (f *blockingFetcher) Fetch(ctx context.Context) (Sample, error) {
+	f.calls.Add(1)
+	<-ctx.Done()
+	return Sample{}, ctx.Err()
+}
+
+// Two clients share one request in flight, and shutdown cancels it: the
+// bubble fails if Run or the fetch leaves a goroutine behind.
+func TestClientsShareOneFetchAndShutdownCancelsIt(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		f := &blockingFetcher{}
+		svc := newTestService(f)
+		ctx, cancel := context.WithCancel(t.Context())
+		done := make(chan struct{})
+		go func() { svc.Run(ctx); close(done) }()
+		for range 2 {
+			if _, _, err := svc.Subscribe(); err != nil {
+				t.Fatal(err)
+			}
+			synctest.Wait()
+		}
+		if n := f.calls.Load(); n != 1 {
+			t.Fatalf("%d requests in flight, want 1", n)
+		}
+		start := time.Now()
+		cancel()
+		<-done
+		if time.Since(start) != 0 {
+			t.Fatal("shutdown waited for the request timeout")
+		}
+	})
+}
+
+func TestNoWakeupWithoutClients(t *testing.T) {
+	svc := newTestService(&fakeFetcher{})
+	if p := svc.plan(t.Context(), time.Now()); p.hasNext || len(p.due) != 0 {
+		t.Fatalf("idle plan %+v, want nothing scheduled", p)
 	}
 }

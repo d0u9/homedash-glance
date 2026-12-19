@@ -2,6 +2,8 @@ package data
 
 import (
 	"log/slog"
+	"strconv"
+	"sync"
 	"testing"
 )
 
@@ -59,4 +61,59 @@ func TestCancelRemovesClient(t *testing.T) {
 	if s.Clients() != 0 {
 		t.Fatalf("clients %d, want 0", s.Clients())
 	}
+}
+
+func TestCacheIsIsolated(t *testing.T) {
+	spec := testSource().spec
+	svc := NewService([]SourceSpec{spec}, slog.New(slog.DiscardHandler))
+	sample := env("1", `{"v":1}`)
+	if err := (sourceSink{s: svc, src: svc.sources[spec.ID]}).Accept(sample); err != nil {
+		t.Fatal(err)
+	}
+	clear(sample.Payload)
+	_, snap, _ := svc.Subscribe()
+	if got := string(snap.Sources[spec.ID].Current.Data); got != `{"v":1}` {
+		t.Fatalf("changing the input changed the cache: %q", got)
+	}
+	delete(snap.Sources, spec.ID)
+	if _, again, _ := svc.Subscribe(); again.Sources[spec.ID].Current == nil {
+		t.Fatal("changing a snapshot changed the cache")
+	}
+}
+
+// Every client that subscribes while commits run sees each later revision:
+// its snapshot and drained batches end at the last state.
+func TestSubscribeDuringCommits(t *testing.T) {
+	const commits = 500
+	s := NewService(nil, slog.New(slog.DiscardHandler))
+	var wg sync.WaitGroup
+	wg.Go(func() {
+		for i := range commits {
+			s.commit("a", SourceState{Current: &CachedSample{DataVersion: strconv.Itoa(i + 1)}})
+		}
+	})
+	for range 20 {
+		wg.Go(func() {
+			sub, snap, _ := s.Subscribe()
+			defer sub.Cancel()
+			rev := snap.Revision
+			state := snap.Sources["a"]
+			for rev < commits {
+				<-sub.Notify()
+				batch := sub.Drain()
+				if len(batch.Sources) == 0 {
+					continue
+				}
+				if batch.Revision <= rev {
+					t.Errorf("revision %d after %d", batch.Revision, rev)
+					return
+				}
+				rev, state = batch.Revision, batch.Sources["a"]
+			}
+			if state.Current.DataVersion != strconv.Itoa(commits) {
+				t.Errorf("ended at version %s", state.Current.DataVersion)
+			}
+		})
+	}
+	wg.Wait()
 }
