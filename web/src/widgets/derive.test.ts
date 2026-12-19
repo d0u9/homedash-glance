@@ -83,9 +83,9 @@ test("weather codes, hours and ranges", () => {
 test("prices and changes are written in the locale, a missing one as a dash", () => {
   expect(formatPrice(1234.5, "en")).toBe("1,235");
   expect(formatPrice(null, "en")).toBe("–");
-  expect(formatChange(1.234, "en")).toBe("+1.23%");
-  expect(formatChange(0, "en")).toBe("0.00%");
-  expect(formatChange(null, "en")).toBe("–");
+  expect(formatChange(1.234, false, "en")).toBe("+1.23%");
+  expect(formatChange(0, false, "en")).toBe("0.00%");
+  expect(formatChange(null, false, "en")).toBe("–");
 });
 
 test("ago picks the largest whole unit", () => {

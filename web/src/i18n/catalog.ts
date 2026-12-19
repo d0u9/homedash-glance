@@ -74,7 +74,16 @@ export interface Catalog {
     air: string;
     now: string;
   };
-  quote: { all: string; trading: string; closed: string; flip: string; flipMark: string };
+  quote: {
+    all: string;
+    trading: string;
+    closed: string;
+    flip: string;
+    flipMark: string;
+    unit: string;
+    pctMark: string;
+    amountMark: string;
+  };
   sensor: { offline: string };
   placeholder: { building: string };
   list: { more: string; start: string };

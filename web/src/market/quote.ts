@@ -42,3 +42,6 @@ export function invert(ins: Instrument): Instrument {
     week: { points: ins.week.points.map(([t, v]): [string, number | null] => [t, inverse(v)]) },
   };
 }
+
+export const delta = (price: number | null, base: number | null) =>
+  price === null || base === null ? null : price - base;

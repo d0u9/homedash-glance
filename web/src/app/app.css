@@ -322,10 +322,15 @@ pre {
   flex-direction: column;
   min-height: 0;
 }
+.mk-head {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 4px;
+}
 .mk-ranges {
+  flex: 1;
   display: flex;
   gap: 2px;
-  margin-bottom: 4px;
   padding: 2px;
   border-radius: 7px;
   background: var(--bg);
@@ -339,6 +344,18 @@ pre {
   background: none;
   border: 0;
   border-radius: 5px;
+  cursor: pointer;
+}
+.mk-unit {
+  min-width: 2.2em;
+  margin-left: auto;
+  padding: 1px 6px;
+  font: inherit;
+  font-size: var(--fs-m);
+  color: var(--text);
+  background: var(--bg);
+  border: 0;
+  border-radius: 7px;
   cursor: pointer;
 }
 .mk-ranges button.on {
@@ -392,6 +409,8 @@ pre {
   cursor: pointer;
 }
 .chg {
+  overflow: hidden;
+  white-space: nowrap;
   padding: 1px 0;
   border-radius: 5px;
   text-align: center;

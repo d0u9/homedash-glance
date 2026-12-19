@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Instrument } from "../kinds/quote";
-import { formatPrice } from "../market/format";
+import { formatChange, formatPrice } from "../market/format";
 import { invert, pairLabel } from "../market/quote";
 import { rangeCloses, rangeStart } from "../market/range";
 import { series } from "./markets";
@@ -82,4 +82,21 @@ test("a week comes from the quote's own intraday series, flipped with it", () =>
   const w = series(aud, "1W", null, false);
   expect([w.points.length, w.base, w.pct]).toEqual([2, 2, 150]);
   expect(series(invert(aud), "1W", null, true).base).toBe(0.5);
+});
+
+test("changes keep precision and signs", () => {
+  expect(formatChange(1.234, false, "en")).toBe("+1.23%");
+  expect(formatChange(-11.54, false, "en")).toBe("-11.5%");
+  expect(formatChange(197.49, false, "en")).toBe("+197%");
+  expect(formatChange(3800.08, false, "en")).toBe("+3.8K%");
+  expect(formatChange(327326.4, false, "zh-CN")).toBe("+327K%");
+  expect(formatChange(6885, true, "en")).toBe("+6.89K");
+  expect(formatChange(0.012345, true, "en")).toBe("+0.0123");
+  expect(formatChange(null, true, "en")).toBe("–");
+});
+
+test.each(["en", "zh-CN"])("changes use uppercase compact suffixes in %s", (locale) => {
+  expect(formatChange(1000, true, locale)).toBe("+1K");
+  expect(formatChange(-1250000, false, locale)).toBe("-1.25M%");
+  expect(formatChange(2500000000, true, locale)).toBe("+2.5B");
 });

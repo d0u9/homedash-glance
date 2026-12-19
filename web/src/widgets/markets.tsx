@@ -6,7 +6,7 @@ import { type Catalog, fill } from "../i18n/catalog";
 import type { HomedashBars } from "../kinds/bars";
 import type { Instrument } from "../kinds/quote";
 import { formatChange, formatPrice } from "../market/format";
-import { changePct, inverse, invert, pairLabel, pct, trading } from "../market/quote";
+import { changePct, delta, inverse, invert, pairLabel, pct, trading } from "../market/quote";
 import { type Range, rangeCloses, ranges } from "../market/range";
 import { InputStatus, Updated } from "./InputStatus";
 import { ScrollList } from "./ScrollList";
@@ -30,6 +30,7 @@ interface Series {
   points: Point[];
   base: number | null;
   pct: number | null;
+  change: number | null; // price less base, in the instrument's currency
   loading: boolean;
 }
 
@@ -46,17 +47,36 @@ export function series(
   if (range === "1W") {
     const points = ins.week.points.map(([t, v]): Point => [Date.parse(t), v]);
     const first = points.find(([, v]) => v !== null)?.[1] ?? null;
-    return { points, base: first, pct: pct(ins.price, first), loading: false };
+    return {
+      points,
+      base: first,
+      pct: pct(ins.price, first),
+      change: delta(ins.price, first),
+      loading: false,
+    };
   }
   if (range === "1D" || !state) {
     const points = ins.spark.points.map(([t, v]): Point => [Date.parse(t), v]);
-    return { points, base: ins.previous_close, pct: changePct(ins), loading: false };
+    return {
+      points,
+      base: ins.previous_close,
+      pct: changePct(ins),
+      change: delta(ins.price, ins.previous_close),
+      loading: false,
+    };
   }
-  if (state.status !== "ok") return { points: [], base: null, pct: null, loading: true };
+  if (state.status !== "ok")
+    return { points: [], base: null, pct: null, change: null, loading: true };
   const closes = rangeCloses(state.sample.data as HomedashBars, range);
   const points = closes.map(([t, v]): Point => [t, flip ? inverse(v) : v]);
   const first = points[0]?.[1] ?? null;
-  return { points, base: first, pct: pct(ins.price, first), loading: false };
+  return {
+    points,
+    base: first,
+    pct: pct(ins.price, first),
+    change: delta(ins.price, first),
+    loading: false,
+  };
 }
 
 interface RowProps {
@@ -66,11 +86,12 @@ interface RowProps {
   canFlip: boolean;
   flipped: boolean;
   onFlip: () => void;
+  asAmount: boolean;
   now: number;
   text: Catalog;
 }
 
-function Row({ ins: raw, range, detail, canFlip, flipped, onFlip, now, text }: RowProps) {
+function Row({ ins: raw, range, detail, canFlip, flipped, onFlip, asAmount, now, text }: RowProps) {
   const ins = flipped ? invert(raw) : raw;
   const s = series(ins, range, detail, flipped);
   const up = (s.pct ?? 0) >= 0;
@@ -95,7 +116,7 @@ function Row({ ins: raw, range, detail, canFlip, flipped, onFlip, now, text }: R
       />
       <span className="num">{formatPrice(ins.price, text.locale)}</span>
       <span className={`chg ${s.pct === null ? "" : up ? "up" : "down"}`}>
-        {formatChange(s.pct, text.locale)}
+        {formatChange(asAmount ? s.change : s.pct, asAmount, text.locale)}
       </span>
     </div>
   );
@@ -119,11 +140,13 @@ function RangeSwitch({ range, onPick, text }: RangeSwitchProps) {
   );
 }
 
-// Markets lists instruments: a range switch when daily bars are bound,
-// and a flip per row for currency pairs.
+// Markets lists instruments: a range switch when daily bars are bound, a
+// switch between the change in percent and as an amount, and a flip per row
+// for currency pairs.
 function Markets({ inputs, options, now, text, detail }: WidgetProps<Options>) {
   const [range, setRange] = useState<Range>("1D");
   const [flipped, setFlipped] = useState<ReadonlySet<string>>(new Set());
+  const [asAmount, setAsAmount] = useState(false);
   const input = inputs.data;
   if (!input) return null;
   const items = kindData(input, "homedash.quote")?.items ?? [];
@@ -137,7 +160,17 @@ function Markets({ inputs, options, now, text, detail }: WidgetProps<Options>) {
   return (
     <div className="markets">
       <Updated input={input} now={now} text={text} />
-      {history && <RangeSwitch range={range} onPick={setRange} text={text} />}
+      <div className="mk-head">
+        {history && <RangeSwitch range={range} onPick={setRange} text={text} />}
+        <button
+          type="button"
+          className="mk-unit"
+          onClick={() => setAsAmount((a) => !a)}
+          aria-label={text.quote.unit}
+        >
+          {asAmount ? text.quote.amountMark : text.quote.pctMark}
+        </button>
+      </div>
       <ScrollList text={text} className="mk-rows">
         {items.map((ins) => (
           <Row
@@ -148,6 +181,7 @@ function Markets({ inputs, options, now, text, detail }: WidgetProps<Options>) {
             canFlip={options.pairs && ins.pair !== null}
             flipped={flipped.has(ins.id)}
             onFlip={() => flip(ins.id)}
+            asAmount={asAmount}
             now={now}
             text={text}
           />
