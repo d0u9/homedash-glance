@@ -3,19 +3,9 @@ import { createRoot } from "react-dom/client";
 import { App } from "./app/App";
 import { Client } from "./data/client";
 import { DetailStore } from "./data/details";
-import { attachLifecycle } from "./data/lifecycle";
+import { attachLifecycle, reloadOnce } from "./data/lifecycle";
 import { Store } from "./data/store";
 import { bootstrap } from "./plugins/loader";
-
-const RELOADED_KEY = "homedash.reloadedFor";
-
-// reloadOnce reloads after a server upgrade, at most once per build, so a
-// page that still sees a mismatch cannot loop.
-function reloadOnce(buildId: string) {
-  if (sessionStorage.getItem(RELOADED_KEY) === buildId) return;
-  sessionStorage.setItem(RELOADED_KEY, buildId);
-  location.reload();
-}
 
 async function start() {
   const plugins = await bootstrap();

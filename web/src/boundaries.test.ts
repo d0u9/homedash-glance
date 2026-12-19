@@ -23,7 +23,7 @@ it("market computation depends on kinds, time and the chart's point type only", 
 // is handed what it needs.
 const owners: [string, RegExp, string[]][] = [
   ["console", /\bconsole\./, []],
-  ["storage", /\b(localStorage|sessionStorage|indexedDB)\b/, ["data/lifecycle.ts", "main.tsx"]],
+  ["storage", /\b(localStorage|sessionStorage|indexedDB)\b/, ["data/lifecycle.ts"]],
   ["event streams", /\bEventSource\(/, ["main.tsx"]],
   ["requests", /\bfetch\(|\bXMLHttpRequest\b/, ["main.tsx", "plugins/loader.ts"]],
 ];
