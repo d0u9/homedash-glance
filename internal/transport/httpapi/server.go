@@ -30,6 +30,7 @@ type Options struct {
 	Listen       string
 	AllowedHosts []string
 	Heartbeat    time.Duration
+	MaxClients   int // event streams open at once; further ones get 503
 	BuildID      string
 	PublicConfig any // sent in every snapshot; holds no secrets
 	Static       fs.FS
@@ -58,7 +59,7 @@ func New(svc *data.Service, opts Options) *http.Server {
 			http.ServeFileFS(w, r, opts.Static, legacyPage)
 		})))
 	}
-	mux.HandleFunc("GET /api/v1/events", a.events)
+	mux.HandleFunc("GET /api/v1/events", limitStreams(opts.MaxClients, a.events))
 	mux.HandleFunc("GET /api/v1/status", a.status)
 	mux.HandleFunc("GET /api/v1/plugins", a.listPlugins)
 	mux.HandleFunc("GET /api/v1/details/{name}/{key}", a.details)

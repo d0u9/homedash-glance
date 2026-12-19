@@ -6,7 +6,9 @@
       "dash.example.test"
     ],
     "heartbeat": "15s",
-    "callback_base": "http://dash.example.test:8080"
+    "callback_base": "http://dash.example.test:8080",
+    "max_clients": 50,
+    "memory_limit_mib": 300
   },
   "log": {
     "level": "info",

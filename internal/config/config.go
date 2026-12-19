@@ -3,6 +3,7 @@ package config
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -49,6 +50,9 @@ type Server struct {
 	AllowedHosts []string      `yaml:"allowed_hosts"`
 	Heartbeat    time.Duration `yaml:"heartbeat"`     // 0 means the default
 	CallbackBase string        `yaml:"callback_base"` // how producers reach this server
+	MaxClients   int           `yaml:"max_clients"`   // 0 means the default
+	// MemoryLimitMiB is the soft limit given to the Go runtime; 0 means the default.
+	MemoryLimitMiB int `yaml:"memory_limit_mib"`
 }
 
 // localePattern accepts BCP 47 language tags. Which locales have
@@ -57,6 +61,21 @@ var localePattern = regexp.MustCompile(`^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$`)
 
 // defaultHeartbeat is the SSE heartbeat period when none is written.
 const defaultHeartbeat = 15 * time.Second
+
+const (
+	defaultMaxClients  = 50
+	defaultMemoryLimit = 300
+)
+
+// ClientLimit is how many browsers may hold an event stream at once.
+func (s Server) ClientLimit() int {
+	return cmp.Or(s.MaxClients, defaultMaxClients)
+}
+
+// MemoryLimitBytes is the soft memory limit of the whole process.
+func (s Server) MemoryLimitBytes() int64 {
+	return int64(cmp.Or(s.MemoryLimitMiB, defaultMemoryLimit)) << 20
+}
 
 // HeartbeatInterval is the configured heartbeat, or the default.
 func (s Server) HeartbeatInterval() time.Duration {
@@ -161,9 +180,31 @@ func (c Config) Validate() error {
 	if l := c.Client.Locale; l != "" && !localePattern.MatchString(l) {
 		errs = append(errs, fmt.Errorf("client.locale: want a BCP 47 tag such as en or zh-CN, got %q", l))
 	}
+	errs = append(errs, c.validateLimits()...)
 	errs = append(errs, c.validateConnections()...)
 	errs = append(errs, c.validateSources()...)
 	errs = append(errs, c.validateDetails()...)
 	errs = append(errs, c.validateDashboard()...)
 	return errors.Join(errs...)
+}
+
+// validateLimits checks the client and memory limits. Detail caches that
+// may fill the memory limit on their own would leave the garbage collector
+// running all the time, so they are refused.
+func (c Config) validateLimits() []error {
+	var errs []error
+	if c.Server.MaxClients < 0 {
+		errs = append(errs, errors.New("server.max_clients: must be positive"))
+	}
+	if c.Server.MemoryLimitMiB < 0 {
+		return append(errs, errors.New("server.memory_limit_mib: must be positive"))
+	}
+	var caches int64
+	for _, d := range c.Details {
+		caches += int64(d.CacheBytes())
+	}
+	if limit := c.Server.MemoryLimitBytes(); caches >= limit {
+		errs = append(errs, fmt.Errorf("server.memory_limit_mib: %d MiB must exceed the detail caches' total of %d MiB", limit>>20, caches>>20))
+	}
+	return errs
 }

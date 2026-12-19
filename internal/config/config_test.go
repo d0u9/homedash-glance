@@ -78,3 +78,24 @@ func TestValidateKinds(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestLimits(t *testing.T) {
+	server := Server{Listen: ":8080", AllowedHosts: []string{"a"}}
+	if server.ClientLimit() != 50 || server.MemoryLimitBytes() != 300<<20 {
+		t.Fatalf("defaults %d clients, %d bytes", server.ClientLimit(), server.MemoryLimitBytes())
+	}
+	server.MaxClients, server.MemoryLimitMiB = 2, 64
+	if server.ClientLimit() != 2 || server.MemoryLimitBytes() != 64<<20 {
+		t.Fatalf("configured %d clients, %d bytes", server.ClientLimit(), server.MemoryLimitBytes())
+	}
+	details := func(mib int) map[string]Detail { return map[string]Detail{"a": {CacheMiB: mib}, "b": {}} }
+	if errs := (Config{Server: server, Details: details(31)}).validateLimits(); len(errs) != 0 {
+		t.Fatalf("caches of 63 MiB refused: %v", errs)
+	}
+	if errs := (Config{Server: server, Details: details(32)}).validateLimits(); len(errs) != 1 {
+		t.Fatalf("caches of 64 MiB: %v, want one error", errs)
+	}
+	if errs := (Config{Server: Server{MaxClients: -1, MemoryLimitMiB: -1}}).validateLimits(); len(errs) != 2 {
+		t.Fatalf("negative limits: %v, want two errors", errs)
+	}
+}

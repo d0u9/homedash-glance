@@ -41,6 +41,7 @@ func TestEventsSnapshotHeartbeatAndClose(t *testing.T) {
 	srv := httptest.NewServer(New(svc, Options{
 		AllowedHosts: []string{"127.0.0.1"},
 		Heartbeat:    50 * time.Millisecond,
+		MaxClients:   1,
 		BuildID:      "test-build",
 		Static:       fstest.MapFS{},
 	}).Handler)
@@ -83,5 +84,42 @@ func TestUnknownAPIPathIsJSON404(t *testing.T) {
 	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/nope", nil))
 	if rec.Code != http.StatusNotFound || rec.Header().Get("Content-Type") != "application/json" {
 		t.Fatalf("status %d, Content-Type %q", rec.Code, rec.Header().Get("Content-Type"))
+	}
+}
+
+func TestEventsClientLimit(t *testing.T) {
+	svc := data.NewService(nil, slog.New(slog.DiscardHandler))
+	srv := httptest.NewServer(New(svc, Options{
+		AllowedHosts: []string{"127.0.0.1"}, Heartbeat: time.Hour, MaxClients: 1, Static: fstest.MapFS{},
+	}).Handler)
+	defer srv.Close()
+	defer svc.Close()
+	open := func() *http.Response {
+		resp, err := http.Get(srv.URL + "/api/v1/events")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return resp
+	}
+	first := open()
+	if first.StatusCode != http.StatusOK {
+		t.Fatalf("first stream: status %d", first.StatusCode)
+	}
+	second := open()
+	second.Body.Close()
+	if second.StatusCode != http.StatusServiceUnavailable || svc.Clients() != 1 {
+		t.Fatalf("second stream: status %d, %d clients", second.StatusCode, svc.Clients())
+	}
+	// Closing a stream frees its slot once the handler notices.
+	first.Body.Close()
+	for deadline := time.Now().Add(5 * time.Second); ; {
+		resp := open()
+		resp.Body.Close()
+		if resp.StatusCode == http.StatusOK {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the closed stream still holds its slot")
+		}
 	}
 }

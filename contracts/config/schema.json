@@ -30,6 +30,14 @@
             },
             "callback_base": {
               "type": "string"
+            },
+            "max_clients": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "memory_limit_mib": {
+              "type": "integer",
+              "minimum": 1
             }
           },
           "required": [

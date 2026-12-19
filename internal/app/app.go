@@ -102,6 +102,7 @@ func Run(ctx context.Context, configPath string) error {
 		return err
 	}
 	defer closeAssets()
+	debug.SetMemoryLimit(cfg.Server.MemoryLimitBytes())
 	svc := data.NewService(built.specs, log)
 	runCtx, stopRun := context.WithCancel(ctx)
 	defer stopRun()
@@ -111,6 +112,7 @@ func Run(ctx context.Context, configPath string) error {
 		Listen:       cfg.Server.Listen,
 		AllowedHosts: cfg.Server.AllowedHosts,
 		Heartbeat:    cfg.Server.HeartbeatInterval(),
+		MaxClients:   cfg.Server.ClientLimit(),
 		BuildID:      buildID(),
 		PublicConfig: cfg.Public(),
 		Static:       web.Files(),

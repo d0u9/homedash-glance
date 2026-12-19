@@ -8,6 +8,21 @@ import (
 	"time"
 )
 
+// limitStreams answers 503 when every stream slot is taken. The browser
+// retries with backoff, so it gets in once a slot is free.
+func limitStreams(slots int, next http.HandlerFunc) http.HandlerFunc {
+	open := make(chan struct{}, slots)
+	return func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case open <- struct{}{}:
+			defer func() { <-open }()
+			next(w, r)
+		default:
+			http.Error(w, "too many clients", http.StatusServiceUnavailable)
+		}
+	}
+}
+
 // events streams summary state over SSE (architecture §4.2, §9.1).
 func (a *api) events(w http.ResponseWriter, r *http.Request) {
 	sub, snap, err := a.svc.Subscribe()

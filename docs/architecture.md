@@ -318,14 +318,8 @@ server:
   allowed_hosts: [dash.example.test]   # Required; includes the hostname producers use to reach HomeDash
   callback_base: http://dash.example.test:8080       # Address producers use to reach HomeDash for WebSub callbacks
   heartbeat: 15s
-  max_clients: 50
-  fetch_concurrency: 4
-  retry: {min: 5s, max: 5m}
-  memory:
-    limit_mib: 300                   # Sets GOMEMLIMIT
-    summary_cache_mib: 16
-    detail_cache_mib: 200
-    max_entry_mib: 4
+  max_clients: 50                     # Event streams open at once; further ones get 503
+  memory_limit_mib: 300               # Soft limit of the Go runtime; must exceed the sum of details.*.cache_mib
 
 client:                               # Sent with the snapshot
   hidden_disconnect: 5m
@@ -414,7 +408,7 @@ dashboard:
 - Credentials never appear in logs, error messages, or configuration sent to clients.
 - Response headers: CSP `default-src 'self'` (to be confirmed after frontend technology selection); CORS is not enabled.
 - Outbound HTTP: request only configured addresses; restrict redirects to other hosts; `http.Transport` does not read environment variables such as `HTTP_PROXY` (`Proxy: nil`).
-- Limits: callback request body, payload, total cache size, client count, and concurrent pull count.
+- Limits: callback request body, payload, detail cache size, process memory, client count, and concurrent pull count.
 
 ## 7. Backend Modules
 
@@ -495,7 +489,7 @@ type sourceRuntime struct {
 - Copy Payload once at the entry point using `bytes.Clone`; it is immutable thereafter. Snapshots are shallow copies of the map.
 - `observed_at` accepts only RFC 3339. If parsing fails, discard the observation time and record the issue in Diagnostics; accept the data as usual.
 - Freshness (Empty / Fresh / Stale) is derived from `Current` and `ExpiresAt`, not stored.
-- Memory: set `GOMEMLIMIT`; reject writes exceeding the summary cache limit (`too_large`). The detail cache is an LRU measured in bytes; evict least recently used entries when the limit is exceeded, and do not cache individual entries exceeding the limit.
+- Memory: `server.memory_limit_mib` sets the Go runtime's soft memory limit. Summary data needs no total limit of its own: each Source keeps one sample of at most 4 MiB (`too_large` beyond that). Each detail cache is an LRU measured in bytes (`cache_mib`, default 32); evict least recently used entries when the limit is exceeded, and do not cache individual entries exceeding the limit.
 
 ## 9. Synchronization, Scheduling, and Demand
 
@@ -551,14 +545,14 @@ for {
 - A single scheduling goroutine manages pulls, Watcher start/stop, and restarts with backoff.
 - `Subscribe`, `Cancel`, `Accept`, and pull completion signal `wake` (capacity 1).
 - Pull due condition: `active && requestID == 0 && !now.Before(nextRefresh)`.
-- A semaphore limits concurrent network requests; Timeout starts after acquiring the semaphore.
+- A semaphore limits concurrent network requests to 4; Timeout starts after acquiring the semaphore.
 
 ### 9.4 Scheduling Events
 
 | Event | Handling |
 | --- | --- |
 | Successful acquisition / accepted data | Write to cache; clear LastError; reset failures to zero; if `pull` is configured, nextRefresh = now + interval |
-| Acquisition failure | Retain cache; set LastError; increment failures; backoff = `min(retry.max, 10 × interval, retry.min × 2^failures)` |
+| Acquisition failure | Retain cache; set LastError; increment failures; backoff = `min(5m, 10 × interval, 5s × 2^failures)` |
 | In flight | Do not issue a duplicate pull for the same Source |
 
 Public LastError means “current data acquisition failed”; the most recent pull error is retained only in Diagnostics.
@@ -893,8 +887,8 @@ The backend core consists of summary caching, a scheduling loop, the WebSub subs
 | Coalescing subscriptions may send empty batches | Do not send empty batches |
 | Scheduler may busy-loop when nothing is scheduled | Stop the timer when nothing is scheduled |
 | Watcher includes `Fail` | Report failures only through errors returned by `Run`; `Accept` follows the same processing path |
-| Uniform backoff cap | Cap at `min(retry.max, 10 × interval)` |
-| No memory budget | 300 MiB; summary 16 MiB, detail 200 MiB, individual entry 4 MiB; GOMEMLIMIT |
+| Uniform backoff cap | Cap at `min(5m, 10 × interval)` |
+| No memory budget | Soft limit of 300 MiB by default; individual entry 4 MiB; detail caches bounded by bytes |
 | No Binding-level observation time | Add `observed_at_path` to Binding |
 | No `freeze` handling | Close the connection upon `freeze` |
 | Outbound requests may use environment-configured proxies | `Proxy: nil` |
