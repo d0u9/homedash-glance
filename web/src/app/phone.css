@@ -27,9 +27,15 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: none;
   grid-auto-rows: 190px;
-  grid-auto-flow: dense;
   gap: 12px;
   transform: none;
+}
+/* Held sideways most phones have room for two such columns side by side,
+   each about as wide as on a phone held upright. */
+@media (min-width: 700px) {
+  .phone .page-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 .phone .page:last-child .page-grid {
   padding-bottom: 12px;
@@ -40,6 +46,14 @@
 .phone .card-corner {
   top: 14px;
   right: 16px;
+  box-sizing: border-box;
+  max-width: 60%;
+  padding-left: 8px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  /* Covers the end of a title too long to stand beside it. */
+  background: var(--card);
 }
 
 /* Halves that stand side by side on the desktop stand one above the other. */
@@ -63,6 +77,17 @@
 .phone .cal-side h3,
 .phone .cal-side .cal-row {
   order: 2;
+}
+/* A large calendar has room for six weeks only with tight day cells. */
+.phone [data-size="large"] .cal-month {
+  flex: 1;
+}
+.phone [data-size="large"] .day {
+  padding: 0;
+  line-height: 1.1;
+}
+.phone [data-size="large"] .tags {
+  flex: none;
 }
 .phone .weather.wide .wx-now {
   grid-template-columns: minmax(0, 1fr);
@@ -112,6 +137,20 @@
   margin-left: auto;
   line-height: 32px;
 }
+/* A medium card keeps its head on one line; the ranges scroll sideways. */
+.phone [data-size="medium"] .mk-head {
+  flex-wrap: nowrap;
+}
+.phone [data-size="medium"] .mk-ranges {
+  flex: 1;
+  order: 0;
+  min-width: 0;
+  overflow-x: auto;
+}
+.phone [data-size="medium"] .mk-ranges button {
+  flex: none;
+  padding: 1px 8px;
+}
 .phone .mk-row {
   grid-template-columns: 24px minmax(0, 1fr) var(--row-chart-w) auto 64px;
 }
@@ -154,6 +193,10 @@
 }
 .phone .ins-views a {
   line-height: 32px;
+}
+/* What does not fit makes the page longer; it never hides under the chart. */
+.phone .ins > * {
+  flex-shrink: 0;
 }
 .phone .lib-chart {
   flex: 1 0 360px;

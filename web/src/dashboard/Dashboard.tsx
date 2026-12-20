@@ -1,4 +1,4 @@
-import { type CSSProperties, useLayoutEffect, useRef } from "react";
+import { type CSSProperties, useRef } from "react";
 import type { DashboardSpec, PageSpec } from "../config/types";
 import type { DetailState } from "../data/details";
 import type { SourceDTO } from "../data/protocol";
@@ -8,6 +8,7 @@ import { ListReset } from "../widgets/ScrollList";
 import { WidgetHost } from "../widgets/WidgetHost";
 import { gridArea, phoneArea, phoneOrder, placePage } from "./page";
 import { usePageFit, usePager } from "./pager";
+import { type Reading, useReading } from "./scroll";
 
 interface Props {
   registry: WidgetRegistry;
@@ -21,10 +22,10 @@ interface Props {
 }
 
 // Place is where the reader left the dashboard, kept while another page is
-// open: the page on a desktop, the scroll offset on a phone.
+// open: the page on a desktop, the card being read on a phone.
 export interface Place {
   page: { current: number };
-  scroll: { current: number };
+  reading: { current: Reading | null };
 }
 
 type PageProps = Omit<Props, "spec"> & { page: PageSpec; phone?: boolean };
@@ -33,7 +34,7 @@ type PageProps = Omit<Props, "spec"> & { page: PageSpec; phone?: boolean };
 export function Dashboard({ phone, place, ...props }: Props & { phone: boolean; place: Place }) {
   if (!props.spec.pages?.length) return <p>{props.text.noWidgets}</p>;
   return phone ? (
-    <PhonePages {...props} place={place.scroll} />
+    <PhonePages {...props} place={place.reading} />
   ) : (
     <PagedPages {...props} place={place.page} />
   );
@@ -41,19 +42,11 @@ export function Dashboard({ phone, place, ...props }: Props & { phone: boolean; 
 
 // PhonePages shows every page in one column the browser scrolls. It never
 // returns to the start by itself: that would interrupt reading.
-function PhonePages({ spec, place, ...rest }: Props & { place: { current: number } }) {
+function PhonePages({ spec, place, ...rest }: Props & { place: Place["reading"] }) {
   const el = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    el.current?.scrollTo(0, place.current);
-  }, [place]);
+  const onScroll = useReading(el, place);
   return (
-    <div
-      ref={el}
-      className="phone-pages"
-      onScroll={(e) => {
-        place.current = e.currentTarget.scrollTop;
-      }}
-    >
+    <div ref={el} className="phone-pages" onScroll={onScroll}>
       {spec.pages?.map((page, i) => (
         <Page key={i} page={page} phone {...rest} />
       ))}

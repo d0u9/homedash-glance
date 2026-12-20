@@ -175,7 +175,11 @@ type Range = { minValue: number; maxValue: number };
 
 export const renderer: ChartRenderer = {
   mount(el, onHover) {
-    const chart = createChart(el, { autoSize: true, layout: { attributionLogo: false } });
+    const chart = createChart(el, {
+      autoSize: true,
+      layout: { attributionLogo: false },
+      handleScroll: { vertTouchDrag: false }, // a vertical swipe scrolls the page
+    });
     let drawn: ISeriesApi<SeriesType>[] = [];
     let shown: string | null = null;
     chart.subscribeCrosshairMove((p) => onHover(p.logical ?? null));

@@ -20,7 +20,12 @@ interface HostProps extends Omit<RenderContext, "size"> {
 export function WidgetHost({ spec, text, area, ...rest }: HostProps) {
   if (!area) return null;
   return (
-    <section className="card" data-widget={spec.type} style={{ gridArea: area }}>
+    <section
+      className="card"
+      data-widget={spec.type}
+      data-size={spec.size}
+      style={{ gridArea: area }}
+    >
       {spec.title && <h2>{spec.title}</h2>}
       <Boundary text={text}>
         <WidgetBody spec={spec} text={text} area={area} {...rest} />

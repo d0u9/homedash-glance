@@ -122,7 +122,7 @@ function Screen({
   ...shared
 }: ScreenProps) {
   const swaps = useSwaps();
-  const place = useRef<Place>({ page: { current: 0 }, scroll: { current: 0 } }).current;
+  const place = useRef<Place>({ page: { current: 0 }, reading: { current: null } }).current;
   if (route.page === "markets")
     return (
       <MarketsPage

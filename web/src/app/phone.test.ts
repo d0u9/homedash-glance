@@ -5,6 +5,7 @@ it("phone styles never reach the desktop layout", () => {
   const css = readFileSync(new URL("./phone.css", import.meta.url), "utf8");
   const selectors = css
     .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/@media[^{]*\{/g, "")
     .split("}")
     .map((rule) => rule.split("{")[0]?.trim() ?? "")
     .filter(Boolean)
