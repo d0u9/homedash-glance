@@ -46,18 +46,18 @@ markets:
 # Each page is one screen of 8×4 cells: small 1×1, medium 2×1, large 2×2,
 # xlarge 4×2. Widgets fill it in order, each in the first free block of its
 # size: the left 4×4 before the right, top before bottom. The clock source
-# stays for the example plugin.
+# stays for the example plugin. On a phone, phone_order sorts the widgets.
 dashboard:
   title: Home
   idle_return: 1m
   pages:
     - widgets:
-        - {type: calendar, title: Today, size: xlarge, options: {months: months}, bindings: {data: {source: calendar}, weather: {source: weather}}}
-        - {type: floorplan, title: Home, size: xlarge, bindings: {layout: {source: floorplan}, readings: {source: sensors}}}
-        - {type: weather, title: Weather, size: large, bindings: {data: {source: weather}}}
-        - {type: markets, title: Stocks, size: large, bindings: {data: {source: stocks}}}
-        - {type: placeholder, title: Servers, size: large}
-        - {type: markets, title: Rates and commodities, size: large, options: {pairs: true}, bindings: {data: {source: macro}}}
+        - {type: calendar, title: Today, size: xlarge, phone_order: 1, options: {months: months}, bindings: {data: {source: calendar}, weather: {source: weather}}}
+        - {type: floorplan, title: Home, size: xlarge, phone_order: 5, bindings: {layout: {source: floorplan}, readings: {source: sensors}}}
+        - {type: weather, title: Weather, size: large, phone_order: 2, bindings: {data: {source: weather}}}
+        - {type: markets, title: Stocks, size: large, phone_order: 3, bindings: {data: {source: stocks}}}
+        - {type: placeholder, title: Servers, size: large, phone_order: 6}
+        - {type: markets, title: Rates and commodities, size: large, phone_order: 4, options: {pairs: true}, bindings: {data: {source: macro}}}
   # A TV at /tv: the same sources without news and the sensor list.
   routes:
     tv:

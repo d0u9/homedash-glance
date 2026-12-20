@@ -64,11 +64,13 @@ type Page struct {
 
 // Widget is one card on a page.
 type Widget struct {
-	Type     string             `yaml:"type" json:"type,omitempty"`
-	Title    string             `yaml:"title" json:"title,omitempty"`
-	Size     string             `yaml:"size" json:"size,omitempty"`
-	Options  map[string]any     `yaml:"options" json:"options,omitempty"`
-	Bindings map[string]Binding `yaml:"bindings" json:"bindings,omitempty"`
+	Type  string `yaml:"type" json:"type,omitempty"`
+	Title string `yaml:"title" json:"title,omitempty"`
+	Size  string `yaml:"size" json:"size,omitempty"`
+	// PhoneOrder is the place on a phone, from 1; 0: after those that have one.
+	PhoneOrder int                `yaml:"phone_order" json:"phone_order,omitempty"`
+	Options    map[string]any     `yaml:"options" json:"options,omitempty"`
+	Bindings   map[string]Binding `yaml:"bindings" json:"bindings,omitempty"`
 }
 
 // Binding maps a source field to a widget input. Paths point into the

@@ -357,6 +357,11 @@
                 "size": {
                   "$ref": "../common/schema.json#/$defs/WidgetSize"
                 },
+                "phone_order": {
+                  "description": "The widget's place among its page's widgets on a phone, lowest first. Widgets without one follow, in file order. The desktop page ignores it.",
+                  "type": "integer",
+                  "minimum": 1
+                },
                 "options": {
                   "type": "object"
                 },

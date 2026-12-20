@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { DashboardSpec, MarketsSpec } from "../config/types";
-import { Dashboard } from "../dashboard/Dashboard";
+import { Dashboard, type Place } from "../dashboard/Dashboard";
 import type { DetailStore } from "../data/details";
 import type { SourceDTO } from "../data/protocol";
 import type { ConnectionStatus, Store } from "../data/store";
@@ -11,6 +11,8 @@ import { MarketsPage } from "../markets/MarketsPage";
 import { useSwaps } from "../markets/swaps";
 import type { Bootstrap } from "../plugins/loader";
 import type { WidgetRegistry } from "../widgets/registry";
+import "./phone.css";
+import { usePhone } from "./phone";
 import { type Route, useRoute } from "./route";
 
 // forRoute is the dashboard for the page's path: the configured route at
@@ -54,6 +56,7 @@ export function App({ store, details, plugins }: AppProps) {
   const [locale, setLocale] = useLocale(client?.locale);
   const text = useMemo(() => plugins.catalog(locale), [plugins, locale]);
   const route = useRoute();
+  const phone = usePhone();
   const contracts = useMemo(
     () => Object.fromEntries(Object.entries(sources ?? {}).map(([id, s]) => [id, s.contract])),
     [sources],
@@ -64,13 +67,18 @@ export function App({ store, details, plugins }: AppProps) {
     if (dashboard?.title) document.title = dashboard.title;
   }, [dashboard?.title]);
   return (
-    <main lang={text.locale} data-up={client?.up_color ?? "green"}>
+    <main
+      lang={text.locale}
+      data-up={client?.up_color ?? "green"}
+      className={phone ? "phone" : undefined}
+    >
       <span className="connection">{notice(state.connection, plugins.listFailed, text)}</span>
       {state.revision === null ? (
         <p>{text.connecting}</p>
       ) : (
         <Screen
           route={route}
+          phone={phone}
           dashboard={forRoute(dashboard ?? { idle_return: 0 }, location.pathname)}
           markets={markets}
           registry={plugins.widgets}
@@ -89,6 +97,7 @@ export function App({ store, details, plugins }: AppProps) {
 
 interface ScreenProps {
   route: Route;
+  phone: boolean;
   dashboard: DashboardSpec;
   markets: MarketsSpec | undefined;
   registry: WidgetRegistry;
@@ -102,9 +111,18 @@ interface ScreenProps {
 }
 
 // Screen is what the route points at.
-function Screen({ route, dashboard, markets, registry, now, onLocale, ...shared }: ScreenProps) {
+function Screen({
+  route,
+  phone,
+  dashboard,
+  markets,
+  registry,
+  now,
+  onLocale,
+  ...shared
+}: ScreenProps) {
   const swaps = useSwaps();
-  const place = useRef(0); // the dashboard's page, kept while another is open
+  const place = useRef<Place>({ page: { current: 0 }, scroll: { current: 0 } }).current;
   if (route.page === "markets")
     return (
       <MarketsPage
@@ -129,6 +147,13 @@ function Screen({ route, dashboard, markets, registry, now, onLocale, ...shared 
       />
     );
   return (
-    <Dashboard {...shared} registry={registry} spec={dashboard} serverNow={now} place={place} />
+    <Dashboard
+      {...shared}
+      registry={registry}
+      spec={dashboard}
+      serverNow={now}
+      place={place}
+      phone={phone}
+    />
   );
 }

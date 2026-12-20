@@ -78,7 +78,8 @@
                 ]
               }
             },
-            "size": "small"
+            "size": "small",
+            "phone_order": 2
           }
         ]
       }

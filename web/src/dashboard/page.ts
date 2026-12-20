@@ -64,6 +64,20 @@ export function placePage(sizes: readonly WidgetSize[]): (Block | null)[] {
   });
 }
 
+// phoneArea is a widget's CSS grid area on a phone, whose page is as wide as
+// a large widget: the same cells, with the part that is too wide moved below.
+export function phoneArea(size: WidgetSize): string {
+  const w = Math.min(shapes[size].w, shapes.large.w);
+  return `span ${cells(size) / w} / span ${w}`;
+}
+
+// phoneOrder is a page's widgets in the order a phone shows them: by
+// phone_order, then those without one; ties keep the file's order.
+export function phoneOrder<T extends { phone_order?: number }>(widgets: readonly T[]): T[] {
+  const place = (w: T) => w.phone_order ?? Number.MAX_SAFE_INTEGER;
+  return [...widgets].sort((a, b) => place(a) - place(b));
+}
+
 // gridArea is a block's CSS grid area.
 export function gridArea(b: Block): string {
   return `${b.row + 1} / ${b.col + 1} / span ${b.h} / span ${b.w}`;

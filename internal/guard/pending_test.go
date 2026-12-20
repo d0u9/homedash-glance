@@ -24,6 +24,5 @@ var pendingGuards = []string{
 // pendingOwners are names of the ownership table's "Use" column.
 var pendingOwners = []string{
 	"Inputs",
-	"usePhone",
 	"useReading",
 }

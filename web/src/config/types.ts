@@ -19,6 +19,7 @@ export interface WidgetSpec {
   type: string;
   title?: string;
   size: WidgetSize;
+  phone_order?: number; // the place on a phone, from 1; without one, after those
   options?: Record<string, unknown>;
   bindings?: Record<string, BindingSpec>;
 }

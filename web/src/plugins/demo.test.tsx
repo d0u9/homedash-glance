@@ -23,7 +23,8 @@ it("renders the file sample through the built example module and host", async ()
       serverNow={0}
       detail={() => ({ status: "loading" })}
       detailOf={() => undefined}
-      place={{ current: 0 }}
+      phone={false}
+      place={{ page: { current: 0 }, scroll: { current: 0 } }}
       spec={{
         idle_return: 0,
         pages: [

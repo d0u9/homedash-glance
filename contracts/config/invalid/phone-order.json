@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "server": {
+    "listen": "127.0.0.1:8080",
+    "allowed_hosts": [
+      "dash.example.test"
+    ],
+    "max_clients": 50,
+    "memory_limit_mib": 300
+  },
+  "plugins_dir": "plugins",
+  "dashboard": {
+    "pages": [
+      {
+        "widgets": [
+          {
+            "type": "placeholder",
+            "size": "large",
+            "phone_order": 0
+          }
+        ]
+      }
+    ]
+  }
+}

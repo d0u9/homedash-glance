@@ -1,0 +1,160 @@
+/* The phone layout. Every rule is scoped by .phone, which App sets on main
+   (usePhone), so nothing here can reach the desktop layout. */
+.phone {
+  --fs-s: 11px;
+  --fs-m: 13px;
+  --fs-l: 15px;
+  --row-pad: 8px;
+  font-size: var(--fs-l);
+}
+
+/* The dashboard: two columns of cells, scrolled by the browser. */
+.phone .phone-pages {
+  height: 100vh;
+  /* biome-ignore lint/suspicious/noDuplicateProperties: vh is the fallback for old engines. */
+  height: 100dvh;
+  overflow-y: auto;
+}
+.phone .page {
+  height: auto;
+  overflow: visible;
+}
+.phone .page-grid {
+  position: static;
+  width: auto;
+  height: auto;
+  padding: 12px 12px 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: none;
+  grid-auto-rows: 190px;
+  grid-auto-flow: dense;
+  gap: 12px;
+  transform: none;
+}
+.phone .page:last-child .page-grid {
+  padding-bottom: 12px;
+}
+.phone .card {
+  padding: 14px 16px;
+}
+.phone .card-corner {
+  top: 14px;
+  right: 16px;
+}
+
+/* Halves that stand side by side on the desktop stand one above the other. */
+/* The calendar's side half opens up, so the weather comes first, then the
+   month in the height left, then the coming days. */
+.phone .calendar.wide .cal-body {
+  display: flex;
+}
+.phone .calendar.wide .cal-side {
+  display: contents;
+}
+.phone .calendar.wide .cal-month {
+  flex: 1;
+  order: 1;
+  margin-top: 16px;
+}
+.phone .cal-side .wx-chart {
+  flex: none;
+  height: 96px;
+}
+.phone .cal-side h3,
+.phone .cal-side .cal-row {
+  order: 2;
+}
+.phone .weather.wide .wx-now {
+  grid-template-columns: minmax(0, 1fr);
+}
+.phone .card[data-widget="floorplan"] {
+  padding: 8px;
+}
+.phone .card[data-widget="floorplan"] .floorplan.wide {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+}
+.phone .card[data-widget="floorplan"] .plan-legend {
+  padding: 0 8px;
+}
+
+/* News has no list of its own to scroll. */
+.phone .news {
+  overflow-y: auto;
+}
+
+/* Controls: large enough for a finger. */
+.phone .segmented button,
+.phone .cal-steps button,
+.phone .mk-all,
+.phone .mk-unit,
+.phone .switch,
+.phone .ins-views a,
+.phone .language {
+  min-height: 32px;
+  white-space: nowrap;
+}
+.phone .cal-steps button {
+  min-width: 36px;
+}
+.phone .mk-head {
+  flex-wrap: wrap;
+}
+.phone .mk-ranges {
+  box-sizing: border-box;
+  flex: 1 0 100%;
+  order: 1;
+}
+.phone .mk-unit {
+  margin-left: 0;
+}
+.phone .mk-all {
+  margin-left: auto;
+  line-height: 32px;
+}
+.phone .mk-row {
+  grid-template-columns: 24px minmax(0, 1fr) var(--row-chart-w) auto 64px;
+}
+.phone .mk-flip {
+  width: 24px;
+  height: 24px;
+}
+
+/* The markets pages scroll; a chart keeps a useful height. */
+.phone .ins {
+  height: 100dvh;
+  padding: 12px;
+  overflow-y: auto;
+}
+.phone .ins-controls .segmented {
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.phone .ins-controls .segmented button {
+  flex: none;
+}
+/* The ranges, the last control, share one full row. */
+.phone .ins-controls .segmented:last-child {
+  width: 100%;
+}
+.phone .ins-controls .segmented:last-child button {
+  flex: 1 0 auto;
+  padding: 1px 4px;
+}
+/* The name and the language on one line, then the price, then its state. */
+.phone .ins-price,
+.phone .ins-change,
+.phone .ins-state {
+  order: 1;
+  margin-left: 0;
+}
+.phone .ins-head .language:last-child:last-child {
+  margin-left: auto;
+}
+.phone .ins-views a {
+  line-height: 32px;
+}
+.phone .lib-chart {
+  flex: 1 0 360px;
+}
