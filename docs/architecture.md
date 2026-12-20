@@ -267,7 +267,7 @@ The verification GET must match the current subscription attempt. After storing 
 
 - A sample with a greater `data_version` replaces the current sample. An equal-version sample confirms the current sample (clearing errors and failure counts), preserves the original data and version, and refreshes freshness metadata using the new envelope and receipt time. Discard equal-version confirmations received earlier but validated later; silently discard lower versions. GET results and push deliveries may arrive out of order.
 - Pull requests for the same Source use requestID to ensure local race safety (if an update arrives during a pull, discard the obsolete pull result).
-- Every sample follows the same processing path (`Sink.Accept`): size limit, JSON validation, jq mapping (only for Sources with `mapping` configured), envelope contract validation, kind and version checks, data contract validation, acceptance rules, and commit. A kind or version mismatch fails only the affected Source, with error code `contract_mismatch` and a message identifying both versions and an actionable remedy.
+- Every sample follows the same processing path (`Sink.Accept`): size limit, JSON validation, jq mapping (only for Sources and Details with `mapping` configured), envelope contract validation, kind and version checks, data contract validation, acceptance rules, and commit. A kind or version mismatch fails only the affected Source, with error code `contract_mismatch` and a message identifying both versions and an actionable remedy.
 
 ### 6.3 Consistency Invariants
 
@@ -362,7 +362,8 @@ assets_dir: assets                    # Read-only; served to browsers under /fil
 details:
   bars:
     connection: producer
-    path: /bars/{key}?days=3500
+    mapping: bars.jq                  # Optional, as for a source
+    path: /bars?instrument={key}
 
 dashboard:
   title: Home
@@ -392,7 +393,7 @@ dashboard:
 
 - Only contracts whose root schema is marked `x-source-kind: true` may be used as data sources. Both the backend registry and the frontend type generator read this marker. Each Source declares the kind it provides (`contract: homedash.weather`). No mapping is needed when the producer emits the envelope for that kind natively; this is the default approach.
 - Other formats are converted to the kind by the Source's jq mapping or by an external adapter. There are no backend plugins.
-- jq mapping: `sources.*.mapping` is a filename under `mappings_dir` (`[a-z0-9_-]+.jq`) or a recipe `<id>/<name>.jq` from a loaded plugin; see [Plugin Documentation](plugins.md). The application takes the producer's raw JSON as input and outputs a complete envelope (including `data_version`, `observed_at`, and `max_silence_seconds`), then validates it in the same way as a native sample. Mappings are deployment data, stored outside the repository and read-only to the application. They are compiled at startup and during `check`; syntax errors cause startup to fail.
+- jq mapping: `sources.*.mapping` and `details.*.mapping` are a filename under `mappings_dir` (`[a-z0-9_-]+.jq`) or a recipe `<id>/<name>.jq` from a loaded plugin; see [Plugin Documentation](plugins.md). The application takes the producer's raw JSON as input and outputs a complete envelope (including `data_version`, `observed_at`, and `max_silence_seconds`), then validates it in the same way as a native sample. Mappings are deployment data, stored outside the repository and read-only to the application. They are compiled at startup and during `check`; syntax errors cause startup to fail.
 - Mapping sandbox: implemented with gojq (`internal/mapping/jq`, implementing the core's `data.Mapper`); it cannot access environment variables, `input`/`inputs`, files, or the network. Each execution has a 1-second time limit and must produce exactly one value, subject to the same per-entry size limit. On failure, the Source reports `mapping_failed` and retains old data. jq error messages may reference input values, so they are written only to server logs; browsers receive a fixed message. Details of contract validation and envelope decoding errors are also logged only on the server. Numbers are parsed as-is, without loss of precision for integers exceeding 2^53. There is no memory limit (gojq has no allocation hooks): mappings, like configuration, are trusted deployment code supplied by the operator. File data sources cannot configure mappings. Mappings are not sent to browsers.
 - Reusable mappings are placed as recipes in `examples/recipes/<name>/` (one `.jq` file and one synthetic `input.json`); tests execute each recipe and validate its result against the contract.
 - Contracts are embedded in the binary (`contracts.Files`) and used by the backend to validate envelopes and data. The validation interface is defined in the core (`data.Validator`), implemented by `contracts.Registry`, and injected in app.

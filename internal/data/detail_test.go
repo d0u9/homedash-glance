@@ -1,6 +1,7 @@
 package data
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"log/slog"
@@ -68,6 +69,23 @@ func TestDetailCache(t *testing.T) {
 	get("aa", at)
 	if n := f.calls.Load(); n != 5 {
 		t.Fatalf("calls = %d, want 5: bb kept, aa evicted", n)
+	}
+}
+
+type mapFunc func([]byte) ([]byte, error)
+
+func (f mapFunc) Map(b []byte) ([]byte, error) { return f(b) }
+
+func TestDetailMapping(t *testing.T) {
+	f := &keyFetcher{data: func(key string) string { return `{"foreign":"` + key + `"}` }}
+	d := NewDetails([]DetailSpec{{
+		Name: "bars", FetcherFor: f.fetcherFor, Timeout: time.Second, Refresh: time.Hour,
+		CacheBytes: 1 << 20, Contract: testContract, ContractVersion: 1, Validator: testValidator{},
+		Mapper: mapFunc(func(b []byte) ([]byte, error) { return bytes.Replace(b, []byte("foreign"), []byte("k"), 1), nil }),
+	}}, slog.New(slog.DiscardHandler))
+	s, err := d.Get(context.Background(), "bars", "aa")
+	if err != nil || string(s.Data) != `{"k":"aa"}` {
+		t.Fatalf("data = %v, err = %v, want the mapped data", s, err)
 	}
 }
 

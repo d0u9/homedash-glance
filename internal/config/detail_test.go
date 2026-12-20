@@ -8,6 +8,8 @@ import (
 func TestDetails(t *testing.T) {
 	cases := []struct{ name, body, wantErr string }{
 		{"valid", "details:\n  bars: {contract: homedash.bars, connection: producer, path: '/bars/{key}?days=3500'}\n", ""},
+		{"mapping without a directory", "details:\n  bars: {contract: homedash.bars, connection: producer, mapping: bars.jq, path: '/{key}'}\n", "details.bars.mapping: needs mappings_dir"},
+		{"mapping outside the directory", "details:\n  bars: {contract: homedash.bars, connection: producer, mapping: ../bars.jq, path: '/{key}'}\n", "details.bars.mapping: must be a file name"},
 		{"no key", "details:\n  bars: {contract: homedash.bars, connection: producer, path: /bars}\n", "holding {key} once"},
 		{"two keys", "details:\n  bars: {contract: homedash.bars, connection: producer, path: '/{key}/{key}'}\n", "holding {key} once"},
 		{"unknown connection", "details:\n  bars: {contract: homedash.bars, connection: nope, path: '/{key}'}\n", `unknown connection "nope"`},

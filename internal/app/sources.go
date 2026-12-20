@@ -67,13 +67,13 @@ func buildSources(cfg config.Config, conns map[string]connection, reg contracts.
 	for _, id := range slices.Sorted(maps.Keys(cfg.Sources)) {
 		src := cfg.Sources[id]
 		version, ok := reg.Version(src.Contract)
-		owner, _, _ := src.RecipeOwner()
+		owner, _, _ := src.Mapping.RecipeOwner()
 		if (!ok && d.plugins.Rejected(src.Contract)) || d.plugins.Rejected(owner) {
 			continue
 		}
 		spec := data.SourceSpec{ID: id, Contract: src.Contract, ContractVersion: version, Validator: reg}
 		if src.Mapping != "" {
-			m, err := d.loadMapping(src)
+			m, err := d.loadMapping(src.Mapping)
 			if err != nil {
 				return builtSources{}, fmt.Errorf("sources.%s.mapping: %w", id, err)
 			}
@@ -101,14 +101,14 @@ func buildSources(cfg config.Config, conns map[string]connection, reg contracts.
 		}
 		out.specs = append(out.specs, spec)
 	}
-	details, err := buildDetails(cfg, conns, reg)
+	details, err := buildDetails(cfg, conns, reg, d)
 	out.details = details
 	return out, err
 }
 
 // buildDetails turns configured details into core specs. Each key's URL
 // is the path with {key} replaced, resolved against the connection.
-func buildDetails(cfg config.Config, conns map[string]connection, reg contracts.Registry) ([]data.DetailSpec, error) {
+func buildDetails(cfg config.Config, conns map[string]connection, reg contracts.Registry, dirs dirs) ([]data.DetailSpec, error) {
 	var out []data.DetailSpec
 	for _, name := range slices.Sorted(maps.Keys(cfg.Details)) {
 		d := cfg.Details[name]
@@ -116,12 +116,23 @@ func buildDetails(cfg config.Config, conns map[string]connection, reg contracts.
 		if !ok {
 			return nil, fmt.Errorf("details.%s.contract: %s is not a contract this build implements", name, d.Contract)
 		}
+		if owner, _, _ := d.Mapping.RecipeOwner(); dirs.plugins.Rejected(owner) {
+			continue
+		}
+		var mapper data.Mapper
+		if d.Mapping != "" {
+			m, err := dirs.loadMapping(d.Mapping)
+			if err != nil {
+				return nil, fmt.Errorf("details.%s.mapping: %w", name, err)
+			}
+			mapper = m
+		}
 		conn := conns[d.Connection]
 		if _, err := config.ResolveURL(conn.baseURL, d.Path); err != nil {
 			return nil, fmt.Errorf("details.%s.path: %w", name, err)
 		}
 		out = append(out, data.DetailSpec{
-			Name: name,
+			Name: name, Mapper: mapper,
 			FetcherFor: func(key string) data.Fetcher {
 				// Cannot fail: the path resolved above, and the key is escaped.
 				u, _ := config.ResolveURL(conn.baseURL, strings.Replace(d.Path, config.DetailKey, url.PathEscape(key), 1))

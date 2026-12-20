@@ -50,7 +50,7 @@ func TestPluginRecipe(t *testing.T) {
 		t.Fatal(err)
 	}
 	d := dirs{plugins: p.plugins}
-	m, err := d.loadMapping(config.Source{Mapping: "example-clock/tick.jq"})
+	m, err := d.loadMapping("example-clock/tick.jq")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,7 +58,7 @@ func TestPluginRecipe(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, name := range []string{"example-clock/unknown.jq", "other/tick.jq", "example-clock/../tick.jq"} {
-		if _, err := d.loadMapping(config.Source{Mapping: name}); err == nil {
+		if _, err := d.loadMapping(config.Mapping(name)); err == nil {
 			t.Errorf("accepted %q", name)
 		}
 	}

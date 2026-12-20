@@ -27,7 +27,7 @@ type Source struct {
 	File     *File   `yaml:"file"`
 	// Mapping names a local jq file or a plugin recipe that turns the producer's
 	// format into the envelope; empty means the producer speaks the kind.
-	Mapping string `yaml:"mapping"`
+	Mapping Mapping `yaml:"mapping"`
 }
 
 // Pull fetches the source on an interval.
@@ -142,16 +142,7 @@ func (c Config) validateSource(id string, s Source) []error {
 	if !contractPattern.MatchString(s.Contract) {
 		errs = append(errs, fmt.Errorf("%s.contract: required, a kind such as homedash.weather", at))
 	}
-	owner, name, qualified := s.RecipeOwner()
-	if s.Mapping != "" && (!mappingPattern.MatchString(name) || qualified && !recipeOwner.MatchString(owner)) {
-		errs = append(errs, fmt.Errorf("%s.mapping: must be a file name or plugin/file matching %s", at, mappingPattern))
-	}
-	if qualified && c.PluginsDir == "" {
-		errs = append(errs, fmt.Errorf("%s.mapping: needs plugins_dir", at))
-	}
-	if s.Mapping != "" && !qualified && c.MappingsDir == "" {
-		errs = append(errs, fmt.Errorf("%s.mapping: needs mappings_dir", at))
-	}
+	errs = append(errs, c.validateMapping(at, s.Mapping)...)
 	if s.Mapping != "" && s.File != nil {
 		errs = append(errs, fmt.Errorf("%s.mapping: a file source holds the kind's data already; it takes no mapping", at))
 	}
@@ -249,11 +240,34 @@ func ResolveURL(base, path string) (string, error) {
 	return b.ResolveReference(p).String(), nil
 }
 
+// Mapping names a jq file that turns a producer's format into a contract's:
+// a file in mappings_dir, or plugin/file for a plugin's recipe. Empty: none.
+type Mapping string
+
 // RecipeOwner resolves the optional plugin namespace of a mapping.
-func (s Source) RecipeOwner() (owner, name string, qualified bool) {
-	owner, name, qualified = strings.Cut(s.Mapping, "/")
+func (m Mapping) RecipeOwner() (owner, name string, qualified bool) {
+	owner, name, qualified = strings.Cut(string(m), "/")
 	if !qualified {
-		return "", s.Mapping, false
+		return "", string(m), false
 	}
 	return
+}
+
+// validateMapping checks the mapping of a source or a detail.
+func (c Config) validateMapping(at string, m Mapping) []error {
+	if m == "" {
+		return nil
+	}
+	var errs []error
+	owner, name, qualified := m.RecipeOwner()
+	if !mappingPattern.MatchString(name) || qualified && !recipeOwner.MatchString(owner) {
+		errs = append(errs, fmt.Errorf("%s.mapping: must be a file name or plugin/file matching %s", at, mappingPattern))
+	}
+	if qualified && c.PluginsDir == "" {
+		errs = append(errs, fmt.Errorf("%s.mapping: needs plugins_dir", at))
+	}
+	if !qualified && c.MappingsDir == "" {
+		errs = append(errs, fmt.Errorf("%s.mapping: needs mappings_dir", at))
+	}
+	return errs
 }

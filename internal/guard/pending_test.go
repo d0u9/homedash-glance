@@ -15,7 +15,6 @@ var pendingImports = map[string][]string{
 var pendingGuards = []string{
 	"TestCombineDropsWhatIsNotAccepted",
 	"TestCombineKeepsBodies",
-	"TestDetailMapping",
 	"TestExport",
 	"TestJoinedVersionVectors",
 	"TestRejectionLoggedOnce",
@@ -25,7 +24,6 @@ var pendingGuards = []string{
 // pendingOwners are names of the ownership table's "Use" column.
 var pendingOwners = []string{
 	"Inputs",
-	"Mapping.RecipeOwner",
 	"usePhone",
 	"useReading",
 }

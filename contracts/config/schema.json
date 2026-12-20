@@ -238,6 +238,11 @@
                 "type": "string",
                 "minLength": 1
               },
+              "mapping": {
+                "description": "A jq file that turns the producer's format into the contract's, as for a source.",
+                "type": "string",
+                "pattern": "^([a-z0-9-]+/)?[a-z0-9_-]+\\.jq$"
+              },
               "path": {
                 "type": "string",
                 "minLength": 1,

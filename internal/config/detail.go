@@ -14,6 +14,7 @@ import (
 type Detail struct {
 	Contract   string        `yaml:"contract"`
 	Connection string        `yaml:"connection"`
+	Mapping    Mapping       `yaml:"mapping"` // optional
 	Path       string        `yaml:"path"`
 	Refresh    time.Duration `yaml:"refresh"`   // 0: default
 	Timeout    time.Duration `yaml:"timeout"`   // 0: default
@@ -73,6 +74,7 @@ func (c Config) validateDetail(at, name string, d Detail) []error {
 	if !contractPattern.MatchString(d.Contract) {
 		errs = append(errs, fmt.Errorf("%s.contract: required, a contract such as homedash.bars", at))
 	}
+	errs = append(errs, c.validateMapping(at, d.Mapping)...)
 	if _, ok := c.Connections[d.Connection]; !ok {
 		errs = append(errs, fmt.Errorf("%s.connection: unknown connection %q", at, d.Connection))
 	}

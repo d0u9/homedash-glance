@@ -22,6 +22,8 @@ type DetailSpec struct {
 	Refresh    time.Duration
 	CacheBytes int
 
+	// Mapper, when set, turns the producer's format into the envelope.
+	Mapper          Mapper
 	Contract        string
 	ContractVersion int
 	Validator       Validator
@@ -72,7 +74,7 @@ func NewDetails(specs []DetailSpec, log *slog.Logger) *Details {
 		d.byName[s.Name] = &detail{
 			spec: s,
 			check: &source{log: log.With("source", id), spec: SourceSpec{
-				ID: id, Contract: s.Contract,
+				ID: id, Mapper: s.Mapper, Contract: s.Contract,
 				ContractVersion: s.ContractVersion, Validator: s.Validator,
 			}},
 			order:    list.New(),
