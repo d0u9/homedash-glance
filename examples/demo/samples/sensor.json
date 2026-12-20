@@ -18,7 +18,7 @@
     "items": [
       {
         "id": "living-temp",
-        "name": "Temperature",
+        "name": "Climate",
         "group": "living",
         "quantity": "temperature",
         "unit": "°C",
@@ -28,7 +28,7 @@
       },
       {
         "id": "living-hum",
-        "name": "Humidity",
+        "name": "Climate",
         "group": "living",
         "quantity": "humidity",
         "unit": "%",
@@ -38,7 +38,7 @@
       },
       {
         "id": "bedroom-temp",
-        "name": "Temperature",
+        "name": "Climate",
         "group": "bedroom",
         "quantity": "temperature",
         "unit": "°C",
@@ -58,7 +58,7 @@
       },
       {
         "id": "bedroom-hum",
-        "name": "Humidity",
+        "name": "Climate",
         "group": "bedroom",
         "quantity": "humidity",
         "unit": "%",

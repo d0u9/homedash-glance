@@ -507,6 +507,15 @@ main[data-up="red"] {
 }
 .sensor-group h3 {
   margin: 0 0 2px;
+  font-size: var(--fs-l);
+  font-weight: 600;
+}
+/* A group's sensors stand under its name. */
+.sensor-group.named .sensor-row {
+  margin-left: 14px;
+}
+.sensor-group.named .sensor-row:last-child {
+  border-bottom: 0;
 }
 .sensor-row {
   display: flex;
@@ -514,6 +523,16 @@ main[data-up="red"] {
   align-items: baseline;
   padding: 8px 0;
   border-bottom: 1px solid var(--line);
+}
+.sensor-values {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+/* Readings line up in columns from row to row. */
+.sensor-values > .sensor-value {
+  min-width: 3.6em;
+  text-align: right;
 }
 .sensor-value {
   font-weight: 600;

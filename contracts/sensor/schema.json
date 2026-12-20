@@ -31,7 +31,10 @@
       "required": ["id", "name", "group", "quantity", "unit", "value", "updated_at", "ref"],
       "properties": {
         "id": { "$ref": "../common/schema.json#/$defs/Id" },
-        "name": { "$ref": "../common/schema.json#/$defs/Name" },
+        "name": {
+          "description": "The sensor's name, not the quantity's. Items of one group (or of none) with the same name are readings of one sensor, shown together.",
+          "$ref": "../common/schema.json#/$defs/Name"
+        },
         "group": {
           "description": "The id of a group in groups, or null.",
           "oneOf": [{ "$ref": "../common/schema.json#/$defs/Id" }, { "type": "null" }]
