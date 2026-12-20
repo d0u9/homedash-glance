@@ -14,23 +14,27 @@ function themeOf(el: Element): Theme {
 
 interface Props {
   spec: ChartSpec; // memoise it: every new one is drawn again
+  inside?: boolean; // price labels on the plot: a narrow screen has no room beside it
   onHover: (index: number | null) => void; // must be stable
   text: Catalog;
 }
 
 // Chart draws a spec with the chart library, loaded when first needed.
-export function Chart({ spec, onHover, text }: Props) {
+export function Chart({ spec, inside = false, onHover, text }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const handle = useRef<ChartHandle | null>(null);
-  const latest = useRef(spec);
+  const latest = useRef({ spec, inside });
   const [failed, setFailed] = useState(false);
-  latest.current = spec;
+  latest.current = { spec, inside };
 
   useEffect(() => {
     const host = el.current;
     if (!host) return;
     let gone = false;
-    const draw = () => handle.current?.update(latest.current, themeOf(host));
+    const draw = () => {
+      const { spec, inside } = latest.current;
+      handle.current?.update(spec, themeOf(host), inside);
+    };
     const dark = matchMedia("(prefers-color-scheme: dark)");
     dark.addEventListener("change", draw);
     load()
@@ -49,8 +53,8 @@ export function Chart({ spec, onHover, text }: Props) {
   }, [onHover]);
 
   useEffect(() => {
-    if (el.current) handle.current?.update(spec, themeOf(el.current));
-  }, [spec]);
+    if (el.current) handle.current?.update(spec, themeOf(el.current), inside);
+  }, [spec, inside]);
 
   if (failed) return <p className="status">{text.market.chartFailed}</p>;
   return (

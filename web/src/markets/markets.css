@@ -8,6 +8,7 @@
   --chart-text: var(--text);
   --chart-muted: #6e6e73;
   --chart-grid: #e2e2e6;
+  --chart-card: var(--card);
   --chart-ema5: #c2267f;
   --chart-ema13: #b26a00;
   --chart-ema26: #7a4fc0;

@@ -103,6 +103,8 @@ export interface Catalog {
     histogram: string;
     histogramSwitch: string;
     chartFailed: string;
+    full: string;
+    exitFull: string;
     chartBy: string;
     back: string;
     last: string;

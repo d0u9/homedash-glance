@@ -14,6 +14,10 @@ import {
   type UTCTimestamp,
 } from "lightweight-charts";
 import type { ChartRenderer, ChartSpec, Pane, Series, Theme } from "../../types";
+import { oneFinger } from "./finger";
+import { insideLabels } from "./labels";
+import { followFingers } from "./pinch";
+import { keepSharp } from "./turned";
 
 const toTime = (spec: ChartSpec, t: string): Time =>
   spec.intraday ? ((Date.parse(t) / 1000) as UTCTimestamp) : t;
@@ -33,8 +37,12 @@ function intradayLabels(spec: ChartSpec) {
   };
 }
 
-function chartOptions(spec: ChartSpec, theme: Theme) {
-  const labels = spec.intraday ? intradayLabels(spec) : undefined;
+function chartOptions(spec: ChartSpec, theme: Theme, inside: boolean) {
+  // Both are always set: the library ignores an undefined option, so the last
+  // intraday labels would stay and fail on a date. null asks for its own label.
+  const labels = spec.intraday
+    ? intradayLabels(spec)
+    : { tick: () => null, crosshair: (t: Time) => String(t) };
   return {
     layout: {
       background: { color: "transparent" },
@@ -45,20 +53,20 @@ function chartOptions(spec: ChartSpec, theme: Theme) {
       attributionLogo: false,
       panes: { separatorColor: theme("grid") },
     },
-    grid: { vertLines: { visible: false }, horzLines: { color: theme("grid") } },
-    rightPriceScale: { borderColor: theme("grid") },
+    grid: { vertLines: { visible: false }, horzLines: { visible: !inside, color: theme("grid") } },
+    rightPriceScale: { visible: !inside, borderColor: theme("grid") },
     timeScale: {
       borderColor: theme("grid"),
       minBarSpacing: 0.1,
       lockVisibleTimeRangeOnResize: true,
       timeVisible: spec.intraday,
-      tickMarkFormatter: labels?.tick,
+      tickMarkFormatter: labels.tick,
     },
     crosshair: { mode: CrosshairMode.Normal },
     localization: {
       locale: spec.locale,
       dateFormat: "yyyy-MM-dd",
-      timeFormatter: labels?.crosshair,
+      timeFormatter: labels.crosshair,
     },
   };
 }
@@ -131,6 +139,7 @@ function addPane(
   index: number,
   times: readonly Time[],
   theme: Theme,
+  inside: boolean,
 ): ISeriesApi<SeriesType>[] {
   const added = pane.series.map((s, i) => {
     const opts = {
@@ -145,6 +154,7 @@ function addPane(
   const base = pane.base;
   const first = added[0];
   if (first && base !== undefined) addBase(first, base, theme);
+  if (first && inside) first.attachPrimitive(insideLabels(first, pane, theme));
   chart.panes()[index]?.setStretchFactor(pane.share);
   return added;
 }
@@ -178,25 +188,35 @@ export const renderer: ChartRenderer = {
     const chart = createChart(el, {
       autoSize: true,
       layout: { attributionLogo: false },
+      handleScale: { pinch: false }, // followFingers does it
       handleScroll: { vertTouchDrag: false }, // a vertical swipe scrolls the page
     });
+    const stopSharp = keepSharp(el);
+    const stopPinch = followFingers(el, chart);
+    const finger = oneFinger(el, chart, onHover);
     let drawn: ISeriesApi<SeriesType>[] = [];
     let shown: string | null = null;
     chart.subscribeCrosshairMove((p) => onHover(p.logical ?? null));
     return {
-      update(spec, theme) {
+      update(spec, theme, inside) {
+        finger.clear(); // its bar may be another one now
         const scale = chart.timeScale();
         const kept = shown === spec.window.key ? scale.getVisibleLogicalRange() : null;
         for (const s of drawn) chart.removeSeries(s);
-        chart.applyOptions(chartOptions(spec, theme));
+        chart.applyOptions(chartOptions(spec, theme, inside));
         const times = spec.times.map((t) => toTime(spec, t));
-        drawn = spec.panes.flatMap((p, i) => addPane(chart, p, i, times, theme));
+        drawn = spec.panes.flatMap((p, i) => addPane(chart, p, i, times, theme, inside));
         // Half a bar of room on each side keeps the outer candles whole.
         const { key, from, to } = spec.window;
         scale.setVisibleLogicalRange(kept ?? { from: from - 0.5, to: to + 0.5 });
         shown = key;
       },
-      destroy: () => chart.remove(),
+      destroy() {
+        stopSharp();
+        stopPinch();
+        finger.stop();
+        chart.remove();
+      },
     };
   },
 };

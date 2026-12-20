@@ -98,6 +98,8 @@ export const en: Catalog = {
     signal: "Signal",
     histogram: "Histogram",
     histogramSwitch: "MACD histogram",
+    full: "Full screen",
+    exitFull: "Leave full screen",
     chartFailed: "The chart could not be loaded",
     chartBy: "Chart by TradingView",
     back: "← Back",

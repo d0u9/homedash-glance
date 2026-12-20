@@ -106,6 +106,8 @@ export const zhCN: Catalog = {
     signal: "信号线",
     histogram: "柱",
     histogramSwitch: "MACD 柱",
+    full: "全屏",
+    exitFull: "退出全屏",
     chartFailed: "图表加载失败",
     chartBy: "图表：TradingView",
     back: "← 返回",

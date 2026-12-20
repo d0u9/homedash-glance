@@ -2,6 +2,7 @@ import { useState } from "react";
 import { instrumentHref, marketsHref } from "../app/route";
 import { LineChart } from "../chart/LineChart";
 import type { Point } from "../chart/scale";
+import { OpenMark } from "../components/OpenMark";
 import { RangeSwitch } from "../components/RangeSwitch";
 import type { DetailState } from "../data/details";
 import { type Catalog, fill } from "../i18n/catalog";
@@ -96,7 +97,6 @@ function Row({ ins: raw, range, detail, canFlip, flipped, onFlip, asAmount, now,
   const ins = flipped ? invert(raw) : raw;
   const s = series(ins, range, detail, flipped);
   const up = (s.pct ?? 0) >= 0;
-  const open = trading(ins, now);
   return (
     <div className="mk-row">
       {canFlip ? (
@@ -104,10 +104,7 @@ function Row({ ins: raw, range, detail, canFlip, flipped, onFlip, asAmount, now,
           {text.quote.flipMark}
         </button>
       ) : (
-        <span
-          className={open ? "mk-state open" : "mk-state"}
-          title={open ? text.quote.trading : text.quote.closed}
-        />
+        <OpenMark open={trading(ins, now)} text={text} />
       )}
       <a className="mk-name" href={instrumentHref(ins.id)}>
         {canFlip && ins.pair ? pairLabel(ins.pair) : ins.name}

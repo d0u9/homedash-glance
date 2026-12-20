@@ -3,10 +3,11 @@ import { dashboardHref, instrumentHref } from "../app/route";
 import type { BindingResult } from "../binding/resolve";
 import { LineChart } from "../chart/LineChart";
 import { LanguageSwitch } from "../components/LanguageSwitch";
+import { OpenMark } from "../components/OpenMark";
 import { type Catalog, fill } from "../i18n/catalog";
 import type { Instrument } from "../kinds/quote";
 import { formatPrice, formatVolume } from "../market/format";
-import { changePct, groupOf, groups } from "../market/quote";
+import { changePct, type Group, groupOf, groups, trading } from "../market/quote";
 import { seriesPoints } from "../market/range";
 import { InputStatus } from "../widgets/InputStatus";
 import { moment } from "./drawing";
@@ -15,13 +16,16 @@ import { Change, Session } from "./Summary";
 import { code, SwapButton, type Swaps, useShown } from "./swaps";
 
 interface Props extends QuoteState {
+  phone: boolean;
   text: Catalog;
   swaps: Swaps;
   onLocale: (locale: string) => void;
 }
 
+const phoneGroups: readonly Group[] = ["rates", "stocks", "others"];
+
 // MarketsPage lists every instrument, by group, as a card that opens its page.
-export function MarketsPage({ text, swaps, onLocale, ...state }: Props) {
+export function MarketsPage({ phone, text, swaps, onLocale, ...state }: Props) {
   const listed = quotes(state);
   return (
     <div className="ins mks">
@@ -31,7 +35,7 @@ export function MarketsPage({ text, swaps, onLocale, ...state }: Props) {
         <LanguageSwitch locale={text.locale} onPick={onLocale} />
       </header>
       {listed.length === 0 && <p className="status">{text.status.noData}</p>}
-      {groups.map((group) => {
+      {(phone ? phoneGroups : groups).map((group) => {
         const members = listed.filter(({ ins }) => groupOf(ins) === group);
         if (!members.length) return null;
         return (
@@ -45,6 +49,7 @@ export function MarketsPage({ text, swaps, onLocale, ...state }: Props) {
                   input={list.input}
                   swaps={swaps}
                   now={state.now}
+                  phone={phone}
                   text={text}
                 />
               ))}
@@ -61,10 +66,11 @@ interface CardProps {
   input: BindingResult;
   swaps: Swaps;
   now: number;
+  phone: boolean; // a short row, marked as on the dashboard
   text: Catalog;
 }
 
-function Card({ ins: quoted, input, swaps, now, text }: CardProps) {
+function Card({ ins: quoted, input, swaps, now, phone, text }: CardProps) {
   const ins = useShown(quoted, swaps.has(quoted.id));
   const { session } = ins;
   const facts = [
@@ -81,7 +87,8 @@ function Card({ ins: quoted, input, swaps, now, text }: CardProps) {
         </span>
         <span className="mks-state muted">
           <InputStatus input={input} text={text} />
-          <Session ins={ins} now={now} text={text} />
+          {!phone && <Session ins={ins} now={now} text={text} />}
+          {phone && !ins.pair && <OpenMark open={trading(ins, now)} text={text} />}
           <SwapButton ins={ins} swaps={swaps} text={text} />
         </span>
       </div>

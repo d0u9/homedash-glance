@@ -1,5 +1,6 @@
 import "./markets.css";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { usePhone } from "../app/phone";
 import { marketsHref } from "../app/route";
 import type { BindingResult } from "../binding/resolve";
 import { Chart } from "../chart/Chart";
@@ -17,6 +18,7 @@ import { badLimits, viewFor, viewsFor } from "../views/registry";
 import type { ViewDefinition } from "../views/types";
 import { Controls, type Settings } from "./Controls";
 import { barsPicture, intradayPicture, isIntraday, type Picture } from "./drawing";
+import { useFullscreen, useNoPageZoom, useTurnedInput } from "./fullscreen";
 import { type QuoteState, quotes } from "./quotes";
 import { Facts, Headline } from "./Summary";
 import { type Swaps, useShown } from "./swaps";
@@ -56,8 +58,14 @@ function Page(props: Props & { quoted: Instrument; input: BindingResult }) {
   const history = detailOf("homedash.bars");
   const offered = viewsFor(ins.category, limits);
   const bad = badLimits(limits);
+  const phone = usePhone();
+  const [wanted, toggleFull] = useFullscreen();
+  const full = phone && wanted;
+  const root = useRef<HTMLDivElement>(null);
+  useTurnedInput(root, full);
+  useNoPageZoom(phone);
   return (
-    <div className="ins">
+    <div className={full ? "ins full" : "ins"} ref={root}>
       <header className="ins-head">
         <a href={marketsHref}>{text.market.back}</a>
         <Headline ins={ins} input={input} swaps={swaps} now={now} text={text} />
@@ -74,6 +82,9 @@ function Page(props: Props & { quoted: Instrument; input: BindingResult }) {
         offered={offered}
         bars={history ? detail(history, id) : null}
         now={now}
+        phone={phone}
+        full={full}
+        onFull={toggleFull}
         text={text}
       />
     </div>
@@ -87,6 +98,9 @@ interface BodyProps {
   offered: readonly ViewDefinition[];
   bars: DetailState | null; // null: no source of bars is configured
   now: number;
+  phone: boolean;
+  full: boolean; // the chart fills a phone's screen
+  onFull: () => void;
   text: Catalog;
 }
 
@@ -119,7 +133,7 @@ function usePicture({ ins, swapped, view, bars, text }: BodyProps, s: Settings) 
 }
 
 function Body(props: BodyProps) {
-  const { ins, view, offered, bars, now, text } = props;
+  const { ins, view, offered, bars, now, phone, text } = props;
   const [chosen, setChosen] = useState(initial);
   const [hover, setHover] = useState<number | null>(null);
   const settings = { ...chosen, range: shownRange(chosen.range, view, bars !== null) };
@@ -137,6 +151,7 @@ function Body(props: BodyProps) {
         onChange={(c) => setChosen((s) => ({ ...s, ...c }))}
         text={text}
       />
+      {phone && <FullButton full={props.full} onFull={props.onFull} text={text} />}
       {picture?.spec.times.length ? (
         <>
           <Readout
@@ -145,12 +160,24 @@ function Body(props: BodyProps) {
             unfinished={!isIntraday(settings.range) && inProgress(ins, days, settings.weekly, now)}
             text={text}
           />
-          <Chart spec={picture.spec} onHover={setHover} text={text} />
+          <Chart spec={picture.spec} inside={phone} onHover={setHover} text={text} />
         </>
       ) : (
         <p className="status">{message}</p>
       )}
     </>
+  );
+}
+
+// FullButton fills a phone's screen with the chart, sideways, and returns.
+function FullButton({ full, onFull, text }: Pick<BodyProps, "full" | "onFull" | "text">) {
+  const label = full ? text.market.exitFull : text.market.full;
+  return (
+    <button type="button" className="ins-full" aria-label={label} title={label} onClick={onFull}>
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path d={full ? "M3 3l10 10M13 3L3 13" : "M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"} />
+      </svg>
+    </button>
   );
 }
 

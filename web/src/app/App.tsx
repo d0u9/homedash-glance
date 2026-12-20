@@ -126,6 +126,7 @@ function Screen({
   if (route.page === "markets")
     return (
       <MarketsPage
+        phone={phone}
         swaps={swaps}
         sources={shared.sources}
         contracts={shared.contracts}

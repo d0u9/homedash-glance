@@ -46,10 +46,11 @@ export interface ChartSpec {
   window: { key: string; from: number; to: number };
 }
 
-export type Theme = (color: Color) => string;
+export type Theme = (color: Color | "card") => string;
 
 export interface ChartHandle {
-  update: (spec: ChartSpec, theme: Theme) => void;
+  // inside writes the price labels on the plot instead of beside it.
+  update: (spec: ChartSpec, theme: Theme, inside: boolean) => void;
   destroy: () => void;
 }
 

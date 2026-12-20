@@ -79,3 +79,15 @@ export function smoothPath(pts: readonly (readonly [number, number])[]): string 
   });
   return d;
 }
+
+// ticks are the round values within a range, at most max of them.
+export function ticks([lo, hi]: readonly [number, number], max: number): number[] {
+  if (!(hi > lo) || max < 1) return [];
+  const power = 10 ** Math.floor(Math.log10((hi - lo) / max));
+  const counted = [1, 2, 5, 10, 20].map((n) => {
+    const step = n * power;
+    const first = Math.ceil(lo / step);
+    return Array.from({ length: Math.floor(hi / step) - first + 1 }, (_, i) => (first + i) * step);
+  });
+  return counted.find((t) => t.length <= max) ?? [];
+}
