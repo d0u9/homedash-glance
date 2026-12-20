@@ -1,9 +1,10 @@
 import { expect, test } from "vitest";
+import { en } from "../i18n/en";
 import type { Instrument } from "../kinds/quote";
 import { formatChange, formatPrice } from "../market/format";
 import { invert, pairLabel } from "../market/quote";
 import { rangeCloses, rangeStart } from "../market/range";
-import { series } from "./markets";
+import { markets, series } from "./markets";
 
 test("ranges count back from the last bar", () => {
   expect(rangeStart("2030-03-31", "1W")).toBe("2030-03-24");
@@ -15,12 +16,16 @@ test("ranges count back from the last bar", () => {
 });
 
 test("rangeCloses keeps known closes from the start on", () => {
+  const bar = (id: string, close: number | null) => ({
+    id,
+    open: close,
+    high: close,
+    low: close,
+    close,
+    volume: null,
+  });
   const bars = {
-    items: [
-      { id: "2029-12-31", close: 1 },
-      { id: "2030-01-02", close: null },
-      { id: "2030-01-03", close: 3 },
-    ],
+    items: [bar("2029-12-31", 1), bar("2030-01-02", null), bar("2030-01-03", 3)],
   };
   expect(rangeCloses(bars, "YTD")).toEqual([[Date.parse("2030-01-03T00:00:00Z"), 3]]);
   expect(rangeCloses(bars, "All")).toHaveLength(2);
@@ -33,6 +38,7 @@ const aud = {
   currency: "CNY",
   price: 5,
   previous_close: 4,
+  day_open: 2.5,
   day_high: 5,
   day_low: 2,
   high_52w: 10,
@@ -50,14 +56,15 @@ const aud = {
 test("a flipped pair quotes the other way round", () => {
   const f = invert(aud);
   expect(f.pair && pairLabel(f.pair)).toBe("CNY/AUD");
-  expect([f.symbol, f.currency, f.price, f.previous_close, f.day_high, f.day_low]).toEqual([
-    "AUDCNY=X",
-    "AUD",
-    0.2,
-    0.25,
-    0.5,
-    0.2,
-  ]);
+  expect([
+    f.symbol,
+    f.currency,
+    f.price,
+    f.previous_close,
+    f.day_open,
+    f.day_high,
+    f.day_low,
+  ]).toEqual(["AUDCNY=X", "AUD", 0.2, 0.25, 0.4, 0.5, 0.2]);
 });
 
 test("a range compares the price with its first close; a flip inverts the bars", () => {
@@ -99,4 +106,19 @@ test.each(["en", "zh-CN"])("changes use uppercase compact suffixes in %s", (loca
   expect(formatChange(1000, true, locale)).toBe("+1K");
   expect(formatChange(-1250000, false, locale)).toBe("-1.25M%");
   expect(formatChange(2500000000, true, locale)).toBe("+2.5B");
+});
+
+test("an option the widget does not have is refused", () => {
+  const ctx = {
+    now: 0,
+    text: en,
+    size: "large",
+    detail: () => ({ status: "loading" as const }),
+    detailOf: () => undefined,
+  } as const;
+  expect(markets.render({ history: "bars" }, {}, ctx)).toEqual({
+    ok: false,
+    error: "options.history is not an option of this widget",
+  });
+  expect(markets.render({ pairs: true }, {}, ctx).ok).toBe(true);
 });

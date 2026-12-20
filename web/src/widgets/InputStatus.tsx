@@ -1,6 +1,6 @@
 import type { BindingResult } from "../binding/resolve";
 import { type Catalog, fill } from "../i18n/catalog";
-import { ago } from "./time";
+import { ago } from "../i18n/time";
 
 // InputStatus is the shared marker for a binding's freshness and issue.
 export function InputStatus({ input, text }: { input: BindingResult; text: Catalog }) {

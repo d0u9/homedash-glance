@@ -34,8 +34,16 @@ const swipePx = 40;
 // the page and a count of idle returns, which lists use to go back to their start.
 // A list under the pointer scrolls natively; the wheel gesture that reaches
 // its end does not also turn the page.
-export function usePager(count: number, idleSeconds: number): [number, number] {
-  const [index, setIndex] = useState(0);
+// place holds the page between visits, for a dashboard left and come back to.
+export function usePager(
+  count: number,
+  idleSeconds: number,
+  place: { current: number },
+): [number, number] {
+  const [index, setIndex] = useState(place.current);
+  useEffect(() => {
+    place.current = index;
+  }, [place, index]);
   const [rests, setRests] = useState(0);
   useEffect(() => {
     let gestureOpen = true;

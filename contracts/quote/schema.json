@@ -14,13 +14,15 @@
     }
   },
   "$defs": {
+    "Category": { "description": "What it is, so displays can group: currency is a pair's exchange rate.", "enum": ["stock", "index", "currency", "commodity", "bond", "crypto", "other"] },
     "Price": { "type": ["number", "null"], "description": "In the instrument's currency; null when unknown." },
     "Instrument": {
       "type": "object",
-      "required": ["id", "name", "symbol", "pair", "currency", "timezone", "price", "previous_close", "day_high", "day_low", "high_52w", "low_52w", "as_of", "session", "spark", "week"],
+      "required": ["id", "name", "category", "symbol", "pair", "currency", "timezone", "price", "previous_close", "day_open", "day_high", "day_low", "day_volume", "high_52w", "low_52w", "as_of", "session", "spark", "week"],
       "properties": {
-        "id": { "$ref": "../common/schema.json#/$defs/Id" },
+        "id": { "$ref": "../common/schema.json#/$defs/Id", "description": "Names the same instrument in every source, and its homedash.bars." },
         "name": { "$ref": "../common/schema.json#/$defs/Name" },
+        "category": { "$ref": "#/$defs/Category" },
         "symbol": { "description": "The producer's ticker or code, shown as is.", "type": "string", "minLength": 1 },
         "pair": {
           "description": "For a currency pair, its two currencies: price is how many quote units one base unit buys. null for anything else.",
@@ -40,8 +42,10 @@
         "timezone": { "$ref": "../common/schema.json#/$defs/TimeZone", "description": "The exchange's time zone." },
         "price": { "$ref": "#/$defs/Price", "description": "The latest price." },
         "previous_close": { "$ref": "#/$defs/Price", "description": "The close of the previous session: the base of today's change." },
+        "day_open": { "$ref": "#/$defs/Price", "description": "The first price of the current or last session." },
         "day_high": { "$ref": "#/$defs/Price" },
         "day_low": { "$ref": "#/$defs/Price" },
+        "day_volume": { "type": ["number", "null"], "minimum": 0, "description": "Units traded in the current or last session; null when unknown or not counted, such as for a currency pair." },
         "high_52w": { "$ref": "#/$defs/Price" },
         "low_52w": { "$ref": "#/$defs/Price" },
         "as_of": {

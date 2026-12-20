@@ -2,30 +2,32 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://homedash-glance.contracts/bars/schema.json",
   "title": "homedash.bars",
-  "description": "Detail data, not a source kind: one instrument's daily closes, requested on demand by the instrument's homedash.quote id. Ranges such as one month or year to date, and their change, are computed by the consumer from the dates and closes.",
+  "description": "Detail data, not a source kind: one instrument's daily prices and volumes, requested on demand by the instrument's homedash.quote id. It serves every chart: ranges, weekly bars, indicators and changes are computed by the consumer. Prices are adjusted for splits, not for dividends.",
   "type": "object",
   "required": ["items"],
   "properties": {
     "items": {
-      "description": "Closes oldest first; as many days as the producer keeps. Recent days are usually daily; older ones may be sparser, such as one a week or a month, since a chart over years needs no more. ids are unique.",
+      "description": "Every completed trading day from the first item to the last, oldest first, none left out: sparse history would pass one day off as a week. As many years as the producer keeps. The day in progress is not here: homedash.quote carries it. ids are unique.",
       "type": "array",
       "maxItems": 20000,
       "items": { "$ref": "#/$defs/Bar" }
     }
   },
   "$defs": {
+    "Price": { "type": ["number", "null"], "description": "In the instrument's currency; null when unknown." },
     "Bar": {
       "type": "object",
-      "required": ["id", "close"],
+      "required": ["id", "open", "high", "low", "close", "volume"],
       "properties": {
         "id": {
           "$ref": "../common/schema.json#/$defs/Date",
           "description": "The trading day, in the exchange's time zone."
         },
-        "close": {
-          "type": ["number", "null"],
-          "description": "The day's close in the instrument's currency; null when unknown."
-        }
+        "open": { "$ref": "#/$defs/Price", "description": "The day's first price. null where the producer has none of its own, such as a rate whose source repeats the close: without it there are no candles." },
+        "high": { "$ref": "#/$defs/Price" },
+        "low": { "$ref": "#/$defs/Price" },
+        "close": { "$ref": "#/$defs/Price" },
+        "volume": { "type": ["number", "null"], "minimum": 0, "description": "Units traded that day; null when unknown or not counted, such as for a currency pair." }
       }
     }
   }

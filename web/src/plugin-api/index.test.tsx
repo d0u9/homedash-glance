@@ -23,7 +23,13 @@ it("shares React and the hook dispatcher with the host", () => {
   const rendered = widget.render(
     {},
     {},
-    { text: en, now: 0, size: "small", detail: () => ({ status: "loading" }) },
+    {
+      text: en,
+      now: 0,
+      size: "small",
+      detail: () => ({ status: "loading" }),
+      detailOf: () => undefined,
+    },
   );
   expect(rendered.ok && renderToStaticMarkup(rendered.value)).toBe("<span>7</span>");
 });

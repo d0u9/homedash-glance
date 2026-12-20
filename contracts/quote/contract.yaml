@@ -10,5 +10,6 @@ invalid:
   local-time.json: /items/0/as_of
   missing-session.json: /items/0
   lower-pair.json: /items/0/pair
+  unknown-category.json: /items/0/category
 unique:
   - /items/*/id

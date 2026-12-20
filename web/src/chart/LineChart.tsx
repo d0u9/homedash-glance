@@ -1,4 +1,13 @@
-import { at, type Domain, domain, type Point, resample, segments, smoothPath } from "./scale";
+import {
+  at,
+  type Domain,
+  domain,
+  type Point,
+  resample,
+  segments,
+  smoothPath,
+  straightPath,
+} from "./scale";
 
 export interface Line {
   points: readonly Point[];
@@ -11,6 +20,8 @@ export interface LineChartProps {
   base?: number; // a dashed reference line, such as the previous close
   values?: readonly { x: number; y: number; text: string }[]; // labels on the line
   ticks?: readonly { x: number; text: string }[]; // labels under the plot
+  exact?: boolean; // every point as it is, instead of a thinned, smooth curve
+  span?: readonly [number, number]; // the time the plot covers, when wider than the lines
   className?: string;
 }
 
@@ -28,13 +39,20 @@ export function LineChart({
   base,
   values = [],
   ticks = [],
+  exact = false,
+  span,
   className,
 }: LineChartProps) {
-  const d = domain(
+  const known = domain(
     lines.map((l) => l.points),
     base === undefined ? [] : [base],
   );
-  if (!d) return <div className={`chart ${className ?? ""}`} aria-hidden="true" />;
+  if (!known) return <div className={`chart ${className ?? ""}`} aria-hidden="true" />;
+  const d: Domain = span ? { ...known, x: span } : known;
+  const path = (run: readonly (readonly [number, number])[]) => {
+    const place = ([px, py]: readonly [number, number]) => [x(px), y(py)] as const;
+    return exact ? straightPath(run.map(place)) : smoothPath(resample(run, linePoints).map(place));
+  };
   // Leave room above the line for value labels and below it for bars.
   const top = values.length ? 22 : 4;
   const bottom = bars ? barShare : 4;
@@ -50,11 +68,7 @@ export function LineChart({
           )}
           {lines.map((l, i) =>
             segments(l.points).map((run) => (
-              <path
-                key={`${i}-${run[0]?.[0]}`}
-                className={l.className}
-                d={smoothPath(resample(run, linePoints).map(([px, py]) => [x(px), y(py)] as const))}
-              />
+              <path key={`${i}-${run[0]?.[0]}`} className={l.className} d={path(run)} />
             )),
           )}
         </svg>

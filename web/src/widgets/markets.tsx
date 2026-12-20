@@ -1,29 +1,30 @@
 import { useState } from "react";
+import { instrumentHref, marketsHref } from "../app/route";
 import { LineChart } from "../chart/LineChart";
 import type { Point } from "../chart/scale";
+import { RangeSwitch } from "../components/RangeSwitch";
 import type { DetailState } from "../data/details";
 import { type Catalog, fill } from "../i18n/catalog";
 import type { HomedashBars } from "../kinds/bars";
 import type { Instrument } from "../kinds/quote";
 import { formatChange, formatPrice } from "../market/format";
 import { changePct, delta, inverse, invert, pairLabel, pct, trading } from "../market/quote";
-import { type Range, rangeCloses, ranges } from "../market/range";
+import { type Range, rangeCloses, seriesPoints } from "../market/range";
 import { InputStatus, Updated } from "./InputStatus";
 import { ScrollList } from "./ScrollList";
 import { defineWidget, kindData, type Parsed, type WidgetProps } from "./types";
 
 interface Options {
-  history?: string; // the detail that serves daily bars; no range switch without it
   pairs: boolean; // rows are currency pairs and can be flipped
 }
 
 function parseOptions(raw: Readonly<Record<string, unknown>>, text: Catalog): Parsed<Options> {
-  const { history, pairs = false } = raw;
-  if (history !== undefined && typeof history !== "string")
-    return { ok: false, error: fill(text.option.string, { name: "history" }) };
+  const { pairs = false, ...unknown } = raw;
+  const name = Object.keys(unknown)[0];
+  if (name) return { ok: false, error: fill(text.option.unknown, { name }) };
   if (typeof pairs !== "boolean")
     return { ok: false, error: fill(text.option.boolean, { name: "pairs" }) };
-  return { ok: true, value: { history, pairs } };
+  return { ok: true, value: { pairs } };
 }
 
 interface Series {
@@ -45,7 +46,7 @@ export function series(
 ): Series {
   // The week is in the quote itself, intraday; the longer ranges come from the bars.
   if (range === "1W") {
-    const points = ins.week.points.map(([t, v]): Point => [Date.parse(t), v]);
+    const points = seriesPoints(ins.week);
     const first = points.find(([, v]) => v !== null)?.[1] ?? null;
     return {
       points,
@@ -56,7 +57,7 @@ export function series(
     };
   }
   if (range === "1D" || !state) {
-    const points = ins.spark.points.map(([t, v]): Point => [Date.parse(t), v]);
+    const points = seriesPoints(ins.spark);
     return {
       points,
       base: ins.previous_close,
@@ -108,7 +109,9 @@ function Row({ ins: raw, range, detail, canFlip, flipped, onFlip, asAmount, now,
           title={open ? text.quote.trading : text.quote.closed}
         />
       )}
-      <span className="mk-name">{canFlip && ins.pair ? pairLabel(ins.pair) : ins.name}</span>
+      <a className="mk-name" href={instrumentHref(ins.id)}>
+        {canFlip && ins.pair ? pairLabel(ins.pair) : ins.name}
+      </a>
       <LineChart
         className={`spark ${up ? "up" : "down"}${s.loading ? " loading" : ""}`}
         lines={[{ points: s.points }]}
@@ -122,35 +125,17 @@ function Row({ ins: raw, range, detail, canFlip, flipped, onFlip, asAmount, now,
   );
 }
 
-interface RangeSwitchProps {
-  range: Range;
-  onPick: (r: Range) => void;
-  text: Catalog;
-}
-
-function RangeSwitch({ range, onPick, text }: RangeSwitchProps) {
-  return (
-    <div className="mk-ranges">
-      {ranges.map((r) => (
-        <button key={r} type="button" className={r === range ? "on" : ""} onClick={() => onPick(r)}>
-          {r === "All" ? text.quote.all : r}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 // Markets lists instruments: a range switch when daily bars are bound, a
 // switch between the change in percent and as an amount, and a flip per row
 // for currency pairs.
-function Markets({ inputs, options, now, text, detail }: WidgetProps<Options>) {
+function Markets({ inputs, options, now, text, detail, detailOf }: WidgetProps<Options>) {
   const [range, setRange] = useState<Range>("1D");
   const [flipped, setFlipped] = useState<ReadonlySet<string>>(new Set());
   const [asAmount, setAsAmount] = useState(false);
   const input = inputs.data;
   if (!input) return null;
   const items = kindData(input, "homedash.quote")?.items ?? [];
-  const history = options.history;
+  const history = detailOf("homedash.bars");
   const flip = (id: string) =>
     setFlipped((s) => {
       const next = new Set(s);
@@ -161,7 +146,9 @@ function Markets({ inputs, options, now, text, detail }: WidgetProps<Options>) {
     <div className="markets">
       <Updated input={input} now={now} text={text} />
       <div className="mk-head">
-        {history && <RangeSwitch range={range} onPick={setRange} text={text} />}
+        {history && (
+          <RangeSwitch className="mk-ranges" value={range} onPick={setRange} text={text} />
+        )}
         <button
           type="button"
           className="mk-unit"
@@ -170,6 +157,9 @@ function Markets({ inputs, options, now, text, detail }: WidgetProps<Options>) {
         >
           {asAmount ? text.quote.amountMark : text.quote.pctMark}
         </button>
+        <a className="mk-all" href={marketsHref}>
+          {text.market.allMarkets}
+        </a>
       </div>
       <ScrollList text={text} className="mk-rows">
         {items.map((ins) => (

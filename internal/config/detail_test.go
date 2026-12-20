@@ -12,6 +12,7 @@ func TestDetails(t *testing.T) {
 		{"two keys", "details:\n  bars: {contract: homedash.bars, connection: producer, path: '/{key}/{key}'}\n", "holding {key} once"},
 		{"unknown connection", "details:\n  bars: {contract: homedash.bars, connection: nope, path: '/{key}'}\n", `unknown connection "nope"`},
 		{"bad name", "details:\n  Bars: {contract: homedash.bars, connection: producer, path: '/{key}'}\n", "name must match"},
+		{"two of one contract", "details:\n  a: {contract: homedash.bars, connection: producer, path: '/{key}'}\n  b: {contract: homedash.bars, connection: producer, path: '/{key}'}\n", "details.a already serves homedash.bars"},
 		{"unknown field", "details:\n  bars: {contract: homedash.bars, connection: producer, path: '/{key}', ttl: 1h}\n", "field ttl not found"},
 	}
 	for _, tc := range cases {

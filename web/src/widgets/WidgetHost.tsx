@@ -37,6 +37,7 @@ function WidgetBody({
   now,
   text,
   detail,
+  detailOf,
 }: HostProps): ReactNode {
   const def = registry.get(spec.type);
   if (!def)
@@ -66,7 +67,13 @@ function WidgetBody({
     }
     inputs[name] = resolveBinding(b, sources[b.source], now);
   }
-  const r = def.render(spec.options ?? {}, inputs, { now, text, size: spec.size, detail });
+  const r = def.render(spec.options ?? {}, inputs, {
+    now,
+    text,
+    size: spec.size,
+    detail,
+    detailOf,
+  });
   return r.ok ? r.value : <ConfigError text={text} message={r.error} />;
 }
 

@@ -1,10 +1,10 @@
 import { useRef, useState } from "react";
 import { type Catalog, fill } from "../i18n/catalog";
+import { daysUntil, formatDate, inDays, isoDate, mondayIndex, weekdayNames } from "../i18n/time";
 import type { Day, HomedashCalendar } from "../kinds/calendar";
 import type { Place } from "../kinds/weather";
 import { InputStatus } from "./InputStatus";
 import { addMonths, monthDays } from "./month";
-import { daysUntil, formatDate, inDays, isoDate, mondayIndex, weekdayNames } from "./time";
 import { defineWidget, kindData, type Parsed, type WidgetProps } from "./types";
 import { Brief } from "./weather";
 

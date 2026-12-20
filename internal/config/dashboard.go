@@ -15,6 +15,7 @@ import (
 type Client struct {
 	HiddenDisconnect time.Duration `yaml:"hidden_disconnect"` // 0: default
 	Locale           string        `yaml:"locale"`            // BCP 47 tag; empty: English
+	UpColor          string        `yaml:"up_color"`          // green or red; empty: green
 }
 
 const defaultHiddenDisconnect = 5 * time.Minute
@@ -25,6 +26,15 @@ func (c Client) HiddenDisconnectOrDefault() time.Duration {
 		return defaultHiddenDisconnect
 	}
 	return c.HiddenDisconnect
+}
+
+// Markets holds settings of the markets pages. View ids belong to the
+// frontend registry, which reports an unknown one; the schema checks the
+// categories.
+type Markets struct {
+	// Views are the categories each view is offered for, by view id. A view
+	// not named is offered for all.
+	Views map[string][]string `yaml:"views" json:"views,omitempty"`
 }
 
 // Dashboard is a sequence of pages, each one screen of widgets. The
@@ -59,7 +69,6 @@ type Widget struct {
 	Size     string             `yaml:"size" json:"size,omitempty"`
 	Options  map[string]any     `yaml:"options" json:"options,omitempty"`
 	Bindings map[string]Binding `yaml:"bindings" json:"bindings,omitempty"`
-	Open     *Open              `yaml:"open" json:"open,omitempty"`
 }
 
 // Binding maps a source field to a widget input. Paths point into the
@@ -69,12 +78,6 @@ type Binding struct {
 	Path           string           `yaml:"path" json:"path,omitempty"`
 	ObservedAtPath string           `yaml:"observed_at_path" json:"observed_at_path,omitempty"`
 	Transforms     []map[string]any `yaml:"transforms" json:"transforms,omitempty"`
-}
-
-// Open names the view a click opens. The frontend checks the view name.
-type Open struct {
-	View string `yaml:"view" json:"view,omitempty"`
-	Key  string `yaml:"key" json:"key,omitempty"`
 }
 
 const defaultIdleReturn = time.Minute
@@ -172,12 +175,13 @@ func (c Config) validateBinding(at string, b Binding) []error {
 }
 
 // Public is the configuration browsers receive: client settings, each
-// source's kind and the dashboard, never connections, addresses or
+// source's and detail's kind and the dashboard, never connections, addresses or
 // credentials.
 type Public struct {
 	Client    PublicClient            `json:"client"`
 	Sources   map[string]PublicSource `json:"sources"`
 	Details   map[string]PublicDetail `json:"details,omitempty"`
+	Markets   Markets                 `json:"markets,omitzero"`
 	Dashboard PublicDashboard         `json:"dashboard"`
 }
 
@@ -203,6 +207,7 @@ type PublicDetail struct {
 type PublicClient struct {
 	HiddenDisconnect int    `json:"hidden_disconnect"` // seconds
 	Locale           string `json:"locale,omitempty"`
+	UpColor          string `json:"up_color,omitempty"`
 }
 
 // Public returns the browser-facing configuration with defaults applied.
@@ -217,9 +222,14 @@ func (c Config) Public() Public {
 		details[name] = PublicDetail{Contract: d.Contract, Refresh: d.RefreshOrDefault().Seconds()}
 	}
 	return Public{
-		Client:    PublicClient{HiddenDisconnect: int(c.Client.HiddenDisconnectOrDefault() / time.Second), Locale: c.Client.Locale},
+		Client: PublicClient{
+			HiddenDisconnect: int(c.Client.HiddenDisconnectOrDefault() / time.Second),
+			Locale:           c.Client.Locale,
+			UpColor:          c.Client.UpColor,
+		},
 		Sources:   sources,
 		Details:   details,
+		Markets:   c.Markets,
 		Dashboard: d,
 	}
 }

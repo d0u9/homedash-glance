@@ -1,5 +1,5 @@
+import { ago } from "../i18n/time";
 import { InputStatus } from "./InputStatus";
-import { ago } from "./time";
 import { defineWidget, kindData, type WidgetProps } from "./types";
 
 // News lists headlines with their source and age; the card clips what

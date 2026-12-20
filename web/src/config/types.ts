@@ -3,6 +3,7 @@
 // backend does not (widget types, options, transforms, views).
 
 import type { WidgetSize } from "../dashboard/page";
+import type { Category } from "../kinds/quote";
 
 export type TransformSpec =
   { type: "number" } | { type: "scale"; factor: number } | { type: "offset"; value: number };
@@ -20,11 +21,16 @@ export interface WidgetSpec {
   size: WidgetSize;
   options?: Record<string, unknown>;
   bindings?: Record<string, BindingSpec>;
-  open?: { view: string; key?: string };
 }
 
 export interface PageSpec {
   widgets: WidgetSpec[];
+}
+
+// MarketsSpec limits views to categories of instrument, by view id. A view
+// not named is offered for all.
+export interface MarketsSpec {
+  views?: Record<string, readonly Category[]>;
 }
 
 export interface DashboardSpec {

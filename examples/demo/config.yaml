@@ -35,6 +35,13 @@ assets_dir: assets
 
 client:
   locale: zh-CN
+  up_color: red
+
+# The categories of instrument a view is offered for; a view not named is
+# offered for all. price, the default view, always is.
+markets:
+  views:
+    elder: [stock]
 
 # Each page is one screen of 8×4 cells: small 1×1, medium 2×1, large 2×2,
 # xlarge 4×2. Widgets fill it in order, each in the first free block of its
@@ -48,9 +55,9 @@ dashboard:
         - {type: calendar, title: Today, size: xlarge, options: {months: months}, bindings: {data: {source: calendar}, weather: {source: weather}}}
         - {type: floorplan, title: Home, size: xlarge, bindings: {layout: {source: floorplan}, readings: {source: sensors}}}
         - {type: weather, title: Weather, size: large, bindings: {data: {source: weather}}}
-        - {type: markets, title: Stocks, size: large, options: {history: bars}, bindings: {data: {source: stocks}}}
+        - {type: markets, title: Stocks, size: large, bindings: {data: {source: stocks}}}
         - {type: placeholder, title: Servers, size: large}
-        - {type: markets, title: Rates and commodities, size: large, options: {history: bars, pairs: true}, bindings: {data: {source: macro}}}
+        - {type: markets, title: Rates and commodities, size: large, options: {pairs: true}, bindings: {data: {source: macro}}}
   # A TV at /tv: the same sources without news and the sensor list.
   routes:
     tv:
@@ -59,5 +66,5 @@ dashboard:
             - {type: weather, title: Weather, size: xlarge, bindings: {data: {source: weather}}}
             - {type: floorplan, title: Home, size: xlarge, bindings: {layout: {source: floorplan}, readings: {source: sensors}}}
             - {type: calendar, title: Calendar, size: large, bindings: {data: {source: calendar}}}
-            - {type: markets, title: Rates and commodities, size: large, options: {history: bars, pairs: true}, bindings: {data: {source: macro}}}
-            - {type: markets, title: Stocks, size: large, options: {history: bars}, bindings: {data: {source: stocks}}}
+            - {type: markets, title: Rates and commodities, size: large, options: {pairs: true}, bindings: {data: {source: macro}}}
+            - {type: markets, title: Stocks, size: large, bindings: {data: {source: stocks}}}

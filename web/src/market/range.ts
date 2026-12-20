@@ -2,7 +2,7 @@ import type { Point } from "../chart/scale";
 import type { HomedashBars } from "../kinds/bars";
 
 // Ranges are the periods a row can show; 1D is today's session.
-export const ranges = ["1D", "1W", "1M", "6M", "YTD", "1Y", "5Y", "10Y", "All"] as const;
+export const ranges = ["1D", "1W", "1M", "3M", "6M", "YTD", "1Y", "5Y", "10Y", "All"] as const;
 export type Range = (typeof ranges)[number];
 export type PastRange = Exclude<Range, "1D">;
 
@@ -10,11 +10,19 @@ export type PastRange = Exclude<Range, "1D">;
 const back: Record<Exclude<PastRange, "YTD" | "All">, [number, number, number]> = {
   "1W": [0, 0, 7],
   "1M": [0, 1, 0],
+  "3M": [0, 3, 0],
   "6M": [0, 6, 0],
   "1Y": [1, 0, 0],
   "5Y": [5, 0, 0],
   "10Y": [10, 0, 0],
 };
+
+// seriesPoints are a quote series' points for a chart.
+export function seriesPoints(s: {
+  readonly points: readonly (readonly [string, number | null])[];
+}): Point[] {
+  return s.points.map(([t, v]) => [Date.parse(t), v]);
+}
 
 // rangeStart is the first date a range covers, counted back from the last
 // bar's date; null covers every bar.

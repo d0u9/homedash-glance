@@ -3,6 +3,7 @@ package httpapi
 import (
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"time"
 
@@ -40,5 +41,7 @@ func (a *api) details(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNotModified)
 		return
 	}
-	a.delivered(json.NewEncoder(w).Encode(toSourceDTO(data.SourceState{Current: sample})))
+	a.delivered(compressed(w, r, func(out io.Writer) error {
+		return json.NewEncoder(out).Encode(toSourceDTO(data.SourceState{Current: sample}))
+	}))
 }

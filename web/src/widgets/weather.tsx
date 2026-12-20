@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { LineChart } from "../chart/LineChart";
 import { type Catalog, fill, type WeatherGroup } from "../i18n/catalog";
+import { clock, formatDate, hour, inDays, isoDate, localHour, round } from "../i18n/time";
 import type { Place } from "../kinds/weather";
 import { InputStatus, Updated } from "./InputStatus";
 import { ScrollList } from "./ScrollList";
-import { clock, formatDate, hour, inDays, isoDate, localHour, round } from "./time";
 import { defineWidget, kindData, type WidgetProps } from "./types";
 import { WeatherIcon } from "./WeatherIcon";
 

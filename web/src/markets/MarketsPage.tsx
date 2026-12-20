@@ -1,0 +1,145 @@
+import "./markets.css";
+import { dashboardHref, instrumentHref } from "../app/route";
+import type { BindingResult } from "../binding/resolve";
+import { LineChart } from "../chart/LineChart";
+import { LanguageSwitch } from "../components/LanguageSwitch";
+import { type Catalog, fill } from "../i18n/catalog";
+import type { Instrument } from "../kinds/quote";
+import { formatPrice, formatVolume } from "../market/format";
+import { changePct, groupOf, groups } from "../market/quote";
+import { seriesPoints } from "../market/range";
+import { InputStatus } from "../widgets/InputStatus";
+import { moment } from "./drawing";
+import { type QuoteState, quotes } from "./quotes";
+import { Change, Session } from "./Summary";
+import { code, SwapButton, type Swaps, useShown } from "./swaps";
+
+interface Props extends QuoteState {
+  text: Catalog;
+  swaps: Swaps;
+  onLocale: (locale: string) => void;
+}
+
+// MarketsPage lists every instrument, by group, as a card that opens its page.
+export function MarketsPage({ text, swaps, onLocale, ...state }: Props) {
+  const listed = quotes(state);
+  return (
+    <div className="ins mks">
+      <header className="ins-head">
+        <a href={dashboardHref}>{text.market.back}</a>
+        <h1>{text.market.markets}</h1>
+        <LanguageSwitch locale={text.locale} onPick={onLocale} />
+      </header>
+      {listed.length === 0 && <p className="status">{text.status.noData}</p>}
+      {groups.map((group) => {
+        const members = listed.filter(({ ins }) => groupOf(ins) === group);
+        if (!members.length) return null;
+        return (
+          <section key={group}>
+            <h2>{text.market[group]}</h2>
+            <div className="mks-cards">
+              {members.map(({ ins, list }) => (
+                <Card
+                  key={ins.id}
+                  ins={ins}
+                  input={list.input}
+                  swaps={swaps}
+                  now={state.now}
+                  text={text}
+                />
+              ))}
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+interface CardProps {
+  ins: Instrument;
+  input: BindingResult;
+  swaps: Swaps;
+  now: number;
+  text: Catalog;
+}
+
+function Card({ ins: quoted, input, swaps, now, text }: CardProps) {
+  const ins = useShown(quoted, swaps.has(quoted.id));
+  const { session } = ins;
+  const facts = [
+    [text.market.previousClose, formatPrice(ins.previous_close, text.locale)],
+    ...(ins.day_volume === null
+      ? []
+      : [[text.market.volume, formatVolume(ins.day_volume, text.locale)]]),
+  ];
+  return (
+    <div className="mks-card">
+      <div className="mks-row">
+        <span className="mks-name">
+          <a href={instrumentHref(ins.id)}>{ins.name}</a> <span className="muted">{code(ins)}</span>
+        </span>
+        <span className="mks-state muted">
+          <InputStatus input={input} text={text} />
+          <Session ins={ins} now={now} text={text} />
+          <SwapButton ins={ins} swaps={swaps} text={text} />
+        </span>
+      </div>
+      <div className="mks-row">
+        <span className="mks-price">{formatPrice(ins.price, text.locale)}</span>
+        <Change ins={ins} text={text} />
+      </div>
+      <LineChart
+        className={`spark ${(changePct(ins) ?? 0) >= 0 ? "up" : "down"}`}
+        lines={[{ points: seriesPoints(ins.spark) }]}
+        base={ins.previous_close ?? undefined}
+        span={session ? [Date.parse(session.start), Date.parse(session.end)] : undefined}
+        exact
+      />
+      <Band label={text.market.day} low={ins.day_low} high={ins.day_high} ins={ins} text={text} />
+      <Band label={text.market.year} low={ins.low_52w} high={ins.high_52w} ins={ins} text={text} />
+      <div className="mks-row mks-small muted">
+        {facts.map(([label, value]) => (
+          <span key={label}>
+            {label} {value}
+          </span>
+        ))}
+      </div>
+      <div className="mks-small muted">
+        {ins.as_of && fill(text.market.asOf, { t: moment(ins.as_of, ins, text.locale) })}
+      </div>
+    </div>
+  );
+}
+
+interface BandProps {
+  label: string;
+  low: number | null;
+  high: number | null;
+  ins: Instrument;
+  text: Catalog;
+}
+
+// bandPosition is where price lies between low and high in percent, kept
+// within them; null when one is unknown or there is no distance.
+export function bandPosition(
+  price: number | null,
+  low: number | null,
+  high: number | null,
+): number | null {
+  if (price === null || low === null || high === null || high <= low) return null;
+  return Math.min(100, Math.max(0, ((price - low) / (high - low)) * 100));
+}
+
+// Band marks the price between a low and a high.
+function Band({ label, low, high, ins, text }: BandProps) {
+  const at = bandPosition(ins.price, low, high);
+  return (
+    <div className="mks-band mks-small">
+      <span className="muted">{label}</span>
+      <span>{formatPrice(low, text.locale)}</span>
+      <span className="mks-track">{at !== null && <i style={{ left: `${at}%` }} />}</span>
+      <span>{formatPrice(high, text.locale)}</span>
+    </div>
+  );
+}

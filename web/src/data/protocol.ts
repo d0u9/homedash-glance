@@ -1,7 +1,8 @@
+import type { DashboardSpec, MarketsSpec } from "../config/types";
+
 // Wire types of the browser protocol (architecture §4). Clients ignore
 // unknown fields and unknown events.
 
-import type { DashboardSpec } from "../config/types";
 // fileURL is where the server serves a file of assets_dir, such as a
 // floor plan image a layout names.
 export function fileURL(name: string): string {
@@ -27,9 +28,10 @@ export interface SourceDTO {
 }
 
 export interface PublicConfig {
-  client?: { hidden_disconnect: number; locale?: string }; // hidden_disconnect in seconds
+  client?: { hidden_disconnect: number; locale?: string; up_color?: "green" | "red" }; // hidden_disconnect in seconds
   sources?: Record<string, { contract: string }>;
   details?: Record<string, { contract: string; refresh: number }>; // refresh in seconds
+  markets?: MarketsSpec;
   dashboard?: DashboardSpec;
 }
 

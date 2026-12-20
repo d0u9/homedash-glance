@@ -1,8 +1,8 @@
 import { describe, expect, it, test } from "vitest";
 import { catalogFor } from "../i18n/catalog";
+import { mondayIndex, weekdayNames } from "../i18n/time";
 import type { Day } from "../kinds/calendar";
 import { badge, lunarName, marked, nextTerm, subLabel, upcomingHolidays } from "./calendar";
-import { mondayIndex, weekdayNames } from "./time";
 
 const t = catalogFor("zh-CN").calendar;
 const day = (over: Partial<Day>): Day => ({

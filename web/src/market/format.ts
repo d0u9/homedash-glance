@@ -25,3 +25,20 @@ export function formatChange(v: number | null, asAmount: boolean, locale: string
   }).format(v);
   return asAmount ? n : `${n}%`;
 }
+
+// formatVolume shortens a count of units in the locale's own way, such as 39.6M.
+export function formatVolume(v: number | null, locale: string): string {
+  if (v === null) return "–";
+  return new Intl.NumberFormat(locale, {
+    notation: "compact",
+    maximumSignificantDigits: 4,
+  }).format(v);
+}
+
+// priceStep is the smallest difference formatPrice can show for values of
+// this size, for an axis that must not repeat a label.
+export function priceStep(values: readonly (number | null)[]): number {
+  const last = values.filter((v) => v !== null && v !== 0).at(-1) ?? 1;
+  const v = Math.abs(last);
+  return v >= 1000 ? 1 : 10 ** (Math.floor(Math.log10(v)) - 4);
+}

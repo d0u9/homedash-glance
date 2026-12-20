@@ -1,8 +1,10 @@
 package httpapi
 
 import (
+	"compress/gzip"
 	"context"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -52,6 +54,18 @@ func TestDetails(t *testing.T) {
 	ok := get("/api/v1/details/bars/aaa", "")
 	if ok.Code != http.StatusOK || ok.Header().Get("ETag") != `"7"` || !strings.Contains(ok.Body.String(), `"data":{"key":"aaa"}`) {
 		t.Fatalf("got %d %q %s", ok.Code, ok.Header().Get("ETag"), ok.Body)
+	}
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/details/bars/aaa", nil)
+	req.Host = "dash.example.test"
+	req.Header.Set("Accept-Encoding", "gzip, br")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	zr, err := gzip.NewReader(rec.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plain, err := io.ReadAll(zr); err != nil || string(plain) != ok.Body.String() || rec.Header().Get("Content-Encoding") != "gzip" {
+		t.Fatalf("gzipped answer differs: %v %s", err, plain)
 	}
 	cases := []struct {
 		path, etag string

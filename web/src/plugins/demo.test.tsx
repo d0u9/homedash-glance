@@ -22,6 +22,8 @@ it("renders the file sample through the built example module and host", async ()
       text={state.catalog("zh-CN")}
       serverNow={0}
       detail={() => ({ status: "loading" })}
+      detailOf={() => undefined}
+      place={{ current: 0 }}
       spec={{
         idle_return: 0,
         pages: [

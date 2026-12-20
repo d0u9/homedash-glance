@@ -12,3 +12,4 @@ invalid:
   pull-and-websub.json: /sources/example_quotes
   binding-source.json: /dashboard/pages/0/widgets/0/bindings/value
   plugins.json: /plugins_dir
+  view-category.json: /markets/views/elder/0

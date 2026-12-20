@@ -59,6 +59,11 @@ export function resample(
   return [first, ...mid, last];
 }
 
+// straightPath joins a run's points as they are.
+export function straightPath(pts: readonly (readonly [number, number])[]): string {
+  return pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(2)},${y.toFixed(2)}`).join(" ");
+}
+
 // smoothPath draws a run as an SVG path of quadratic curves through the
 // midpoints between points: rounded corners that never pass outside them.
 export function smoothPath(pts: readonly (readonly [number, number])[]): string {

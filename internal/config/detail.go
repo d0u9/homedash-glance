@@ -53,7 +53,13 @@ func (d Detail) CacheBytes() int {
 
 func (c Config) validateDetails() []error {
 	var errs []error
+	byContract := map[string]string{} // browsers find a detail by its contract
 	for _, name := range slices.Sorted(maps.Keys(c.Details)) {
+		contract := c.Details[name].Contract
+		if other, ok := byContract[contract]; ok {
+			errs = append(errs, fmt.Errorf("details.%s.contract: details.%s already serves %s", name, other, contract))
+		}
+		byContract[contract] = name
 		errs = append(errs, c.validateDetail("details."+name, name, c.Details[name])...)
 	}
 	return errs

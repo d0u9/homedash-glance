@@ -20,24 +20,12 @@ var pendingGuards = []string{
 	"TestJoinedVersionVectors",
 	"TestRejectionLoggedOnce",
 	"contracts/topics",
-	"indicators.test.ts",
-	"testdata/indicators/vectors.json",
-	"testdata/weekly/vectors.json",
-	"web/src/views",
-	"weekly.test.ts",
 }
 
 // pendingOwners are names of the ownership table's "Use" column.
 var pendingOwners = []string{
-	"ChartSpec",
 	"Inputs",
 	"Mapping.RecipeOwner",
-	"Segmented",
-	"impulse",
-	"macd",
 	"usePhone",
 	"useReading",
-	"viewsFor",
-	"weeklyBars",
-	"withToday",
 }

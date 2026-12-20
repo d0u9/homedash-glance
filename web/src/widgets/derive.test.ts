@@ -1,24 +1,26 @@
 import { expect, test } from "vitest";
+import { ago } from "../i18n/time";
 import type { Instrument } from "../kinds/quote";
 import type { HomedashSensor } from "../kinds/sensor";
 import type { Place } from "../kinds/weather";
-import { formatChange, formatPrice } from "../market/format";
 import { changePct, trading } from "../market/quote";
 import { sections } from "./sensors";
-import { ago } from "./time";
 import { upcomingHours, wmo } from "./weather";
 
 const ins = (over: Partial<Instrument>): Instrument => ({
   id: "aaa",
   name: "AAA",
+  category: "stock",
   symbol: "AAA",
   pair: null,
   currency: "USD",
   timezone: "America/New_York",
   price: 110,
   previous_close: 100,
+  day_open: null,
   day_high: null,
   day_low: null,
+  day_volume: null,
   high_52w: null,
   low_52w: null,
   as_of: null,
@@ -78,14 +80,6 @@ test("weather codes, hours and ranges", () => {
   };
   const now = Date.parse("2026-12-14T01:30:00Z");
   expect(upcomingHours(p as Place, now, 5).map((x) => x.time.slice(11, 13))).toEqual(["01", "02"]);
-});
-
-test("prices and changes are written in the locale, a missing one as a dash", () => {
-  expect(formatPrice(1234.5, "en")).toBe("1,235");
-  expect(formatPrice(null, "en")).toBe("–");
-  expect(formatChange(1.234, false, "en")).toBe("+1.23%");
-  expect(formatChange(0, false, "en")).toBe("0.00%");
-  expect(formatChange(null, false, "en")).toBe("–");
 });
 
 test("ago picks the largest whole unit", () => {

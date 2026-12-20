@@ -51,7 +51,8 @@
   },
   "client": {
     "locale": "en",
-    "hidden_disconnect": "5m"
+    "hidden_disconnect": "5m",
+    "up_color": "green"
   },
   "dashboard": {
     "title": "Home",
@@ -85,5 +86,13 @@
   },
   "mappings_dir": "mappings",
   "assets_dir": "assets",
-  "plugins_dir": "plugins"
+  "plugins_dir": "plugins",
+  "markets": {
+    "views": {
+      "elder": [
+        "stock",
+        "index"
+      ]
+    }
+  }
 }

@@ -78,6 +78,10 @@
             "locale": {
               "type": "string"
             },
+            "up_color": {
+              "type": "string",
+              "enum": ["green", "red"]
+            },
             "hidden_disconnect": {
               "type": "string",
               "minLength": 1
@@ -263,6 +267,27 @@
             "additionalProperties": false
           }
         },
+        "markets": {
+          "type": "object",
+          "properties": {
+            "views": {
+              "description": "Which categories of instrument a view is offered for, by the view's id. A view not named is offered for every category; the default view always is and cannot be named.",
+              "type": "object",
+              "propertyNames": {
+                "pattern": "^[a-z0-9-]+$"
+              },
+              "additionalProperties": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "$ref": "../quote/schema.json#/$defs/Category"
+                }
+              }
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
         "dashboard": {
           "type": "object",
           "properties": {
@@ -357,20 +382,6 @@
                     ],
                     "additionalProperties": false
                   }
-                },
-                "open": {
-                  "type": "object",
-                  "properties": {
-                    "view": {
-                      "type": "string",
-                      "minLength": 1
-                    },
-                    "key": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [],
-                  "additionalProperties": false
                 }
               },
               "required": [

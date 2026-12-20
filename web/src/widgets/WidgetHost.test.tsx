@@ -21,6 +21,7 @@ function render(binding: BindingSpec, type = "calendar", contract = "homedash.ca
       text={en}
       now={0}
       detail={() => ({ status: "loading" })}
+      detailOf={() => undefined}
       sources={{}}
       contracts={{ s: contract }}
     />,
@@ -60,6 +61,7 @@ it("rejects a wrong kind before rendering a plugin widget", () => {
         text={en}
         now={0}
         detail={() => ({ status: "loading" })}
+        detailOf={() => undefined}
         sources={{}}
         contracts={{ s: "homedash.weather" }}
       />,
@@ -85,6 +87,7 @@ it("renders a widget whose optional input is unbound", () => {
         text={en}
         now={0}
         detail={() => ({ status: "loading" })}
+        detailOf={() => undefined}
         sources={{}}
         contracts={{}}
       />,

@@ -1,0 +1,32 @@
+{
+  "items": [
+    {
+      "id": "aaa",
+      "name": "AAA Index",
+      "category": "shares",
+      "symbol": "AAA",
+      "pair": null,
+      "currency": "USD",
+      "timezone": "America/New_York",
+      "price": 6088.87,
+      "previous_close": 6000,
+      "day_open": 5988.46,
+      "day_high": 6095.06,
+      "day_low": 5987.93,
+      "day_volume": null,
+      "high_52w": 7200,
+      "low_52w": 4800,
+      "as_of": "2026-12-12T21:00:00Z",
+      "session": {
+        "start": "2026-12-12T14:30:00Z",
+        "end": "2026-12-12T21:00:00Z"
+      },
+      "spark": {
+        "points": []
+      },
+      "week": {
+        "points": []
+      }
+    }
+  ]
+}

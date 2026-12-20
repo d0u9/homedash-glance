@@ -8,5 +8,6 @@ schema: schema.json
 invalid:
   missing-close.json: /items/0
   date-with-time.json: /items/0/id
+  negative-volume.json: /items/0/volume
 unique:
   - /items/*/id

@@ -41,6 +41,7 @@ type Config struct {
 	// PluginsDir contains trusted modules, resolved relative to the config file.
 	PluginsDir string    `yaml:"plugins_dir"`
 	Client     Client    `yaml:"client"`
+	Markets    Markets   `yaml:"markets"`
 	Dashboard  Dashboard `yaml:"dashboard"`
 }
 
