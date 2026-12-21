@@ -48,6 +48,12 @@ Check a configuration without serving:
 bin/homedash-glance check -config path/to/config.yaml
 ```
 
+Check what a mapping makes of one input:
+
+```bash
+bin/homedash-glance map -mapping path/to/weather.jq -input path/to/answer.json
+```
+
 ## Run the container
 
 ```bash
