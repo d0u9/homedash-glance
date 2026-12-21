@@ -61,7 +61,7 @@ This project uses `homedash-glance` in logs, account names, and documentation, t
 | Strategy + Registry | When multiple implementations share a behavior, use one abstraction and one registry (Widget, View) |
 | Fault Isolation | Isolate failures of individual data sources, components, and slow clients |
 
-Ownership of computation: data collection, storage, and organization belong to producers; deterministic presentation computations (technical indicators, weekly bar aggregation, unit conversion) are implemented as pure functions in the frontend.
+Ownership of computation: data collection, storage, and organization belong to producers; deterministic presentation computations (technical indicators, weekly bar aggregation, unit conversion) are implemented as pure functions in the frontend. Rules that judge data (marking it, sending notifications) belong to the producer, because they must run when no browser is open; HomeDash only draws their results (Section 13.4).
 
 ## 3. Architecture Overview
 
@@ -711,6 +711,13 @@ interface ChartHandle {
 - Weekly bars are aggregated from daily bars in the browser: use the exchange's time zone, with Monday through Sunday as one week; take the first day's open, the highest high and lowest low, the last day's close, and the sum of volumes (null for exchange rates). Do not fill in holidays. Mark the current week as in progress. Shared test vectors cover holiday weeks, weeks spanning year boundaries, and weeks in progress.
 - Instruments: the categories `markets.views` names for `elder`. It needs closes only, so any category works. Futures use continuous contracts; note on the page that rollover gaps affect indicators. Prices are split-adjusted but not dividend-adjusted, consistent with summary data.
 
+### 13.4 Signals (planned)
+
+- Rules that mark data automatically, and the notifications the same rules send, are evaluated by a producer, not by HomeDash. They must run with no browser connected, while HomeDash works only when one is (Section 9.2), and HomeDash writes nothing upstream.
+- The producer publishes each rule's results as generic signals: facts any reader can use, not a HomeDash display. HomeDash reads them as a kind and draws them on the instrument chart; it neither evaluates rules nor sends notifications.
+- Rules use the same indicators the frontend draws. Their definitions are fixed by `testdata/indicators/vectors.json`; once a producer implements them, those vectors become a contract's rule vectors, so both programs run the same file.
+- The signal kind and its contract are written first, when the work starts.
+
 ## 14. External Systems
 
 - **Producers**: any program that serves a kind natively, through a Source's jq mapping, or through an external adapter (Section 6.6), over HTTP pull, WebSub, or a file. The product names none.
@@ -795,14 +802,14 @@ The last column names the tests that cover each scenario. A scenario marked
 | build_id changes | Reload the page once | `client.test.ts`, `lifecycle.test.ts` |
 | JSON null / false / 0 / missing | Clear, distinct behavior for each case | `resolve.test.ts`, `jsonptr.test.ts` |
 | number transformation | `""`, `null`, `"0x1A"`, and `unavailable` are invalid | `resolve.test.ts` |
-| Weekly bar aggregation | Holiday weeks, weeks spanning year boundaries, and weeks in progress follow the rules | None: not implemented |
-| Renderer selection | Select a Renderer supporting all series types; display unsupported if none exists | None: not implemented |
+| Weekly bar aggregation | Holiday weeks, weeks spanning year boundaries, and weeks in progress follow the rules | `weekly.test.ts` |
+| Indicators | EMA, MACD and Elder Impulse match the shared vectors | `indicators.test.ts` |
 | Local Binding error | Does not affect other Widgets | `WidgetHost.test.tsx` for configuration errors; none for a widget that throws, because the error boundary needs a DOM |
 | Heartbeat watchdog / hidden disconnection / freeze / online / pageshow | Close or reconnect according to Section 11.2 | `client.test.ts`, `lifecycle.test.ts` |
 | Server recovers after returning a non-200 response | Client reconnects with backoff | `client.test.ts` |
 
 - Scheduling and race tests use `testing/synctest` and channel-based Fake Fetcher / Fake Watcher implementations. HTTP, SSE, and WebSub callback tests use `httptest`.
-- Protocol, JSON Pointer, Freshness, and weekly bar aggregation use shared vectors in `testdata/`.
+- Protocol, JSON Pointer, Freshness, weekly bar aggregation, and indicators use shared vectors in `testdata/`.
 - At a minimum, run `go test ./...`, `go test -race ./...`, and `go vet ./...`.
 
 ## 18. MVP and Implementation Sequence
@@ -848,6 +855,7 @@ The last column names the tests that cover each scenario. A scenario marked
 | ADR-028 | Calculate indicators and aggregate weekly bars in the frontend using pure functions | Decided |
 | ADR-029 | YAML configuration, `version: 1`, no backward compatibility | Decided |
 | ADR-030 | Use synctest for testing; do not inject a Clock | Decided |
+| ADR-031 | Rules and notifications are evaluated by a producer and published as signals; HomeDash only draws them | Decided, not implemented |
 
 ## 20. Open Decisions and Risks
 
