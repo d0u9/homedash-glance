@@ -1,6 +1,6 @@
 module github.com/d0u9/homedash-glance
 
-go 1.27.3
+go 1.27.5
 
 require (
 	github.com/itchyny/gojq v0.12.21
