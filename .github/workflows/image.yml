@@ -3,29 +3,60 @@ name: Container image
 on:
   push:
     branches: [master]
+  pull_request:
+    branches: [master]
 
 permissions:
   contents: read
-  packages: write
 
+# master publishes in order; a newer push to a pull request replaces its run.
 concurrency:
-  group: image
-  cancel-in-progress: false
+  group: image-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  publish:
+  check:
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      # The Dockerfile's build stages own the toolchain versions, so checks
+      # run on the toolchains the image is built with.
+      - name: Read the toolchain versions
+        id: versions
+        run: |
+          go=$(sed -n 's/^FROM golang:\([0-9.]*\)-.*/\1/p' Dockerfile)
+          node=$(sed -n 's/^FROM node:\([0-9]*\)-.*/\1/p' Dockerfile)
+          test -n "$go" && test -n "$node"
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+          echo "node=$node" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ steps.versions.outputs.go }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ steps.versions.outputs.node }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Run every check
+        run: |
+          npm ci --prefix web
+          make check
+          git diff --exit-code
+
+  image:
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     env:
       IMAGE: ghcr.io/${{ github.repository }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
-      - name: Run every check
-        run: |
-          npm ci --prefix web
-          make check
-          git diff --exit-code
       - name: Build
         run: |
           docker build --tag "$IMAGE:$GITHUB_SHA" --tag "$IMAGE:latest" \
@@ -45,6 +76,7 @@ jobs:
           test "$(jq -r .build_id "$RUNNER_TEMP/status.json")" = "$GITHUB_SHA"
           curl --fail --silent --show-error http://127.0.0.1:8080/ | grep -q 'id="root"'
       - name: Publish to GHCR
+        if: github.event_name == 'push'
         env:
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
