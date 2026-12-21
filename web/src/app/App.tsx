@@ -14,6 +14,7 @@ import type { WidgetRegistry } from "../widgets/registry";
 import "./phone.css";
 import { usePhone } from "./phone";
 import { type Route, useRoute } from "./route";
+import type { Reading } from "./scroll";
 
 // forRoute is the dashboard for the page's path: the configured route at
 // /<name> (the server serves only those), or the main pages at /.
@@ -123,9 +124,12 @@ function Screen({
 }: ScreenProps) {
   const swaps = useSwaps();
   const place = useRef<Place>({ page: { current: 0 }, reading: { current: null } }).current;
+  // listPlace is where the reader left the markets list.
+  const listPlace = useRef<Reading | null>(null);
   if (route.page === "markets")
     return (
       <MarketsPage
+        place={listPlace}
         phone={phone}
         swaps={swaps}
         sources={shared.sources}

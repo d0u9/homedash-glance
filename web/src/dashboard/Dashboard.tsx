@@ -1,4 +1,5 @@
 import { type CSSProperties, useRef } from "react";
+import { type Reading, useReading } from "../app/scroll";
 import type { DashboardSpec, PageSpec } from "../config/types";
 import type { DetailState } from "../data/details";
 import type { SourceDTO } from "../data/protocol";
@@ -8,7 +9,6 @@ import { ListReset } from "../widgets/ScrollList";
 import { WidgetHost } from "../widgets/WidgetHost";
 import { gridArea, phoneArea, phoneOrder, placePage } from "./page";
 import { usePageFit, usePager } from "./pager";
-import { type Reading, useReading } from "./scroll";
 
 interface Props {
   registry: WidgetRegistry;
@@ -44,7 +44,7 @@ export function Dashboard({ phone, place, ...props }: Props & { phone: boolean; 
 // returns to the start by itself: that would interrupt reading.
 function PhonePages({ spec, place, ...rest }: Props & { place: Place["reading"] }) {
   const el = useRef<HTMLDivElement>(null);
-  const onScroll = useReading(el, place);
+  const onScroll = useReading(el, place, ".page-grid > *");
   return (
     <div ref={el} className="phone-pages" onScroll={onScroll}>
       {spec.pages?.map((page, i) => (

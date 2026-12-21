@@ -29,6 +29,7 @@ const page = (items: object[], phone: boolean) =>
   renderToStaticMarkup(
     <MarketsPage
       phone={phone}
+      place={{ current: null }}
       sources={{ q: { sample: { data: { items }, received_at: "" }, error: null } }}
       contracts={{ q: "homedash.quote", w: "homedash.weather" }}
       now={0}

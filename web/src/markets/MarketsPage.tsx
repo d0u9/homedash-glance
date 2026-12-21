@@ -1,5 +1,7 @@
 import "./markets.css";
+import { useRef } from "react";
 import { dashboardHref, instrumentHref } from "../app/route";
+import { type Reading, useReading } from "../app/scroll";
 import type { BindingResult } from "../binding/resolve";
 import { LineChart } from "../chart/LineChart";
 import { LanguageSwitch } from "../components/LanguageSwitch";
@@ -20,15 +22,19 @@ interface Props extends QuoteState {
   text: Catalog;
   swaps: Swaps;
   onLocale: (locale: string) => void;
+  // place is where the reader left the list, kept while an instrument is open.
+  place: { current: Reading | null };
 }
 
 const phoneGroups: readonly Group[] = ["rates", "stocks", "others"];
 
 // MarketsPage lists every instrument, by group, as a card that opens its page.
-export function MarketsPage({ phone, text, swaps, onLocale, ...state }: Props) {
+export function MarketsPage({ phone, text, swaps, onLocale, place, ...state }: Props) {
   const listed = quotes(state);
+  const el = useRef<HTMLDivElement>(null);
+  const onScroll = useReading(el, place, ".mks-card");
   return (
-    <div className="ins mks">
+    <div ref={el} className="ins mks" onScroll={onScroll}>
       <header className="ins-head">
         <a href={dashboardHref}>{text.market.back}</a>
         <h1>{text.market.markets}</h1>
@@ -80,7 +86,7 @@ function Card({ ins: quoted, input, swaps, now, phone, text }: CardProps) {
       : [[text.market.volume, formatVolume(ins.day_volume, text.locale)]]),
   ];
   return (
-    <div className="mks-card">
+    <div className="mks-card" data-card={ins.id}>
       <div className="mks-row">
         <span className="mks-name">
           <a href={instrumentHref(ins.id)}>{ins.name}</a> <span className="muted">{code(ins)}</span>
