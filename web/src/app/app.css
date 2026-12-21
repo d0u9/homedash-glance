@@ -333,6 +333,7 @@ pre {
 }
 .mk-head {
   display: flex;
+  align-items: center;
   gap: 4px;
   margin-bottom: 4px;
 }
@@ -353,12 +354,17 @@ pre {
   border-radius: 5px;
   cursor: pointer;
 }
+/* The ranges share the head's line and scroll sideways when it is narrow. */
 .mk-ranges {
   flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 .mk-ranges button {
-  flex: 1;
-  padding: 1px 0;
+  flex: 1 0 auto;
+  padding: 1px 6px;
+  white-space: nowrap;
 }
 .mk-all {
   padding: 1px 4px;

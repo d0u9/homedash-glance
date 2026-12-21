@@ -214,6 +214,7 @@
 }
 .mks {
   overflow-y: auto;
+  font-variant-numeric: tabular-nums;
 }
 .mks-cards {
   display: grid;
@@ -221,11 +222,12 @@
   gap: 12px;
 }
 .mks h2 {
-  margin: 20px 0 12px;
-  padding-bottom: 6px;
-  font-size: 18px;
-  line-height: 1.3;
-  border-bottom: 2px solid var(--text);
+  margin: 28px 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--chart-muted);
 }
 /* The name's link covers the card, its positioned charts and bands too;
    only the swap button stays above it. */
@@ -262,7 +264,7 @@
   padding: 14px 16px;
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 10px;
 }
 .mks-card:hover {
   border-color: var(--chart-muted);
@@ -316,4 +318,17 @@
   width: 2px;
   height: 10px;
   background: var(--text);
+}
+.mks > .ins-head {
+  align-items: center;
+  padding: 4px 0 8px;
+}
+.mks > .ins-head > a {
+  font-size: 13px;
+  color: var(--chart-muted);
+}
+.mks > .ins-head h1 {
+  font-size: 24px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
 }
