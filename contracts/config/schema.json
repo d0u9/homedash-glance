@@ -84,7 +84,8 @@
             },
             "hidden_disconnect": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "description": "How long a hidden page stays connected; default 5m."
             }
           },
           "required": [],
@@ -252,7 +253,7 @@
               "refresh": {
                 "type": "string",
                 "minLength": 1,
-                "description": "How long a response is kept when it names no max_silence_seconds; default 1h."
+                "description": "How long a response is kept when it names no max_silence_seconds, and how long an open page uses it before asking again; default 1h."
               },
               "timeout": {
                 "type": "string",
