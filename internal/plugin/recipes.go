@@ -53,7 +53,7 @@ func loadRecipes(tree regular.Tree, id string, reg contracts.Registry) (recipes,
 			err = reg.ValidateSample(sample)
 		}
 		if err != nil {
-			return nil, fmt.Errorf("recipe %s: output on input.json: %w", name, err)
+			return nil, fmt.Errorf("recipe %s: output on input.json: %w", name, jq.Detailed(err))
 		}
 		out[key] = program
 	}

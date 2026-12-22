@@ -47,7 +47,7 @@ func (src *source) openEnvelope(raw []byte, now time.Time) (Envelope, *Acquisiti
 	}
 	var env Envelope
 	if err := json.Unmarshal(raw, &env); err != nil {
-		return Envelope{}, invalidDocument(now, EnvelopeContract, errors.New("cannot decode the document"))
+		return Envelope{}, invalidDocument(now, EnvelopeContract, decodeError(err))
 	}
 	if env.Contract != spec.Contract || env.ContractVersion != spec.ContractVersion {
 		producer := env.Contract
@@ -92,8 +92,15 @@ func rejected(now time.Time, format string, args ...any) *AcquisitionError {
 	return &AcquisitionError{Code: CodeRejected, Message: fmt.Sprintf(format, args...), At: now}
 }
 
-// invalidDocument tells browsers only which contract was broken; the log gets
-// the place and the rule.
+// decodeError names where decoding failed; the library's error can quote the
+// value there.
+func decodeError(err error) error {
+	if se, ok := errors.AsType[*json.SemanticError](err); ok {
+		return fmt.Errorf("cannot decode the value at %q", se.JSONPointer)
+	}
+	return errors.New("cannot decode the document")
+}
+
 func invalidDocument(now time.Time, contract string, err error) *AcquisitionError {
 	aerr := rejected(now, "invalid %s document; the server log has the details", contract)
 	aerr.cause = fmt.Errorf("invalid %s document: %w", contract, err)

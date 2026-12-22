@@ -125,16 +125,6 @@ func TestCompareVersions(t *testing.T) {
 	}
 }
 
-// TestDecodeErrorDoesNotQuoteData: what cannot be decoded reaches neither the
-// browser nor the log.
-func TestDecodeErrorDoesNotQuoteData(t *testing.T) {
-	raw := `{"contract":"example.test","contract_version":1,"data_version":"1","observed_at":"private","max_silence_seconds":null,"data":{}}`
-	_, aerr := testSource().prepare(Sample{Payload: []byte(raw)}, time.Now())
-	if aerr == nil || strings.Contains(aerr.Message+aerr.LogValue().String(), "private") {
-		t.Fatalf("got %v", aerr)
-	}
-}
-
 func TestEnvelopeIgnoresCaseVariants(t *testing.T) {
 	s := env("1", "{}")
 	s.Payload = append(s.Payload[:len(s.Payload)-1], `,"DATA_VERSION":"999","DATA":{"other":true}}`...)

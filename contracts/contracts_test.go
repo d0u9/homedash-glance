@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/d0u9/homedash-glance/internal/mapping/jq"
 )
@@ -234,31 +235,41 @@ func checkSample(t *testing.T, r Registry, name string, b []byte) {
 	}
 }
 
-// TestViolationsDoNotQuoteValues: a violation reaches the log, so it holds no
-// value of the document.
+// TestViolationsDoNotQuoteValues: violations are logged, so they name the
+// place and the rule, never the value.
 func TestViolationsDoNotQuoteValues(t *testing.T) {
-	all, err := Load(Files)
+	schema := `{"$schema":"https://json-schema.org/draft/2020-12/schema",
+		"$id":"https://homedash-glance.contracts/example/schema.json","type":"object","properties":{
+		"format":{"format":"date-time"},"zone":{"format":"iana-time-zone"},"pattern":{"pattern":"^a$"},
+		"enum":{"enum":["a","b"]},"const":{"const":"a"},"type":{"type":"object"},"length":{"maxLength":1},
+		"min":{"minimum":987654322},"max":{"maximum":1},"xmin":{"exclusiveMinimum":987654321},
+		"xmax":{"exclusiveMaximum":1},"multiple":{"multipleOf":2}}}`
+	spec := "id: example.kind\nversion: 1\nkind: message\nowner: example\nproducer: example\nconsumer: example\n" +
+		"schema: schema.json\nunique: [/ids/*]\nreferences: [{from: /ref, to: /ids/*}]\n"
+	r, err := NewRegistry(fstest.MapFS{
+		"example/contract.yaml": {Data: []byte(spec)},
+		"example/schema.json":   {Data: []byte(schema)},
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	const private = "Private Value"
-	for _, c := range all {
-		if c.Dir != "sensor" {
-			continue
+	check := func(doc string, want int) {
+		t.Helper()
+		vs, err := r["example.kind"].Check([]byte(doc))
+		if err != nil || len(vs) != want {
+			t.Errorf("%s: got %v, %v; want %d violations", doc, vs, err, want)
 		}
-		for _, doc := range []string{
-			`{"groups":[{"id":"` + private + `","name":"n"}],"items":[]}`,
-			`{"groups":"` + private + `","items":[]}`,
-		} {
-			vs, err := c.Check([]byte(doc))
-			if err != nil || len(vs) == 0 {
-				t.Fatalf("%s: %v, %v", doc, vs, err)
-			}
-			for _, v := range vs {
-				if strings.Contains(v.Message, private) {
-					t.Errorf("violation quotes the value: %s", v.Message)
-				}
+		for _, v := range vs {
+			if strings.Contains(v.Message, "private") || strings.Contains(v.Message, "987654321") {
+				t.Errorf("%s quotes the value: %s", v.At, v.Message)
 			}
 		}
 	}
+	for _, name := range []string{"format", "zone", "pattern", "enum", "const", "type", "length"} {
+		check(`{"`+name+`":"example-private"}`, 1)
+	}
+	for _, name := range []string{"min", "max", "xmin", "xmax", "multiple"} {
+		check(`{"`+name+`":987654321}`, 1)
+	}
+	check(`{"ids":["example-private","example-private"],"ref":"other-private"}`, 2)
 }

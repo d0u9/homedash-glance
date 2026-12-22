@@ -1,6 +1,7 @@
 package data
 
 import (
+	"encoding/json/v2"
 	"errors"
 	"strings"
 	"testing"
@@ -54,5 +55,16 @@ func TestMappedRejectionDoesNotQuoteData(t *testing.T) {
 	_, err := src.prepare(env("1", `{"value":"example-private"}`), time.Now())
 	if err == nil || err.Code != CodeRejected || strings.Contains(err.Message, "example-private") {
 		t.Fatalf("public error %v", err)
+	}
+}
+
+func TestDecodeErrorDoesNotQuoteData(t *testing.T) {
+	var env Envelope
+	err := json.Unmarshal([]byte(`{"observed_at":"example-private"}`), &env)
+	if err == nil {
+		t.Fatal("bad time accepted")
+	}
+	if got := decodeError(err).Error(); strings.Contains(got, "private") || !strings.Contains(got, "/observed_at") {
+		t.Fatalf("got %q", got)
 	}
 }
