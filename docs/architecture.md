@@ -326,6 +326,10 @@ client:                               # Sent with the snapshot
   locale: en-US                       # Selects the frontend translation catalog; defaults to English
   up_color: green                     # Colour of a rise: green (default) or red, whatever the language
 
+log:                                  # Written to standard error
+  level: info                         # debug, info (default), warn or error
+  format: text                        # text (default) or json
+
 connections:
   producer:
     base_url: http://producer.example.test:5678
@@ -458,7 +462,7 @@ func (s *Service) Close() error
 
 ### 7.4 Logging
 
-Use structured logging through the standard library's `log/slog`. Log a startup configuration summary (without credentials), subscription state changes, acquisition failures, signature rejections (debug), and changes in connected client count.
+Use structured logging through the standard library's `log/slog`: `internal/app` builds one logger from the configuration's `log` and passes it to every module. Log a startup configuration summary (without credentials), subscription state changes, acquisition failures, signature rejections (debug), and changes in connected client count.
 
 ## 8. Data Structures and Ownership
 

@@ -56,6 +56,15 @@ type Server struct {
 	MemoryLimitMiB int `yaml:"memory_limit_mib"`
 }
 
+// LogJSON is the Format that writes one JSON object per line.
+const LogJSON = "json"
+
+// Log is what the program logs to standard error, and how.
+type Log struct {
+	Level  slog.Level `yaml:"level"`  // empty: info
+	Format string     `yaml:"format"` // text or json; empty: text
+}
+
 // localePattern accepts BCP 47 language tags. Which locales have
 // catalogs is the frontend's registry, which falls back to English.
 var localePattern = regexp.MustCompile(`^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$`)
@@ -84,15 +93,6 @@ func (s Server) HeartbeatInterval() time.Duration {
 		return defaultHeartbeat
 	}
 	return s.Heartbeat
-}
-
-// LogJSON is the Format that writes one JSON object per line.
-const LogJSON = "json"
-
-// Log is what the program logs to standard error, and how.
-type Log struct {
-	Level  slog.Level `yaml:"level"`  // empty: info
-	Format string     `yaml:"format"` // text or json; empty: text
 }
 
 // Load reads, decodes and validates the file at path. Unknown keys are errors.

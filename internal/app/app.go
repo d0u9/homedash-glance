@@ -51,7 +51,6 @@ func prepare(configPath string) (Service, error) {
 	if err != nil {
 		return Service{}, err
 	}
-	log := newLogger(cfg.Log, os.Stderr)
 	dirs := dirs{mappings: configRelative(configPath, cfg.MappingsDir), assets: configRelative(configPath, cfg.AssetsDir)}
 	if err := checkDirs(map[string]string{"mappings_dir": dirs.mappings, "assets_dir": dirs.assets}); err != nil {
 		return Service{}, err
@@ -73,6 +72,7 @@ func prepare(configPath string) (Service, error) {
 	if err := cfg.ValidateKinds(known); err != nil {
 		return Service{}, fmt.Errorf("%s: %w", configPath, err)
 	}
+	log := newLogger(cfg.Log, os.Stderr)
 	built, err := buildSources(cfg, conns, reg, dirs, log)
 	if err != nil {
 		return Service{}, err
@@ -96,14 +96,14 @@ func Run(ctx context.Context, configPath string) error {
 	if err != nil {
 		return err
 	}
-	cfg, built, log := p.cfg, p.built, p.log
+	cfg, built := p.cfg, p.built
 	assets, closeAssets, err := assetsFS(p.assets)
 	if err != nil {
 		return err
 	}
 	defer closeAssets()
 	debug.SetMemoryLimit(cfg.Server.MemoryLimitBytes())
-	svc := data.NewService(built.specs, log)
+	svc := data.NewService(built.specs, p.log)
 	runCtx, stopRun := context.WithCancel(ctx)
 	defer stopRun()
 	schedulerDone := make(chan struct{})
@@ -119,11 +119,11 @@ func Run(ctx context.Context, configPath string) error {
 		Routes:       cfg.Dashboard.RouteNames(),
 		Plugins:      p.plugins,
 		WebSub:       built.callbacks,
-		Details:      data.NewDetails(built.details, log),
+		Details:      data.NewDetails(built.details, p.log),
 		Assets:       assets,
-		Log:          log,
+		Log:          p.log,
 	})
-	log.Info("starting", "listen", cfg.Server.Listen, "allowed_hosts", cfg.Server.AllowedHosts,
+	p.log.Info("starting", "listen", cfg.Server.Listen, "allowed_hosts", cfg.Server.AllowedHosts,
 		"sources", len(built.specs), "build_id", buildID())
 
 	errc := make(chan error, 1)
@@ -137,7 +137,7 @@ func Run(ctx context.Context, configPath string) error {
 
 	// Close the core first so SSE streams end; Shutdown then finds no
 	// long-lived handlers to wait for (architecture §10).
-	log.Info("shutting down")
+	p.log.Info("shutting down")
 	svc.Close()
 	stopRun()
 	<-schedulerDone
