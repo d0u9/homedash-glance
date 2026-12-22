@@ -13,7 +13,7 @@ const (
 )
 
 type dueFetch struct {
-	src   *source
+	in    *input
 	reqID uint64
 }
 
@@ -71,22 +71,28 @@ func (s *Service) plan(ctx context.Context, now time.Time) schedule {
 	}
 	active := s.activeLocked()
 	for _, src := range s.sources {
-		if src.spec.Watcher != nil {
-			s.planWatchLocked(ctx, src, active, now, &p)
-			continue
+		for _, in := range src.inputs {
+			if in.watcher != nil {
+				s.planWatchLocked(ctx, in, active, now, &p)
+			} else {
+				s.planPullLocked(in, active, now, &p)
+			}
 		}
-		if !active || src.requestID != 0 {
-			continue
-		}
-		if !now.Before(src.nextRefresh) {
-			s.reqSeq++
-			src.requestID = s.reqSeq
-			p.due = append(p.due, dueFetch{src: src, reqID: s.reqSeq})
-			continue
-		}
-		p.wakeAt(src.nextRefresh)
 	}
 	return p
+}
+
+// planPullLocked claims a due pull when someone is watching.
+func (s *Service) planPullLocked(in *input, active bool, now time.Time, p *schedule) {
+	switch {
+	case !active || in.requestID != 0:
+	case now.Before(in.nextRefresh):
+		p.wakeAt(in.nextRefresh)
+	default:
+		s.reqSeq++
+		in.requestID = s.reqSeq
+		p.due = append(p.due, dueFetch{in: in, reqID: s.reqSeq})
+	}
 }
 
 // refresh performs one fetch outside the lock and hands the result to finish.
@@ -97,9 +103,9 @@ func (s *Service) refresh(ctx context.Context, d dueFetch) {
 		return
 	}
 	defer func() { <-s.sem }()
-	fctx, cancel := context.WithTimeout(ctx, d.src.spec.Timeout)
+	fctx, cancel := context.WithTimeout(ctx, d.in.src.spec.Timeout)
 	defer cancel()
-	sample, err := d.src.spec.Fetcher.Fetch(fctx)
+	sample, err := d.in.src.spec.Fetcher.Fetch(fctx)
 	if ctx.Err() != nil {
 		return // shutting down
 	}
@@ -108,27 +114,27 @@ func (s *Service) refresh(ctx context.Context, d dueFetch) {
 		s.finish(d, nil, toAcquisitionError(err, now), now)
 		return
 	}
-	cached, aerr := d.src.prepare(sample, now)
+	cached, aerr := d.in.src.prepare(sample, now)
 	s.finish(d, cached, aerr, now)
 }
 
 // finish commits a fetch result unless a newer request superseded it.
 // A failure keeps the current data.
 func (s *Service) finish(d dueFetch, cached *CachedSample, aerr *AcquisitionError, now time.Time) {
-	src := d.src
+	in, spec := d.in, d.in.src.spec
 	var change healthChange
-	defer func() { change.logTo(src.log) }() // runs after the unlock below
+	defer func() { change.logTo(in.log) }() // runs after the unlock below
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if src.requestID != d.reqID {
+	if in.requestID != d.reqID {
 		return
 	}
-	src.requestID = 0
-	change = s.acceptLocked(src, cached, aerr)
+	in.requestID = 0
+	change, _ = s.acceptLocked(in, cached, aerr)
 	if aerr == nil {
-		src.nextRefresh = now.Add(src.spec.Interval)
+		in.nextRefresh = now.Add(spec.Interval)
 	} else {
-		src.nextRefresh = now.Add(backoff(src.spec.Interval, src.failures))
+		in.nextRefresh = now.Add(backoff(spec.Interval, in.failures))
 	}
 	s.signalWake()
 }

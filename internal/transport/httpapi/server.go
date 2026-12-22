@@ -3,7 +3,6 @@ package httpapi
 
 import (
 	"errors"
-	"github.com/d0u9/homedash-glance/internal/plugin"
 	"io/fs"
 	"log/slog"
 	"net"
@@ -13,6 +12,7 @@ import (
 	"time"
 
 	"github.com/d0u9/homedash-glance/internal/data"
+	"github.com/d0u9/homedash-glance/internal/plugin"
 )
 
 // Server timeouts. SSE handlers will lift the write timeout per stream
@@ -36,9 +36,9 @@ type Options struct {
 	Static       fs.FS
 	Routes       []string                  // dashboard routes, served the legacy page at /<name>
 	Assets       fs.FS                     // assets_dir, served read-only at /files/; nil when none
-	WebSub       map[string]WebSubCallback // by source ID
-	Log          *slog.Logger              // nil: silent
+	WebSub       map[string]WebSubCallback // by CallbackPath
 	Details      *data.Details             // detail resources, fetched on request
+	Log          *slog.Logger              // nil: silent
 }
 
 type api struct {
@@ -63,8 +63,10 @@ func New(svc *data.Service, opts Options) *http.Server {
 	mux.HandleFunc("GET /api/v1/status", a.status)
 	mux.HandleFunc("GET /api/v1/plugins", a.listPlugins)
 	mux.HandleFunc("GET /api/v1/details/{name}/{key}", a.details)
-	mux.HandleFunc("GET "+webSubPrefix+"{source}", a.webSub)
-	mux.HandleFunc("POST "+webSubPrefix+"{source}", a.webSub)
+	for _, route := range []string{CallbackPath("{source}", ""), CallbackPath("{source}", "{input}")} {
+		mux.HandleFunc("GET "+route, a.webSub)
+		mux.HandleFunc("POST "+route, a.webSub)
+	}
 	mux.HandleFunc("/api/", a.notFoundJSON)
 
 	return &http.Server{

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://homedash-glance.contracts/topics/schema.json",
+  "title": "homedash.topics",
+  "$ref": "#/$defs/document",
+  "$defs": {
+    "document": {
+      "description": "What the mapping of a source with several topics reads: every topic's latest accepted body, under the topic's name in websub.topics. A body is any JSON value, in the format of the producer's own contract. It never reaches a browser.",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "$ref": "../common/schema.json#/$defs/Id" }
+    }
+  }
+}

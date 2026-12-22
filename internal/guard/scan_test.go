@@ -1,7 +1,6 @@
 package guard
 
 import (
-	"errors"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -24,9 +23,6 @@ func goFiles(t *testing.T, dir string) []goFile {
 	t.Helper()
 	var out []goFile
 	err := filepath.WalkDir(filepath.Join(repoRoot, dir), func(path string, d fs.DirEntry, err error) error {
-		if errors.Is(err, fs.ErrNotExist) && d == nil {
-			return nil // a pending module has no directory yet
-		}
 		if err != nil {
 			return err
 		}
@@ -122,22 +118,28 @@ func TestNoRealSleepInTests(t *testing.T) {
 	}
 }
 
-// isStates reports whether e is x.states, the summary state map.
-func isStates(e ast.Expr) bool {
-	s, ok := e.(*ast.SelectorExpr)
-	return ok && s.Sel.Name == "states"
+// stateMap names the map e is when it is x.states, the summary state, or
+// x.payloads, the bodies a combined source keeps; else it is empty.
+func stateMap(e ast.Expr) string {
+	if s, ok := e.(*ast.SelectorExpr); ok && (s.Sel.Name == "states" || s.Sel.Name == "payloads") {
+		return s.Sel.Name
+	}
+	return ""
 }
 
 // TestCacheWriters: only the accept path writes summary state.
 // s.states is assigned, replaced, deleted from or cleared only by
 // NewService and commitLocked; commitLocked
-// is called only by acceptLocked, which Sink.Accept and the pull fetcher
-// both reach after prepare.
+// is called only by acceptLocked, which Sink.Accept (through settle) and the
+// pull fetcher both reach after prepare. A combined source's payloads are
+// written only by its accept.
 func TestCacheWriters(t *testing.T) {
 	allowed := map[string]map[string]bool{
 		"states":       {"NewService": true, "commitLocked": true},
 		"commitLocked": {"acceptLocked": true},
-		"acceptLocked": {"Accept": true, "finish": true, "watch": true},
+		"acceptLocked": {"settle": true, "finish": true, "watch": true},
+		"settle":       {"Accept": true, "accept": true},
+		"payloads":     {"accept": true},
 	}
 	for _, f := range goFiles(t, "internal/data") {
 		if f.test {
@@ -151,16 +153,16 @@ func TestCacheWriters(t *testing.T) {
 					if ix, ok := l.(*ast.IndexExpr); ok {
 						l = ix.X
 					}
-					if isStates(l) {
-						name = "states"
+					if m := stateMap(l); m != "" {
+						name = m
 					}
 				}
 			case *ast.CallExpr:
 				if s, ok := n.Fun.(*ast.SelectorExpr); ok {
 					name = s.Sel.Name
 				}
-				if id, ok := n.Fun.(*ast.Ident); ok && (id.Name == "delete" || id.Name == "clear") && len(n.Args) > 0 && isStates(n.Args[0]) {
-					name = "states"
+				if id, ok := n.Fun.(*ast.Ident); ok && (id.Name == "delete" || id.Name == "clear") && len(n.Args) > 0 && stateMap(n.Args[0]) != "" {
+					name = stateMap(n.Args[0])
 				}
 			}
 			if who, ok := allowed[name]; ok && !who[fn] {

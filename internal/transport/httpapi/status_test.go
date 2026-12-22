@@ -32,7 +32,7 @@ func TestStatus(t *testing.T) {
 		t.Fatal(err)
 	}
 	src := got["sources"].(map[string]any)["example_quotes"].(map[string]any)
-	for _, k := range []string{"sample", "error", "contract", "contract_version", "data_version", "expired", "failures"} {
+	for _, k := range []string{"sample", "error", "contract", "contract_version", "data_version", "expired", "failures", "inputs"} {
 		if _, ok := src[k]; !ok {
 			t.Errorf("missing %q in %v", k, src)
 		}
@@ -42,6 +42,16 @@ func TestStatus(t *testing.T) {
 	}
 	if svc.Clients() != 0 {
 		t.Error("status subscribed a client")
+	}
+}
+
+// TestStatusInputs: every topic's error is shown, not only the source's.
+func TestStatusInputs(t *testing.T) {
+	failed := &data.AcquisitionError{Code: data.CodeTimeout, Message: "b: request timed out"}
+	raw, err := json.Marshal(toInputStatusDTOs(map[string]data.InputStatus{"a": {}, "b": {LastError: failed, Failures: 3}}))
+	const want = `{"a":{"error":null,"failures":0},"b":{"error":{"code":"timeout","message":"b: request timed out","at":"0001-01-01T00:00:00Z"},"failures":3}}`
+	if err != nil || string(raw) != want {
+		t.Fatalf("got %s, %v, want %s", raw, err, want)
 	}
 }
 

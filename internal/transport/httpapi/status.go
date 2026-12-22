@@ -2,9 +2,11 @@ package httpapi
 
 import (
 	"encoding/json"
-	"github.com/d0u9/homedash-glance/internal/plugin"
 	"net/http"
 	"time"
+
+	"github.com/d0u9/homedash-glance/internal/data"
+	"github.com/d0u9/homedash-glance/internal/plugin"
 )
 
 // statusDTO answers GET /api/v1/status for operators. Reading it does not
@@ -27,6 +29,24 @@ type sourceStatusDTO struct {
 	DataVersion     *string `json:"data_version"`
 	Expired         bool    `json:"expired"`
 	Failures        int     `json:"failures"`
+	// Inputs is each topic of a source with several, by name; else null.
+	Inputs map[string]inputStatusDTO `json:"inputs"`
+}
+
+type inputStatusDTO struct {
+	Error    *errorDTO `json:"error"`
+	Failures int       `json:"failures"`
+}
+
+func toInputStatusDTOs(inputs map[string]data.InputStatus) map[string]inputStatusDTO {
+	if inputs == nil {
+		return nil
+	}
+	out := make(map[string]inputStatusDTO, len(inputs))
+	for name, in := range inputs {
+		out[name] = inputStatusDTO{Error: toErrorDTO(in.LastError), Failures: in.Failures}
+	}
+	return out
 }
 
 func (a *api) status(w http.ResponseWriter, _ *http.Request) {
@@ -52,6 +72,7 @@ func (a *api) status(w http.ResponseWriter, _ *http.Request) {
 			DataVersion:     dv,
 			Expired:         s.Expired(now),
 			Failures:        s.Failures,
+			Inputs:          toInputStatusDTOs(s.Inputs),
 		}
 	}
 	a.writeJSON(w, out)

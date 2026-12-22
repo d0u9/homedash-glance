@@ -33,32 +33,35 @@ func (e *RetryBy) Error() string { return e.Err.Error() }
 func (e *RetryBy) Unwrap() error { return e.Err }
 
 type watchStart struct {
-	src   *source
+	in    *input
 	ctx   context.Context
 	runID uint64
 }
 
 // planWatchLocked starts a watcher when someone is watching and its restart
 // time has come, and cancels it when nobody is.
-func (s *Service) planWatchLocked(ctx context.Context, src *source, active bool, now time.Time, p *schedule) {
+func (s *Service) planWatchLocked(ctx context.Context, in *input, active bool, now time.Time, p *schedule) {
 	switch {
-	case !active && src.watchCancel != nil:
-		src.watchCancel()
-		src.watchCancel = nil
-	case active && src.watchCancel == nil && !now.Before(src.watchNext):
+	case !active && in.watchCancel != nil:
+		in.watchCancel()
+		in.watchCancel = nil
+	case active && in.watchCancel == nil && (!now.Before(in.watchNext) || in.overtaken()):
+		if now.Before(in.watchNext) {
+			in.earlyRuns++
+		}
 		wctx, cancel := context.WithCancel(ctx)
-		src.watchCancel = cancel
-		src.watchRun++
-		p.watch = append(p.watch, watchStart{src: src, ctx: wctx, runID: src.watchRun})
-	case active && src.watchCancel == nil:
-		p.wakeAt(src.watchNext)
+		in.watchCancel = cancel
+		in.watchRun++
+		p.watch = append(p.watch, watchStart{in: in, ctx: wctx, runID: in.watchRun})
+	case active && in.watchCancel == nil:
+		p.wakeAt(in.watchNext)
 	}
 }
 
 // watch runs one watcher and records its failure unless it was cancelled.
 func (s *Service) watch(w watchStart) {
-	src := w.src
-	err := src.spec.Watcher.Run(w.ctx, sourceSink{s: s, src: src})
+	in := w.in
+	err := in.watcher.Run(w.ctx, sourceSink{s: s, in: in})
 	if w.ctx.Err() != nil {
 		return
 	}
@@ -67,44 +70,52 @@ func (s *Service) watch(w watchStart) {
 	}
 	now := time.Now()
 	var change healthChange
-	defer func() { change.logTo(src.log) }() // runs after the unlock below
+	defer func() { change.logTo(in.log) }() // runs after the unlock below
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if src.watchRun != w.runID || src.watchCancel == nil {
+	if in.watchRun != w.runID || in.watchCancel == nil {
 		return
 	}
-	src.watchCancel()
-	src.watchCancel = nil
-	change = s.acceptLocked(src, nil, toAcquisitionError(err, now))
-	src.watchNext = now.Add(backoff(0, src.failures))
-	if r, ok := errors.AsType[*RetryBy](err); ok && r.At.After(now) && r.At.Before(src.watchNext) {
-		src.watchNext = r.At // a time already past would make a busy loop
+	in.watchCancel()
+	in.watchCancel = nil
+	change, _ = s.acceptLocked(in, nil, toAcquisitionError(err, now))
+	in.watchNext = now.Add(backoff(0, in.failures))
+	if r, ok := errors.AsType[*RetryBy](err); ok && r.At.After(now) && r.At.Before(in.watchNext) {
+		in.watchNext = r.At // a time already past would make a busy loop
 	}
 	s.signalWake()
 }
 
-// sourceSink is the Sink handed to one source's watcher.
+// sourceSink is the Sink handed to one input's watcher.
 type sourceSink struct {
-	s   *Service
-	src *source
+	s  *Service
+	in *input
 }
 
 // Accept runs the accept path. A sample older than the current one is
 // dropped silently.
 func (k sourceSink) Accept(sample Sample) error {
-	now := time.Now()
-	cached, aerr := k.src.prepare(sample, now)
+	if comb := k.in.src.comb; comb != nil {
+		return comb.accept(k, sample)
+	}
+	_, err := k.settle(k.in.src.prepare(sample, time.Now()))
+	return err
+}
+
+// settle commits what prepare returned. accepted is false for a failed or
+// dropped sample.
+func (k sourceSink) settle(cached *CachedSample, aerr *AcquisitionError) (accepted bool, err error) {
 	s := k.s
 	var change healthChange
-	defer func() { change.logTo(k.src.log) }() // runs after the unlock below
+	defer func() { change.logTo(k.in.log) }() // runs after the unlock below
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.closed {
-		return ErrClosed
+		return false, ErrClosed
 	}
-	change = s.acceptLocked(k.src, cached, aerr)
+	change, accepted = s.acceptLocked(k.in, cached, aerr)
 	if aerr != nil {
-		return aerr
+		return false, aerr
 	}
-	return nil
+	return accepted, nil
 }

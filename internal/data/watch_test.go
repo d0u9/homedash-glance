@@ -167,7 +167,7 @@ func TestConcurrentConfirmationsKeepLatestReceipt(t *testing.T) {
 		spec := testSource().spec
 		spec.Validator = v
 		svc := NewService([]SourceSpec{spec}, slog.New(slog.DiscardHandler))
-		sink := sourceSink{s: svc, src: svc.sources[spec.ID]}
+		sink := sourceSink{s: svc, in: svc.sources[spec.ID].inputs[0]}
 		done := make(chan error, 1)
 		go func() { done <- sink.Accept(env("1", `{"slow":true}`)) }()
 		<-v.started

@@ -14,3 +14,7 @@ invalid:
   plugins.json: /plugins_dir
   phone-order.json: /dashboard/pages/0/widgets/0/phone_order
   view-category.json: /markets/views/elder/0
+  topic-and-topics.json: /sources/example_weather/websub/topic
+  topics-empty.json: /sources/example_weather/websub/topics
+  topics-key.json: ""
+  topics-without-mapping.json: /sources/example_weather

@@ -1,0 +1,15 @@
+document:
+  names: exactly those of websub.topics
+  complete: every topic is present; nothing is mapped before each has arrived once
+  made: when any one topic delivers, with the latest accepted body of the others
+  body: the JSON value the topic sent; key order and whitespace are not kept
+  max_bytes: the limit of one payload, for the whole document
+mapping_output:
+  envelope: ../envelope/schema.json
+  data_version:
+    must: grow when any one topic changes, whichever it is
+    how: join the topics' own versions in a fixed order
+    each_part: has a fixed width, so that text order is its order
+    not: the largest of the versions, which hides a late topic with an older one
+    vectors: "vectors.json#/data_version"
+rejected_or_older_result: the new body is not kept; the topic is read again after a rejection

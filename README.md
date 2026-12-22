@@ -38,6 +38,8 @@ key. Each source names a contract and where to read it:
 
 - **Pull** an HTTP address at an interval, **subscribe** over WebSub, or read
   a **file**.
+- A source can subscribe to several topics (`websub.topics`); its mapping
+  combines them.
 - A producer that sends another format needs a jq mapping. See the
   [weather recipe](examples/recipes/open-meteo-weather/).
 - Secrets are read from environment variables, named by the `*_env` keys.

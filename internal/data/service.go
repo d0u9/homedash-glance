@@ -39,7 +39,7 @@ func NewService(specs []SourceSpec, log *slog.Logger) *Service {
 		sem:     make(chan struct{}, fetchConcurrency),
 	}
 	for _, spec := range specs {
-		s.sources[spec.ID] = &source{spec: spec, log: log.With("source", spec.ID)}
+		s.sources[spec.ID] = newSource(spec, log)
 		s.states[spec.ID] = SourceState{}
 	}
 	return s

@@ -2,7 +2,7 @@ package httpapi
 
 import "net/http"
 
-// WebSubCallback is one source's WebSub endpoint: verification (GET) and
+// WebSubCallback is one subscription's WebSub endpoint: verification (GET) and
 // signed pushes (POST). The provider implements it.
 type WebSubCallback interface {
 	ServeVerify(http.ResponseWriter, *http.Request)
@@ -11,12 +11,18 @@ type WebSubCallback interface {
 
 const webSubPrefix = "/api/v1/websub/"
 
-// CallbackPath is the path a hub calls back for source. It is the only
-// place that spells the route, so subscribe requests and routing agree.
-func CallbackPath(source string) string { return webSubPrefix + source }
+// CallbackPath is the path a hub calls back for source, or for one named
+// input of a source that combines several; input is empty otherwise. It is the
+// only place that spells the route, so subscribe requests and routing agree.
+func CallbackPath(source, input string) string {
+	if input == "" {
+		return webSubPrefix + source
+	}
+	return webSubPrefix + source + "/" + input
+}
 
 func (a *api) webSub(w http.ResponseWriter, r *http.Request) {
-	cb, ok := a.opts.WebSub[r.PathValue("source")]
+	cb, ok := a.opts.WebSub[CallbackPath(r.PathValue("source"), r.PathValue("input"))]
 	if !ok {
 		a.notFoundJSON(w, r)
 		return

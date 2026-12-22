@@ -63,3 +63,29 @@ func TestWebSubWithCallbackBase(t *testing.T) {
 		t.Fatalf("defaults %+v", w)
 	}
 }
+
+// TestTopics: what is wrong with topics is reported where it is.
+func TestTopics(t *testing.T) {
+	head := strings.Replace(base, "allowed_hosts: [a]\n", "allowed_hosts: [a]\n  callback_base: 'http://dash.example.test:8080'\n", 1) +
+		"mappings_dir: m\nsources:\n  w:\n    contract: homedash.weather\n"
+	const mapped = "    mapping: w.jq\n"
+	for _, tc := range []struct{ name, mapping, topics, wantErr string }{
+		{"valid", mapped, "topics: {one-hour: /one, daily: /daily}", ""},
+		{"with topic", mapped, "topic: /t, topics: {a: /a}", "/sources/w/websub/topic: not allowed together with connection, hub, topics"},
+		{"neither", mapped, "lease: 10m", "websub: needs topic or topics"},
+		{"none", mapped, "topics: {}", "/sources/w/websub/topics: minProperties"},
+		{"empty path", mapped, "topics: {a: ''}", "websub.topics.a: want a URL path"},
+		{"same topic twice", mapped, "topics: {a: /t, b: /t}", "websub.topics.b: the same topic as a"},
+		{"same topic as a URL", mapped, "topics: {a: /t, b: 'http://producer.example.test:5678/t'}", "websub.topics.b: the same topic as a"},
+		{"bad name", mapped, "topics: {one_hour: /one}", "config.yaml: property name 'one_hour': value does not match pattern"},
+		{"no mapping", "", "topics: {a: /a}", "/sources/w: missing property 'mapping'"},
+	} {
+		c, err := Load(writeFile(t, head+tc.mapping+"    websub: {connection: producer, hub: /hub, "+tc.topics+"}\n"))
+		switch {
+		case tc.wantErr == "" && (err != nil || c.Sources["w"].WebSub.Topics["one-hour"] != "/one"):
+			t.Errorf("%s: %+v, %v", tc.name, c.Sources["w"].WebSub, err)
+		case tc.wantErr != "" && (err == nil || !strings.Contains(err.Error(), tc.wantErr)):
+			t.Errorf("%s: error %v, want it to contain %q", tc.name, err, tc.wantErr)
+		}
+	}
+}

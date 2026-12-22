@@ -178,6 +178,18 @@
                     "type": "string",
                     "minLength": 1
                   },
+                  "topics": {
+                    "description": "Several topics, by name, that the source's mapping combines: it reads a homedash.topics document. Each topic's callback path ends in its name.",
+                    "type": "object",
+                    "minProperties": 1,
+                    "propertyNames": {
+                      "$ref": "../common/schema.json#/$defs/Id"
+                    },
+                    "additionalProperties": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
                   "hub": {
                     "type": "string",
                     "minLength": 1
@@ -193,9 +205,23 @@
                 },
                 "required": [
                   "connection",
-                  "topic",
                   "hub"
                 ],
+                "if": {
+                  "required": [
+                    "topics"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "topic": false
+                  }
+                },
+                "else": {
+                  "required": [
+                    "topic"
+                  ]
+                },
                 "additionalProperties": false
               }
             },
@@ -203,6 +229,23 @@
               "contract"
             ],
             "additionalProperties": false,
+            "if": {
+              "properties": {
+                "websub": {
+                  "required": [
+                    "topics"
+                  ]
+                }
+              },
+              "required": [
+                "websub"
+              ]
+            },
+            "then": {
+              "required": [
+                "mapping"
+              ]
+            },
             "oneOf": [
               {
                 "required": [

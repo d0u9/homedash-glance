@@ -9,3 +9,22 @@ server:
     - localhost
     - 127.0.0.1
     - dash.example.test
+
+# One source that combines several topics. Its mapping reads a homedash.topics
+# document (contracts/topics) with each topic's body under its name.
+# server.callback_base: http://dash.example.test:8080 is required for websub.
+# connections:
+#   producer:
+#     base_url: http://producer.example.test:5678
+#     bearer_token_env: PRODUCER_TOKEN
+# mappings_dir: mappings
+# sources:
+#   example_weather:
+#     contract: homedash.weather
+#     mapping: example-weather.jq
+#     websub:
+#       connection: producer
+#       hub: /hub
+#       topics:              # or topic: /weather for a single one
+#         current: /weather/current
+#         forecast: /weather/forecast

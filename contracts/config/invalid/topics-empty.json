@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "server": {
+    "listen": "127.0.0.1:8080",
+    "allowed_hosts": [
+      "dash.example.test"
+    ],
+    "callback_base": "http://dash.example.test:8080"
+  },
+  "connections": {
+    "producer": {
+      "base_url": "http://producer.example.test:5678"
+    }
+  },
+  "mappings_dir": "mappings",
+  "sources": {
+    "example_weather": {
+      "contract": "homedash.weather",
+      "mapping": "example-weather.jq",
+      "websub": {
+        "connection": "producer",
+        "hub": "/hub",
+        "topics": {}
+      }
+    }
+  }
+}

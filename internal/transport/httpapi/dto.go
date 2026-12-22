@@ -64,10 +64,15 @@ func toSourceDTO(st data.SourceState) sourceDTO {
 			ExpiresAt:  utcPtr(c.ExpiresAt),
 		}
 	}
-	if e := st.LastError; e != nil {
-		out.Error = &errorDTO{Code: e.Code, Message: e.Message, At: e.At.UTC()}
-	}
+	out.Error = toErrorDTO(st.LastError)
 	return out
+}
+
+func toErrorDTO(e *data.AcquisitionError) *errorDTO {
+	if e == nil {
+		return nil
+	}
+	return &errorDTO{Code: e.Code, Message: e.Message, At: e.At.UTC()}
 }
 
 func utcPtr(t *time.Time) *time.Time {

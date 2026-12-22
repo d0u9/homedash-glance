@@ -1,0 +1,10 @@
+{
+  "data_version": [
+    { "case": "the first topic is newer", "held": "2026-01-01T08:00:00.000Z/2026-01-01T08:00:00.000Z", "received": "2026-01-01T09:00:00.000Z/2026-01-01T08:00:00.000Z", "wins": true },
+    { "case": "the second topic is newer, though older than the first", "held": "2026-01-01T09:00:00.000Z/2026-01-01T07:00:00.000Z", "received": "2026-01-01T09:00:00.000Z/2026-01-01T08:00:00.000Z", "wins": true },
+    { "case": "a topic went back", "held": "2026-01-01T09:00:00.000Z/2026-01-01T08:00:00.000Z", "received": "2026-01-01T09:00:00.000Z/2026-01-01T07:00:00.000Z", "wins": false },
+    { "case": "numbers padded to one width", "held": "0009/0001", "received": "0010/0001", "wins": true },
+    { "case": "wrong: numbers of any width, the update is lost", "held": "9/1", "received": "10/1", "wins": false },
+    { "case": "wrong: fractions of any width, the update is lost", "held": "2026-01-01T08:00:00Z/1", "received": "2026-01-01T08:00:00.500Z/1", "wins": false }
+  ]
+}

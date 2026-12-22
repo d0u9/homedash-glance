@@ -81,18 +81,6 @@ func TestModules(t *testing.T) {
 	for m, want := range table {
 		deps, ok := got[m]
 		slices.Sort(deps)
-		if slices.Contains(pendingModules, m) {
-			if ok {
-				t.Errorf("%s exists; remove it from pendingModules", m)
-			}
-			continue
-		}
-		for _, dep := range pendingImports[m] {
-			if slices.Contains(deps, dep) {
-				t.Errorf("%s imports %s; remove it from pendingImports", m, dep)
-			}
-		}
-		want = slices.DeleteFunc(slices.Clone(want), func(d string) bool { return slices.Contains(pendingImports[m], d) })
 		if !ok {
 			t.Errorf("%s: the table names a module without Go files", m)
 		} else if !slices.Equal(deps, want) {
@@ -134,12 +122,6 @@ func TestGuardNames(t *testing.T) {
 		case regexp.MustCompile(`^(internal|web|contracts|testdata|examples)/[\w./-]+$`).MatchString(name):
 			missing = err != nil
 		}
-		if slices.Contains(pendingGuards, m[1]) {
-			if !missing {
-				t.Errorf("%q exists; remove it from pendingGuards", m[1])
-			}
-			continue
-		}
 		if missing {
 			t.Errorf("%s names %q, which does not exist", guardsFile, name)
 		}
@@ -150,9 +132,6 @@ func webTestFiles(t *testing.T) map[string]bool {
 	t.Helper()
 	out := map[string]bool{}
 	err := filepath.WalkDir(filepath.Join(repoRoot, "web/src"), func(path string, d os.DirEntry, err error) error {
-		if os.IsNotExist(err) && d == nil {
-			return nil // the frontend does not exist yet
-		}
 		out[filepath.Base(path)] = true
 		return err
 	})

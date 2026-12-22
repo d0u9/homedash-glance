@@ -89,15 +89,15 @@ func TestEqualVersionConfirms(t *testing.T) {
 	accept := func(s Sample) {
 		cached, aerr := src.prepare(s, now)
 		svc.mu.Lock()
-		svc.acceptLocked(src, cached, aerr)
+		svc.acceptLocked(src.inputs[0], cached, aerr)
 		svc.mu.Unlock()
 	}
 	accept(env("5", `{"v":5}`))
 	accept(Sample{Payload: []byte(`{`)})
 	accept(env("5", `{"v":"other"}`))
 	st := svc.states["s"]
-	if st.LastError != nil || src.failures != 0 || string(st.Current.Data) != `{"v":5}` {
-		t.Fatalf("after confirm %+v, failures %d", st, src.failures)
+	if st.LastError != nil || src.inputs[0].failures != 0 || string(st.Current.Data) != `{"v":5}` {
+		t.Fatalf("after confirm %+v, failures %d", st, src.inputs[0].failures)
 	}
 	rev := svc.rev
 	accept(env("4", `{"v":4}`))
@@ -145,7 +145,7 @@ func TestConfirmationRefreshesTiming(t *testing.T) {
 		}
 		svc.mu.Lock()
 		defer svc.mu.Unlock()
-		svc.acceptLocked(src, cached, nil)
+		svc.acceptLocked(src.inputs[0], cached, nil)
 		return svc.states["s"].Current
 	}
 	s := env("1", "{}")

@@ -61,14 +61,17 @@ func (f File) IntervalOrDefault() time.Duration {
 	return f.Interval
 }
 
-// WebSub subscribes to a producer's topic. Paths resolve against the
-// connection's base_url.
+// WebSub subscribes to a producer's topic, or to several that the source's
+// mapping combines. Paths resolve against the connection's base_url.
 type WebSub struct {
-	Connection string        `yaml:"connection"`
-	Hub        string        `yaml:"hub"`
-	Topic      string        `yaml:"topic"`
-	Lease      time.Duration `yaml:"lease"`  // 0: default
-	Resync     time.Duration `yaml:"resync"` // 0: default
+	Connection string `yaml:"connection"`
+	Hub        string `yaml:"hub"`
+	Topic      string `yaml:"topic"`
+	// Topics are several topics, by name, for the source's mapping to combine
+	// (contracts/topics). The schema admits one of Topic and Topics.
+	Topics map[string]string `yaml:"topics"`
+	Lease  time.Duration     `yaml:"lease"`  // 0: default
+	Resync time.Duration     `yaml:"resync"` // 0: default
 }
 
 const (
@@ -208,9 +211,29 @@ func (c Config) validateWebSub(at string, w WebSub) []error {
 	if _, ok := c.Connections[w.Connection]; !ok {
 		errs = append(errs, fmt.Errorf("%s.connection: unknown connection %q", at, w.Connection))
 	}
-	for _, f := range []struct{ name, v string }{{"hub", w.Hub}, {"topic", w.Topic}} {
-		if _, err := url.Parse(f.v); err != nil || f.v == "" {
-			errs = append(errs, fmt.Errorf("%s.%s: want a URL path", at, f.name))
+	paths := map[string]string{"hub": w.Hub}
+	switch {
+	case w.Topic != "":
+		paths["topic"] = w.Topic
+	case w.Topics == nil:
+		errs = append(errs, fmt.Errorf("%s: needs topic or topics", at))
+	}
+	names := make(map[string]string, len(w.Topics)) // by resolved URL
+	for _, name := range slices.Sorted(maps.Keys(w.Topics)) {
+		paths["topics."+name] = w.Topics[name]
+		topic, err := ResolveURL(c.Connections[w.Connection].BaseURL, w.Topics[name])
+		if err != nil || w.Topics[name] == "" {
+			continue // reported below
+		}
+		if first, ok := names[topic]; ok {
+			errs = append(errs, fmt.Errorf("%s.topics.%s: the same topic as %s", at, name, first))
+		} else {
+			names[topic] = name
+		}
+	}
+	for _, name := range slices.Sorted(maps.Keys(paths)) {
+		if _, err := url.Parse(paths[name]); err != nil || paths[name] == "" {
+			errs = append(errs, fmt.Errorf("%s.%s: want a URL path", at, name))
 		}
 	}
 	if bounds, err := contracts.WebSubLease(); err != nil {

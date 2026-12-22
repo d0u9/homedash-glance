@@ -1,0 +1,13 @@
+id: homedash.topics
+version: 1
+kind: message
+owner: homedash-glance
+producer: homedash-glance
+consumer: the mapping of a source with websub.topics
+schema: schema.json
+# rules.yaml says when a document is made and what the mapping owes in
+# return; vectors.json shows which data_version wins.
+invalid:
+  empty.json: ""
+  list.json: ""
+  name.json: ""

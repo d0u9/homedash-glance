@@ -38,14 +38,23 @@ func (e *AcquisitionError) LogValue() slog.Value {
 	return slog.StringValue(e.Code + ": " + e.cause.Error())
 }
 
+// sameFailure reports whether e adds nothing to the log after before: the
+// code is the same, and so are the details when there are any.
+func (e *AcquisitionError) sameFailure(before *AcquisitionError) bool {
+	if before == nil || e.Code != before.Code {
+		return false
+	}
+	return e.cause == nil && before.cause == nil || e.LogValue().Equal(before.LogValue())
+}
+
 // prepare runs the lock-free part of the accept path: size, JSON,
 // mapping, contract validation, expiry. The accept rule runs under the lock.
 func (src *source) prepare(sample Sample, now time.Time) (*CachedSample, *AcquisitionError) {
-	if len(sample.Payload) > MaxEntryBytes {
-		return nil, &AcquisitionError{Code: CodeTooLarge, Message: "payload exceeds the size limit", At: now}
+	if aerr := checkSize(sample.Payload, now); aerr != nil {
+		return nil, aerr
 	}
 	if !json.Valid(sample.Payload) {
-		return nil, &AcquisitionError{Code: CodeInvalidJSON, Message: "payload is not valid JSON", At: now}
+		return nil, invalidJSON(now)
 	}
 	payload, aerr := src.mapPayload(sample.Payload, now)
 	if aerr != nil {
@@ -68,6 +77,17 @@ func (src *source) prepare(sample Sample, now time.Time) (*CachedSample, *Acquis
 	}, nil
 }
 
+func checkSize(payload []byte, now time.Time) *AcquisitionError {
+	if len(payload) > MaxEntryBytes {
+		return &AcquisitionError{Code: CodeTooLarge, Message: "payload exceeds the size limit", At: now}
+	}
+	return nil
+}
+
+func invalidJSON(now time.Time) *AcquisitionError {
+	return &AcquisitionError{Code: CodeInvalidJSON, Message: "payload is not valid JSON", At: now}
+}
+
 // mapPayload runs the source's mapping, if any. Its output passes the
 // same size and JSON checks as a native payload.
 func (src *source) mapPayload(payload []byte, now time.Time) ([]byte, *AcquisitionError) {
@@ -76,7 +96,8 @@ func (src *source) mapPayload(payload []byte, now time.Time) ([]byte, *Acquisiti
 	}
 	out, err := src.spec.Mapper.Map(payload)
 	if err != nil {
-		// Mapper errors never quote the input; browsers get none of the detail.
+		// Mapper errors never quote the input. The detail still goes to the
+		// log only; "homedash-glance map" shows the full message.
 		return nil, &AcquisitionError{Code: CodeMappingFailed, Message: "the mapping failed; the server log has the details", At: now, cause: err}
 	}
 	if len(out) > MaxEntryBytes {
@@ -105,27 +126,35 @@ func toAcquisitionError(err error, now time.Time) *AcquisitionError {
 // acceptLocked is the single commit point of the accept path, for pulls
 // and watchers alike, and owns the accept rule. A failure keeps the
 // current data and sets the public error. A larger data_version replaces
-// the sample; an equal one confirms it, clearing the error; a smaller one
-// is dropped. The caller holds s.mu, and logs the returned change once it
-// has released it.
-func (s *Service) acceptLocked(src *source, cached *CachedSample, aerr *AcquisitionError) healthChange {
+// the sample; an equal one confirms it; a smaller one is dropped. Each of
+// the three clears the error, except an equal one received before the last. No sample and no error means an input arrived while others
+// are still missing. The caller holds s.mu, and logs the returned change
+// once it has released it. accepted is false for a failed or dropped sample.
+func (s *Service) acceptLocked(in *input, cached *CachedSample, aerr *AcquisitionError) (change healthChange, accepted bool) {
+	src := in.src
 	id := src.spec.ID
 	st := s.states[id]
-	change := healthChange{before: st.LastError, after: aerr}
+	change = healthChange{before: in.err, after: aerr}
 	if aerr != nil {
-		st.LastError = aerr
-		src.failures++
+		in.err = in.named(aerr)
+		in.failures++
+		st.LastError = src.publicError()
 		s.commitLocked(id, st)
-		return change
+		return change, false
 	}
 	if cur := st.Current; cur != nil {
 		switch compareVersions(cached.DataVersion, cur.DataVersion) {
 		case -1:
-			return healthChange{}
+			// The body is dropped, but acquiring it worked.
+			in.succeeded()
+			if next := (SourceState{Current: cur, LastError: src.publicError()}); next != st {
+				s.commitLocked(id, next)
+			}
+			return change, false
 		case 0:
 			// Concurrent pushes can finish validation in reverse receipt order.
 			if cached.ReceivedAt.Before(cur.ReceivedAt) {
-				return healthChange{}
+				return healthChange{}, false
 			}
 			if cached.ReceivedAt.Equal(cur.ReceivedAt) && sameInstant(cached.ObservedAt, cur.ObservedAt) &&
 				sameInstant(cached.ExpiresAt, cur.ExpiresAt) {
@@ -137,25 +166,28 @@ func (s *Service) acceptLocked(src *source, cached *CachedSample, aerr *Acquisit
 			}
 		}
 	}
-	src.failures = 0
-	if st.Current == cached && st.LastError == nil {
-		return change
+	in.succeeded()
+	if src.comb != nil {
+		src.accepts++
+		s.signalWake() // an input that waited for this one is due now
 	}
-	s.commitLocked(id, SourceState{Current: cached})
-	return change
+	if next := (SourceState{Current: cached, LastError: src.publicError()}); next != st {
+		s.commitLocked(id, next)
+	}
+	return change, true
 }
 
-// healthChange is a source's public error before and after a commit.
+// healthChange is one input's error before and after a commit.
 type healthChange struct {
 	before, after *AcquisitionError
 }
 
-// logTo records a source that starts to fail, fails in another way or
+// logTo records an input that starts to fail, fails in another way or
 // recovers. A retry that fails the same way adds nothing. The caller does
 // not hold s.mu.
 func (c healthChange) logTo(log *slog.Logger) {
 	switch {
-	case c.after != nil && (c.before == nil || c.before.Code != c.after.Code):
+	case c.after != nil && !c.after.sameFailure(c.before):
 		log.Warn("source failing", "err", c.after)
 	case c.after == nil && c.before != nil:
 		log.Info("source recovered")

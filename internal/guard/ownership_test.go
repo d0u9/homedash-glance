@@ -23,12 +23,6 @@ func TestOwnershipTable(t *testing.T) {
 		}
 		rows++
 		for _, m := range quoted.FindAllStringSubmatch(cells[2], -1) {
-			if slices.Contains(pendingOwners, m[1]) {
-				if present(t, code, m[1]) {
-					t.Errorf("%q exists; remove it from pendingOwners", m[1])
-				}
-				continue
-			}
 			if !present(t, code, m[1]) {
 				t.Errorf("ownership table names %q, which no source file contains", m[1])
 			}

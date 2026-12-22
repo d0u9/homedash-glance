@@ -479,6 +479,4 @@ something without a row adds the row and its owner in the same change.
 A change that cannot keep a rule adds its line here; the change that fixes
 it removes the line.
 
-- The module table, the ownership table and [docs/guards.md](docs/guards.md)
-  describe the finished design. What does not exist yet is listed in
-  `internal/guard/pending_test.go`, which may only shrink.
+- None.

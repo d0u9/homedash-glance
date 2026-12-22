@@ -7,8 +7,9 @@ import (
 	"time"
 )
 
-// Sample is one complete envelope (contracts/envelope) from an
-// acquisition adapter, not yet checked.
+// Sample is one complete body from an acquisition adapter, not yet checked:
+// an envelope (contracts/envelope), or the producer's own format when the
+// source has a mapping.
 type Sample struct {
 	Payload json.RawMessage
 }
@@ -28,7 +29,8 @@ type AcquisitionError struct {
 	Message string
 	At      time.Time
 
-	cause error // what the log says instead of Message; never quotes the input
+	cause  error  // what the log says instead of Message; never quotes the input
+	joined uint64 // of a combined document: source.accepts+1 when it failed; else 0
 }
 
 // SourceState is the public state of one source.

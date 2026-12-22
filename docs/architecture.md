@@ -2,13 +2,10 @@
 
 | Item | Description |
 | --- | --- |
-| Version | v0.5 |
-| Status | Draft — Freeze as tests once the contracts are confirmed |
 | Date | 2026-12-13 |
 | Scope | Software layering, core contracts, data management, synchronization, visualization, and implementation constraints |
-| Supersedes | v0.4 |
 
-> This document incorporates the reviews and discussions following v0.4. Major changes: data is read only from producers through kind contracts; producers and HomeDash communicate through WebSub subscriptions (signed using the Standard Webhooks approach), replacing the Ingest push endpoint; data follows two separate paths, summary (cached and pushed in real time) and detail (requested on demand); `fields` replaces `expose`; a page model and chart abstraction are introduced. The interfaces are draft designs in Go / TypeScript style and have not been implemented, compiled, or tested. Mermaid diagrams can be rendered in editors such as Obsidian.
+> This document describes the target design, parts of which are not built yet. The interfaces are sketches in Go / TypeScript style.
 
 ## 1. Project Positioning and Scope
 
@@ -46,19 +43,16 @@ This project uses `homedash-glance` in logs, account names, and documentation, t
 
 ## 2. Design Principles
 
+The rules for writing code are in [AGENTS.md](../AGENTS.md). These shape the design:
+
 | Principle | Specific Constraints |
 | --- | --- |
 | Lightweight | Introduce only modules and dependencies that provide tangible benefits |
-| High Cohesion | Keep code with the same reasons for change and consistency constraints within the same boundary |
-| Low Coupling | Interact across modules through minimal contracts; do not share mutable data |
-| Dependency Inversion | The core defines integration contracts; adapters implement them |
 | Subscriber-initiated | Consumers must subscribe before receiving pushes; producers do not know their consumers in advance |
 | On-demand | Subscribe and acquire data only when someone is viewing it |
 | Data-source Agnostic | The core standardizes metadata without understanding domain fields or indicators |
 | Configuration-driven | Data integration and Dashboard definitions are declarative |
 | Composition over Inheritance | Pull / Watch are composable capabilities |
-| Derived over Stored | Do not store state that can be derived from existing facts |
-| Strategy + Registry | When multiple implementations share a behavior, use one abstraction and one registry (Widget, View) |
 | Fault Isolation | Isolate failures of individual data sources, components, and slow clients |
 
 Ownership of computation: data collection, storage, and organization belong to producers; deterministic presentation computations (technical indicators, weekly bar aggregation, unit conversion) are implemented as pure functions in the frontend. Rules that judge data (marking it, sending notifications) belong to the producer, because they must run when no browser is open; HomeDash only draws their results (Section 13.4).
@@ -67,19 +61,7 @@ Ownership of computation: data collection, storage, and organization belong to p
 
 ### 3.1 Backend Source Code Dependencies
 
-```mermaid
-flowchart TB
-    Main[cmd/homedash-glance] --> App[app / Composition Root]
-    App --> Config[config]
-    App --> Provider[provider/http, provider/websub]
-    App --> Transport[transport/httpapi]
-    App --> Core[data / Application Core]
-    Provider --> Core
-    Transport --> Core
-    Core --> Std[Go standard library]
-```
-
-Arrows indicate the direction of source code dependencies. The core does not import HTTP, SSE, YAML, or any concrete Provider.
+See “Backend modules” and “Code structure” in [AGENTS.md](../AGENTS.md).
 
 ### 3.2 Runtime Data Flow
 
@@ -161,7 +143,7 @@ This protocol is used only by the frontend bundled in the same binary and may ev
 | GET | `/` | Web application (hash-based routing) |
 | GET | `/api/v1/events` | SSE state subscription; the first message carries public configuration |
 | GET | `/api/v1/details/{kind}/{key}` | Detail resource, requested on demand |
-| GET / POST | `/api/v1/websub/{source}` | WebSub callback (see Section 5), for the producer's hub only |
+| GET / POST | `/api/v1/websub/{source}`, or `/api/v1/websub/{source}/{input}` for each of a Source's `topics` | WebSub callback (see Section 5), for the producer's hub only |
 | GET | `/api/v1/status` | Runtime status and diagnostics: contract, version, `data_version`, expiration status, errors, and consecutive failure count for each data source; reads do not count as subscribers or activate data sources; fields are unstable and will not be frozen |
 | GET | `/health` | Health check; returns 503 during shutdown; does not count toward demand |
 
@@ -234,12 +216,12 @@ The [field definitions](../contracts/websub/schema.json) describe subscription f
 Both parties use [shared test vectors](../contracts/websub/vectors.json) to verify signatures and timestamp tolerance.
 The hub and topic URLs are supplied by deployment configuration.
 
-The verification GET must match the current subscription attempt. After storing a change, the hub sends the current envelope to the corresponding subscription to cover updates occurring between the initial read and the table write.
+The verification GET must match the current subscription attempt. After storing a change, the hub sends the current body to the corresponding subscription to cover updates occurring between the initial read and the table write.
 
 ### 5.2 Data Structure Conventions
 
 - Requests to a Connection may carry a Bearer token (`bearer_token_env`). A detail path takes the key, e.g. `path: /bars?instrument={key}`.
-- A topic GET and a push delivery carry the same envelope.
+- A topic GET and a push delivery carry the same body: an envelope, or the producer's own format when the Source has a mapping.
 
 - Data structures are defined exclusively by the contracts in `contracts/` (AGENTS.md, “External interfaces”). Each data type is a kind: collection metadata plus an `items` array, whose order is the display order.
 - Items requiring details have a separate contract for their detail API.
@@ -254,20 +236,32 @@ The verification GET must match the current subscription attempt. After storing 
 
 | Configuration Block | Capability | Description |
 | --- | --- | --- |
-| `websub` | Watcher (WebSub adapter) | Subscribe, renew, receive deliveries; includes initial and fallback GET, so no separate `pull` is needed |
+| `websub` | Watcher (WebSub adapter) | Subscribe, renew, receive deliveries; includes initial and fallback GET, so no separate `pull` is needed. `topic` names one topic; `topics` names several that the mapping combines (Section 6.2) |
 | `pull` | Fetcher | Periodic polling for interfaces without a subscription mechanism |
 
 - A Source must have at least one capability; otherwise configuration validation fails.
-- Data submitted through push and subscription mechanisms is always a full replacement; partial updates are not merged.
+- Data submitted through push and subscription mechanisms is always a full replacement; partial updates are not merged. A Source with `topics` keeps the latest full body of each topic and maps them together, so its sample is still a full replacement.
 - Expiration: expiration time = `observed_at` + `max_silence_seconds`. Both are supplied in the envelope and represent the producer's commitment. If `observed_at` is null, use the receipt time as the basis; if `max_silence_seconds` is null, the data never expires. There is no TTL in the configuration. Reject samples if the promised duration exceeds Go's time.Duration range or the expiration time cannot be represented in RFC 3339.
 - `contract` is required (see Section 6.6).
 - Source IDs allow only `[a-z0-9_-]`.
 
 ### 6.2 Acceptance Rules
 
-- A sample with a greater `data_version` replaces the current sample. An equal-version sample confirms the current sample (clearing errors and failure counts), preserves the original data and version, and refreshes freshness metadata using the new envelope and receipt time. Discard equal-version confirmations received earlier but validated later; silently discard lower versions. GET results and push deliveries may arrive out of order.
+- A sample with a greater `data_version` replaces the current sample. An equal-version sample confirms the current sample (clearing errors and failure counts), preserves the original data and version, and refreshes freshness metadata using the new envelope and receipt time. Discard equal-version confirmations received earlier but validated later. Discard lower versions; they still clear the error, since the acquisition worked. GET results and push deliveries may arrive out of order.
 - Pull requests for the same Source use requestID to ensure local race safety (if an update arrives during a pull, discard the obsolete pull result).
 - Every sample follows the same processing path (`Sink.Accept`): size limit, JSON validation, jq mapping (only for Sources and Details with `mapping` configured), envelope contract validation, kind and version checks, data contract validation, acceptance rules, and commit. A kind or version mismatch fails only the affected Source, with error code `contract_mismatch` and a message identifying both versions and an actionable remedy.
+
+#### Combined topics
+
+A Source with `websub.topics` acquires several topics and hands its mapping one document that holds each topic's body under its name. The [`homedash.topics` contract](../contracts/topics/contract.yaml) defines that document, and its [rules](../contracts/topics/rules.yaml) and [vectors](../contracts/topics/vectors.json) say what the mapping owes in return:
+
+- Each topic is a separate subscription with its own callback path, secret, lease, resync, backoff and error.
+- Nothing is mapped until every topic has delivered once. Until then the Source is empty, which is not a failure.
+- After that, each new body is mapped together with the latest accepted bodies of the other topics. "Swap in, map, accept" is one step per Source, under a lock of its own that is never taken while the summary lock is held.
+- A body whose result is rejected or older is not kept, so it cannot block later updates. After a rejection the topic is read again (Section 6.4): as soon as another topic's body is accepted, since that may be what it needed, or else after the backoff. After two such early reads in a row only the backoff counts, until a body of the topic is taken, so a busy topic does not make a bad one be read all the time.
+- The size limit covers the combined document. The bodies are held in memory only, besides the sample.
+- The mapping's `data_version` must grow when any one topic changes, whichever it is. Join the topics' own versions in a fixed order, each with a fixed width: a joined version compares as text, so `10/1` would lose against `9/1` without a trace. Their maximum would drop a late topic with an older version. Until every topic has arrived there is no version to compare, so an old body delivered out of order may stay until that topic's next delivery or resync.
+- The Source's public error is the first among its topics, by name, and its message starts with that name. When the combined document fails, the message says so: the named topic is the one that arrived last, and the cause may be any of them. A topic that recovers does not clear another's error. `/api/v1/status` lists every topic's error and failures under `inputs`.
 
 ### 6.3 Consistency Invariants
 
@@ -302,9 +296,10 @@ type Watcher interface {
 - `Run` must return upon ctx cancellation. If it returns an error, the core restarts it with backoff; returning nil while ctx is not canceled is also treated as an error.
 - Reconnection and backoff are exclusively the core's responsibility; adapters do not reconnect independently. Failures are reported only through errors returned by `Run`.
 - Whenever a subscription is established or reestablished, the adapter must first submit a complete dataset.
+- A failed subscribe or read, or a push that `Accept` rejects, ends `Run`. The next run renews and reads the topic again, which repairs the Source and clears its error. A rejection followed by an accepted body does not end `Run`; the topic is only read once more. A run that ends while its lease holds returns `RetryBy`, so the next one starts no later than the renewal is due, whatever the backoff. The resync is counted from the last accepted read and runs on while no browser is connected; one that is due is made up for on return.
 - `Accept` may be called concurrently by push deliveries and fallback GET requests; the core compares versions under the lock and silently discards older versions.
 - Each data submission by a Watcher affects scheduling in the same way as a push: if `pull` is configured, reschedule the next pull.
-- One Watcher per Source. When underlying connections need to be shared, reuse them by Connection within the provider without changing the core contract.
+- One Watcher per Source, or one per topic of a Source with `topics` (Section 6.2). When underlying connections need to be shared, reuse them by Connection within the provider without changing the core contract.
 - WebSub callback requests first reach the transport layer (Host validation and size limits), then are delegated to the appropriate adapter, which verifies the signature and version before calling `Accept`.
 - Future subscription mechanisms (if needed) implement the same contract.
 
@@ -346,7 +341,13 @@ sources:
       resync: 1h
   weather:
     contract: homedash.weather
-    websub: {connection: producer, hub: /hub, topic: /weather}
+    mapping: weather.jq               # Required with topics: it combines them
+    websub:
+      connection: producer
+      hub: /hub
+      topics:                         # Instead of topic; each key is a key of the mapping's input
+        current: /weather/current
+        forecast: /weather/forecast
   calendar:
     contract: homedash.calendar
     pull: {connection: producer, path: /calendar, interval: 6h}
@@ -421,14 +422,7 @@ dashboard:
 
 ### 7.1 Module Responsibilities
 
-| Module | Cohesive Responsibilities | Not Responsible For |
-| --- | --- | --- |
-| app | Composition, lifecycle, signal handling, startup and shutdown | Domain rules |
-| config | Parsing, validation, references, defaults, public configuration | Networking and state |
-| provider/http | Fetcher: protocol, authentication, parsing, cancellation, size limits | Caching, scheduling |
-| provider/websub | Watcher: subscription, renewal, verification, signature validation, initial and fallback GET | Caching, scheduling |
-| data | Acceptance rules, field adaptation, scheduling, state, subscriptions, detail cache (one package and one lock manage summary state) | HTTP encoding |
-| transport/httpapi | Routing, Host validation, DTOs, SSE, callback delegation, detail API | Direct cache modification |
+See “Backend modules” in [AGENTS.md](../AGENTS.md).
 
 ### 7.2 Fetcher
 
@@ -462,7 +456,7 @@ func (s *Service) Close() error
 
 ### 7.4 Logging
 
-Use structured logging through the standard library's `log/slog`: `internal/app` builds one logger from the configuration's `log` and passes it to every module. Log a startup configuration summary (without credentials), new subscriptions (renewals at debug), a source that starts to fail, fails in another way or recovers (not every retry), every failed detail request, signature rejections (debug), and changes in connected client count. Nothing is logged while the summary lock is held.
+See “Logging” in [AGENTS.md](../AGENTS.md).
 
 ## 8. Data Structures and Ownership
 
@@ -496,7 +490,7 @@ type sourceRuntime struct {
 - Copy Payload once at the entry point using `bytes.Clone`; it is immutable thereafter. Snapshots are shallow copies of the map.
 - `observed_at` accepts only RFC 3339. If parsing fails, discard the observation time and record the issue in Diagnostics; accept the data as usual.
 - Freshness (Empty / Fresh / Stale) is derived from `Current` and `ExpiresAt`, not stored.
-- Memory: `server.memory_limit_mib` sets the Go runtime's soft memory limit. Summary data needs no total limit of its own: each Source keeps one sample of at most 4 MiB (`too_large` beyond that). Each detail cache is an LRU measured in bytes (`cache_mib`, default 32); evict least recently used entries when the limit is exceeded, and do not cache individual entries exceeding the limit.
+- Memory: `server.memory_limit_mib` sets the Go runtime's soft memory limit. Summary data needs no total limit of its own: each Source keeps one sample of at most 4 MiB (`too_large` beyond that), and one with `topics` also keeps their bodies, at most 4 MiB together. Each detail cache is an LRU measured in bytes (`cache_mib`, default 32); evict least recently used entries when the limit is exceeded, and do not cache individual entries exceeding the limit.
 
 ## 9. Synchronization, Scheduling, and Demand
 
@@ -558,7 +552,7 @@ for {
 
 | Event | Handling |
 | --- | --- |
-| Successful acquisition / accepted data | Write to cache; clear LastError; reset failures to zero; if `pull` is configured, nextRefresh = now + interval |
+| Successful acquisition / accepted data | Write to cache; clear LastError, unless another topic of the Source still fails; reset failures to zero; if `pull` is configured, nextRefresh = now + interval |
 | Acquisition failure | Retain cache; set LastError; increment failures; backoff = `min(5m, 10 × interval, 5s × 2^failures)` |
 | In flight | Do not issue a duplicate pull for the same Source |
 
@@ -673,7 +667,6 @@ interface WidgetDefinition<TInput, TOptions> {
 - The Widget Registry is a static registry. The Widget Host loads definitions, subscribes to data, performs bindings, and validates inputs and options. Display configuration errors in the card's location if the type or options are invalid.
 - Each Widget has its own error boundary.
 - A specialized Widget's input model is the standard structure for that category of data. Different data sources either emit that kind natively or convert to it through jq mappings or external adapters.
-- The implementation approach for input and option validation (custom code or a validation library) will be determined during frontend technology selection.
 
 ### 13.2 Chart Abstraction
 
@@ -729,34 +722,7 @@ interface ChartHandle {
 
 ## 15. Code Organization
 
-```text
-homedash-glance/
-├── cmd/homedash-glance/main.go
-├── internal/
-│   ├── app/app.go
-│   ├── config/{config,load,validate}.go
-│   ├── data/{types,service,source,accept,envelope,scheduler,state,subscription,detail}.go
-│   ├── mapping/jq/jq.go
-│   ├── provider/http/{config,fetcher}.go
-│   ├── provider/file/file.go
-│   ├── provider/websub/{config,watcher,verify,signature}.go
-│   └── transport/httpapi/{server,host,events,websub,details,status,dto}.go
-├── web/src/
-│   ├── app/{bootstrap,router}.ts
-│   ├── data/{protocol,client,store,details}.ts
-│   ├── binding/{types,resolve,transforms}.ts
-│   ├── widgets/{types,registry,WidgetHost,metric,status,table,...}/
-│   ├── views/{types,registry,parts,price,elder}.ts
-│   ├── markets/{MarketsPage,InstrumentPage,Controls,Summary,drawing,quotes}
-│   ├── components/{Segmented,RangeSwitch,Switch,LanguageSwitch}
-│   ├── chart/{types,Chart,renderers/lightweight}/
-│   ├── market/{quote,range,format,today,weekly,indicators}.ts
-│   ├── dashboard/{DashboardView,Layout}/
-│   └── theme/
-├── testdata/{protocol,pointer,freshness,weekly,indicators}/   # Shared by Go and TS
-├── config.example.yaml
-└── go.mod
-```
+See “Code structure” and “Backend modules” in [AGENTS.md](../AGENTS.md).
 
 ## 16. Extensibility Validation
 
@@ -781,12 +747,13 @@ The last column names the tests that cover each scenario. A scenario marked
 | --- | --- | --- |
 | Startup with no browsers | Empty cache, no subscriptions, no requests | `TestPullOnlyWhileWatched`, `TestWatcherFollowsClients` |
 | First browser connects | Subscribe, GET initial data after verification, push it to the browser | `TestSubscribeGetAndPush`, `TestPullOnlyWhileWatched` |
-| Concurrent connections | Subscribe only once per Source, with at most one pull in flight | `TestClientsShareOneFetchAndShutdownCancelsIt`; one Watcher per Source by construction |
+| Concurrent connections | Subscribe only once per Source, or per topic of one with `topics`, with at most one pull in flight | `TestClientsShareOneFetchAndShutdownCancelsIt`; one Watcher per input by construction |
 | Verification does not arrive within 30 seconds | `subscribe_failed`, retry with backoff, visible in Diagnostics | `TestVerificationDeadline`, `TestWatcherFailureRestartsWithBackoff` |
 | GET result arrives after a newer push delivery | Discard the older version | `TestWatcherFollowsClients`, `TestEqualVersionConfirms` |
 | Invalid signature / timestamp outside the 5-minute tolerance / obsolete key | Reject delivery; cache remains unchanged | `TestSignatureVectors`, `TestReturnAfterExpirySubscribesAnew` |
 | All browsers disconnect | Stop renewing subscriptions; continue accepting deliveries until expiration | `TestSubscribeGetAndPush`, `TestWatcherFollowsClients` |
-| Browser returns before subscription expiration | Renew with the same secret; do not reread data | `TestRenewKeepsSecretAndSkipsGet` |
+| Browser returns before subscription expiration | Renew with the same secret; reread data only when a resync is due | `TestRenewKeepsSecretAndSkipsGet`, `TestResyncRunsOnBetweenRuns` |
+| A subscribe, read or push fails, then recovers | Reread data, clear the error | `TestRereadAfterFailure`, `TestTopicsThatNeedEachOther` |
 | Browser returns after subscription expiration | Resubscribe and read data | `TestReturnAfterExpirySubscribesAnew` |
 | One push delivery is missed | Recover via fallback GET | `TestResyncRecoversMissedPush` |
 | Pull failure / max_silence exceeded | Retain old data and mark it as erroneous or stale | `TestFailureKeepsDataAndBacksOff`, `TestExpired`, `freshness.test.ts` |
@@ -814,7 +781,6 @@ The last column names the tests that cover each scenario. A scenario marked
 
 - Scheduling and race tests use `testing/synctest` and channel-based Fake Fetcher / Fake Watcher implementations. HTTP, SSE, and WebSub callback tests use `httptest`.
 - Protocol, JSON Pointer, Freshness, weekly bar aggregation, and indicators use shared vectors in `testdata/`.
-- At a minimum, run `go test ./...`, `go test -race ./...`, and `go vet ./...`.
 
 ## 18. MVP and Implementation Sequence
 
@@ -871,11 +837,7 @@ The last column names the tests that cover each scenario. A scenario marked
 - In the first release, every browser receives all public Sources. Multi-user isolation requires changes to authentication and subscription design.
 - No compilation, Race Detector run, performance benchmarking, or hands-on evaluation of third-party projects has been performed for this document.
 
-## 21. Conclusion
-
-The backend core consists of summary caching, a scheduling loop, the WebSub subscription adapter, coalescing broadcasts, and detail caching, with correctness governed by the ten invariants in Section 6.3. The frontend consists of a Data Client, Store, Binding, three registries (Widget / View / Chart), and routing. Producers are any programs that speak the contracts in Sections 5 and 6.6. Adding data sources, components, chart libraries, or communication mechanisms requires changes only to the corresponding adapters or registry entries, not to the core.
-
-## Appendix A: Reference Projects
+## Appendix: Reference Projects
 
 | Project | Design Ideas Adopted | Reasons Not to Adopt Wholesale |
 | --- | --- | --- |
@@ -886,31 +848,3 @@ The backend core consists of summary caching, a scheduling loop, the WebSub subs
 | [MagicMirror²](https://docs.magicmirror.builders/) | Module lifecycle | Do not adopt the vertical structure tying Widgets to their backend |
 | [WebSub](https://www.w3.org/TR/websub/) | Subscriptions, verification handshake, leases | Use the Standard Webhooks approach for signatures instead |
 | [Standard Webhooks](https://www.standardwebhooks.com/) | Signatures and timestamp-based replay protection | Does not cover subscription management |
-
-## Appendix B: Changes from v0.4 to v0.5
-
-| v0.4 | v0.5 |
-| --- | --- |
-| Producer-specific integrations | Any producer through kind contracts; HomeDash holds only its Connections' credentials |
-| Ingest push endpoint and push token | Removed; replaced by WebSub subscriptions and callbacks |
-| External versions removed | Restore monotonic versions for producer topics; use versions to accept out-of-order GET results and push deliveries |
-| Expiration = receipt time + TTL | Expiration = observed_at (when available) + TTL |
-| `expose` allowlist, without array indexing | `fields` field adaptation, with array indexing and `fields: all` |
-| All data enters Sources | Separate summary and detail paths; on-demand detail requests and LRU caching |
-| Multiple `dashboards` | Single `dashboard`; page model and View registry defined in code |
-| No chart abstraction | Chart component + one Renderer adapter |
-| No Host validation | Required `allowed_hosts`, protection against DNS rebinding |
-| Heartbeat interval hardcoded in client | Heartbeat interval supplied in snapshot |
-| Two concurrent reconnection mechanisms | Client-managed reconnection only; snapshot starts a synchronization epoch |
-| Coalescing subscriptions may send empty batches | Do not send empty batches |
-| Scheduler may busy-loop when nothing is scheduled | Stop the timer when nothing is scheduled |
-| Watcher includes `Fail` | Report failures only through errors returned by `Run`; `Accept` follows the same processing path |
-| Uniform backoff cap | Cap at `min(5m, 10 × interval)` |
-| No memory budget | Soft limit of 300 MiB by default; individual entry 4 MiB; detail caches bounded by bytes |
-| No Binding-level observation time | Add `observed_at_path` to Binding |
-| No `freeze` handling | Close the connection upon `freeze` |
-| Outbound requests may use environment-configured proxies | `Proxy: nil` |
-| No logging conventions | `log/slog` |
-| No development mode | Serve frontend static assets from disk |
-| No configuration version | `version: 1`, no backward compatibility |
-| No Elder Impulse | Section 13.3 |

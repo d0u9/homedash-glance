@@ -67,7 +67,7 @@ func TestCacheIsIsolated(t *testing.T) {
 	spec := testSource().spec
 	svc := NewService([]SourceSpec{spec}, slog.New(slog.DiscardHandler))
 	sample := env("1", `{"v":1}`)
-	if err := (sourceSink{s: svc, src: svc.sources[spec.ID]}).Accept(sample); err != nil {
+	if err := (sourceSink{s: svc, in: svc.sources[spec.ID].inputs[0]}).Accept(sample); err != nil {
 		t.Fatal(err)
 	}
 	clear(sample.Payload)

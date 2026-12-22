@@ -50,7 +50,7 @@ func resolveConnections(cfg config.Config) (map[string]connection, error) {
 // builtSources is the core specs plus the WebSub callbacks to route.
 type builtSources struct {
 	specs     []data.SourceSpec
-	callbacks map[string]httpapi.WebSubCallback
+	callbacks map[string]httpapi.WebSubCallback // by httpapi.CallbackPath
 	details   []data.DetailSpec
 }
 
@@ -84,12 +84,9 @@ func buildSources(cfg config.Config, conns map[string]connection, reg contracts.
 			spec.Fetcher = file.New(filepath.Join(d.assets, src.File.Name), src.Contract, version)
 			spec.Interval, spec.Timeout = src.File.IntervalOrDefault(), src.File.Timeout()
 		case src.WebSub != nil:
-			w, err := buildWatcher(cfg, conns, id, *src.WebSub, log)
-			if err != nil {
+			if err := out.addWatchers(&spec, cfg, conns, *src.WebSub, log); err != nil {
 				return builtSources{}, err
 			}
-			spec.Watcher = w
-			out.callbacks[id] = w
 		default:
 			conn := conns[src.Pull.Connection]
 			u, err := config.ResolveURL(conn.baseURL, src.Pull.Path)
@@ -145,17 +142,42 @@ func buildDetails(cfg config.Config, conns map[string]connection, reg contracts.
 	return out, nil
 }
 
-func buildWatcher(cfg config.Config, conns map[string]connection, id string, ws config.WebSub, log *slog.Logger) (*websub.Watcher, error) {
-	conn := conns[ws.Connection]
+// addWatchers gives spec one subscription per topic and routes the callback
+// of each.
+func (b *builtSources) addWatchers(spec *data.SourceSpec, cfg config.Config, conns map[string]connection, ws config.WebSub, log *slog.Logger) error {
+	build := func(input, topic string) (data.Watcher, error) {
+		path := httpapi.CallbackPath(spec.ID, input)
+		w, err := buildWatcher(cfg, conns[ws.Connection], ws, topic, path, log)
+		if err != nil {
+			return nil, fmt.Errorf("sources.%s.websub: %w", spec.ID, err)
+		}
+		b.callbacks[path] = w
+		return w, nil
+	}
+	var err error
+	if len(ws.Topics) == 0 {
+		spec.Watcher, err = build("", ws.Topic)
+		return err
+	}
+	spec.Inputs = make(map[string]data.Watcher, len(ws.Topics))
+	for input, topic := range ws.Topics {
+		if spec.Inputs[input], err = build(input, topic); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func buildWatcher(cfg config.Config, conn connection, ws config.WebSub, topicPath, callbackPath string, log *slog.Logger) (*websub.Watcher, error) {
 	hub, err1 := config.ResolveURL(conn.baseURL, ws.Hub)
-	topic, err2 := config.ResolveURL(conn.baseURL, ws.Topic)
-	callback, err3 := config.ResolveURL(cfg.Server.CallbackBase, httpapi.CallbackPath(id))
+	topic, err2 := config.ResolveURL(conn.baseURL, topicPath)
+	callback, err3 := config.ResolveURL(cfg.Server.CallbackBase, callbackPath)
 	if err := errors.Join(err1, err2, err3); err != nil {
-		return nil, fmt.Errorf("sources.%s.websub: %w", id, err)
+		return nil, err
 	}
 	return websub.New(websub.Config{
 		Client: conn.client, Token: conn.token,
 		HubURL: hub, TopicURL: topic, CallbackURL: callback,
-		Lease: ws.LeaseOrDefault(), Resync: ws.ResyncOrDefault(), Log: log.With("source", id),
+		Lease: ws.LeaseOrDefault(), Resync: ws.ResyncOrDefault(), Log: log,
 	})
 }
