@@ -1,6 +1,7 @@
 package config
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
 	"regexp"
@@ -22,10 +23,7 @@ const defaultHiddenDisconnect = 5 * time.Minute
 
 // HiddenDisconnectOrDefault is how long a hidden page stays connected.
 func (c Client) HiddenDisconnectOrDefault() time.Duration {
-	if c.HiddenDisconnect == 0 {
-		return defaultHiddenDisconnect
-	}
-	return c.HiddenDisconnect
+	return cmp.Or(c.HiddenDisconnect, defaultHiddenDisconnect)
 }
 
 // Markets holds settings of the markets pages. View ids belong to the

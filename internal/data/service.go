@@ -56,7 +56,11 @@ type Subscription struct {
 // subscriber, so every later change has a revision above the snapshot's.
 func (s *Service) Subscribe() (*Subscription, Snapshot, error) {
 	clients := 0
-	defer func() { s.logClients(clients, clients > 0) }() // runs after the unlock below
+	defer func() { // runs after the unlock below
+		if clients > 0 {
+			s.log.Info("clients changed", "clients", clients)
+		}
+	}()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.closed {
@@ -67,12 +71,6 @@ func (s *Service) Subscribe() (*Subscription, Snapshot, error) {
 	clients = len(s.subs)
 	s.signalWake()
 	return sub, Snapshot{Revision: s.rev, Sources: maps.Clone(s.states)}, nil
-}
-
-func (s *Service) logClients(n int, changed bool) {
-	if changed {
-		s.log.Info("clients changed", "clients", n)
-	}
 }
 
 // Clients is the number of connected subscribers.
@@ -132,7 +130,11 @@ func (sub *Subscription) Drain() Snapshot {
 func (sub *Subscription) Cancel() {
 	s := sub.svc
 	clients, changed := 0, false
-	defer func() { s.logClients(clients, changed) }() // runs after the unlock below
+	defer func() { // runs after the unlock below
+		if changed {
+			s.log.Info("clients changed", "clients", clients)
+		}
+	}()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if _, ok := s.subs[sub]; ok {
