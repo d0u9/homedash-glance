@@ -16,9 +16,12 @@ import (
 	"testing/fstest"
 
 	"github.com/d0u9/homedash-glance/internal/mapping/jq"
+
+	"github.com/santhosh-tekuri/jsonschema/v6"
+	"github.com/santhosh-tekuri/jsonschema/v6/kind"
 )
 
-// TestContractSuite is the contract guard (AGENTS.md, Guards): every
+// TestContractSuite is the contract guard (docs/guards.md): every
 // contract directory is complete, valid samples pass and invalid samples
 // fail where contract.yaml says.
 func TestContractSuite(t *testing.T) {
@@ -313,5 +316,24 @@ func TestExport(t *testing.T) {
 	}
 	if _, err := NewRegistry(got); err != nil {
 		t.Errorf("exported contracts do not load: %v", err)
+	}
+}
+
+// TestNotAllowed: a forbidden value is reported with the names beside it, if
+// there are any.
+func TestNotAllowed(t *testing.T) {
+	doc := map[string]any{"list": []any{"x"}, "only": map[string]any{"a": 1}, "two": map[string]any{"a": 1, "b": 2}}
+	for _, tc := range []struct {
+		loc  []string
+		want string
+	}{
+		{[]string{"list", "0"}, "not allowed"},
+		{[]string{"only", "a"}, "not allowed"},
+		{[]string{"two", "a"}, "not allowed together with b"},
+	} {
+		e := &jsonschema.ValidationError{InstanceLocation: tc.loc, ErrorKind: &kind.FalseSchema{}}
+		if got := message(doc, e, pointer(tc.loc)); got != tc.want {
+			t.Errorf("%v: %q, want %q", tc.loc, got, tc.want)
+		}
 	}
 }

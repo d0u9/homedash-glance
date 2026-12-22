@@ -12,8 +12,10 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"path"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -146,7 +148,8 @@ func (l fsLoader) Load(url string) (any, error) {
 	return doc, err
 }
 
-// Violation is one way a document breaks a contract, at a JSON Pointer.
+// Violation is one way a document breaks a contract, at a JSON Pointer. At is
+// empty for the whole document and for a bad property name.
 // Message never quotes a value of the document: it reaches the log, and the
 // document may be private. It may name a property.
 type Violation struct {
@@ -166,19 +169,30 @@ func (c Contract) Check(doc []byte) ([]Violation, error) {
 		if !ok {
 			return nil, err
 		}
-		return leaves(ve, nil), nil
+		return leaves(v, ve, nil), nil
 	}
 	out := checkUnique(v, c.Spec.Unique)
 	return append(out, checkReferences(v, c.Spec.References)...), nil
 }
 
-func leaves(e *jsonschema.ValidationError, out []Violation) []Violation {
+func leaves(doc any, e *jsonschema.ValidationError, out []Violation) []Violation {
 	if len(e.Causes) == 0 {
 		at := pointer(e.InstanceLocation)
-		return append(out, Violation{At: at, Message: message(e, at)})
+		return append(out, Violation{At: at, Message: message(doc, e, at)})
+	}
+	if k, ok := e.ErrorKind.(*kind.PropertyNames); ok {
+		// The causes are about the name alone and have no location. Nor is
+		// e's usable: the library (v6.0.3) shares its memory with the rest of
+		// the validation, which overwrites it. So the message names the property.
+		for _, c := range e.Causes {
+			for _, v := range leaves(doc, c, nil) {
+				out = append(out, Violation{Message: fmt.Sprintf("property name '%s': %s", k.Property, v.Message)})
+			}
+		}
+		return out
 	}
 	for _, c := range e.Causes {
-		out = leaves(c, out)
+		out = leaves(doc, c, out)
 	}
 	return out
 }
@@ -186,10 +200,15 @@ func leaves(e *jsonschema.ValidationError, out []Violation) []Violation {
 // message describes a schema error without the value that caused it. The
 // library quotes that value for the kinds listed here; for the others it
 // gives types, counts, property names and what the schema wants.
-func message(e *jsonschema.ValidationError, at string) string {
+func message(doc any, e *jsonschema.ValidationError, at string) string {
 	switch k := e.ErrorKind.(type) {
 	case *kind.Format:
 		return "value is not a valid " + k.Want
+	case *kind.FalseSchema:
+		if names := siblings(doc, e.InstanceLocation); len(names) > 0 {
+			return "not allowed together with " + strings.Join(names, ", ")
+		}
+		return "not allowed"
 	case *kind.Pattern:
 		return fmt.Sprintf("value does not match pattern '%s'", k.Want)
 	case *kind.Minimum, *kind.Maximum, *kind.ExclusiveMinimum, *kind.ExclusiveMaximum,
@@ -197,6 +216,27 @@ func message(e *jsonschema.ValidationError, at string) string {
 		return fmt.Sprintf("value fails '%s'", strings.Join(k.KeywordPath(), "/"))
 	}
 	return strings.TrimPrefix(e.Error(), "at '"+at+"': ")
+}
+
+// siblings are the names of the other properties beside the one at loc.
+func siblings(doc any, loc []string) []string {
+	for i, token := range loc {
+		switch v := doc.(type) {
+		case map[string]any:
+			if i == len(loc)-1 {
+				names := slices.Sorted(maps.Keys(v))
+				return slices.DeleteFunc(names, func(n string) bool { return n == token })
+			}
+			doc = v[token]
+		case []any:
+			n, err := strconv.Atoi(token)
+			if err != nil || n < 0 || n >= len(v) {
+				return nil
+			}
+			doc = v[n]
+		}
+	}
+	return nil
 }
 
 func pointer(tokens []string) string {
