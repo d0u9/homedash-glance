@@ -462,7 +462,7 @@ func (s *Service) Close() error
 
 ### 7.4 Logging
 
-Use structured logging through the standard library's `log/slog`: `internal/app` builds one logger from the configuration's `log` and passes it to every module. Log a startup configuration summary (without credentials), subscription state changes, acquisition failures, signature rejections (debug), and changes in connected client count.
+Use structured logging through the standard library's `log/slog`: `internal/app` builds one logger from the configuration's `log` and passes it to every module. Log a startup configuration summary (without credentials), new subscriptions (renewals at debug), a source that starts to fail, fails in another way or recovers (not every retry), every failed detail request, signature rejections (debug), and changes in connected client count. Nothing is logged while the summary lock is held.
 
 ## 8. Data Structures and Ownership
 

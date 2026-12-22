@@ -11,7 +11,7 @@ import (
 var ErrClosed = errors.New("data: service closed")
 
 // Service owns summary state. One mutex guards it; no network I/O, JSON
-// parsing, logging or blocking send happens while it is held.
+// parsing or blocking send happens while it is held.
 type Service struct {
 	mu      sync.Mutex
 	rev     uint64
@@ -27,7 +27,7 @@ type Service struct {
 	fetches sync.WaitGroup
 }
 
-// NewService returns a service for the given sources. Every source starts
+// NewService returns a service for the given sources, which log to log. Every source starts
 // with an empty state, so the first snapshot lists them all.
 func NewService(specs []SourceSpec, log *slog.Logger) *Service {
 	s := &Service{
