@@ -5,6 +5,8 @@
 //	homedash-glance map -mapping FILE -input FILE
 //	                                     print what a mapping makes of input,
 //	                                     checked against its kind
+//	homedash-glance contracts export     write the contracts to standard output
+//	                                     as a tar archive
 package main
 
 import (
@@ -15,6 +17,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/d0u9/homedash-glance/contracts"
 	"github.com/d0u9/homedash-glance/internal/app"
 )
 
@@ -22,6 +25,9 @@ func main() {
 	args := os.Args[1:]
 	if len(args) > 0 && args[0] == "map" {
 		os.Exit(mapCommand(args[1:]))
+	}
+	if len(args) > 0 && args[0] == "contracts" {
+		os.Exit(contractsCommand(args[1:]))
 	}
 	check := len(args) > 0 && args[0] == "check"
 	if check {
@@ -80,4 +86,18 @@ func mapCommand(args []string) int {
 	}
 	fmt.Fprintln(os.Stderr, "homedash-glance map:", err)
 	return 1
+}
+
+// contractsCommand runs the contracts subcommand and returns the exit
+// status.
+func contractsCommand(args []string) int {
+	if len(args) != 1 || args[0] != "export" {
+		fmt.Fprintln(os.Stderr, "Usage: homedash-glance contracts export > contracts.tar")
+		return 2
+	}
+	if err := contracts.Export(os.Stdout); err != nil {
+		fmt.Fprintln(os.Stderr, "homedash-glance contracts:", err)
+		return 1
+	}
+	return 0
 }

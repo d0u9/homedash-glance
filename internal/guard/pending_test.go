@@ -7,15 +7,12 @@ package guard
 var pendingModules = []string{}
 
 // pendingImports are imports of that table, by module.
-var pendingImports = map[string][]string{
-	"cmd/homedash-glance": {"contracts"},
-}
+var pendingImports = map[string][]string{}
 
 // pendingGuards are tests and files docs/guards.md names.
 var pendingGuards = []string{
 	"TestCombineDropsWhatIsNotAccepted",
 	"TestCombineKeepsBodies",
-	"TestExport",
 	"TestJoinedVersionVectors",
 	"TestRejectionLoggedOnce",
 	"contracts/topics",

@@ -54,6 +54,13 @@ Check what a mapping makes of one input:
 bin/homedash-glance map -mapping path/to/weather.jq -input path/to/answer.json
 ```
 
+Write the contracts this build implements to a tar archive, to check a producer
+against them offline:
+
+```bash
+bin/homedash-glance contracts export > contracts.tar
+```
+
 ## Run the container
 
 ```bash

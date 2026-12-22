@@ -4,11 +4,13 @@
 package contracts
 
 import (
+	"archive/tar"
 	"bytes"
 	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"path"
 	"slices"
@@ -23,8 +25,17 @@ import (
 // Files is every contract directory, embedded: the versions this build
 // implements (AGENTS.md, External interfaces).
 //
-//go:embed */contract.yaml */schema.json */valid/*.json */invalid/*.json
+//go:embed */*.yaml */*.json */valid/*.json */invalid/*.json
 var Files embed.FS
+
+// Export writes every contract directory to w as a tar archive.
+func Export(w io.Writer) error {
+	tw := tar.NewWriter(w)
+	if err := tw.AddFS(Files); err != nil {
+		return err
+	}
+	return tw.Close()
+}
 
 // baseURL is the $id prefix every schema uses; it is resolved inside Files.
 const baseURL = "https://homedash-glance.contracts/"

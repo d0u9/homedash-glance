@@ -1,7 +1,10 @@
 package contracts
 
 import (
+	"archive/tar"
+	"bytes"
 	"errors"
+	"io"
 	"io/fs"
 	"maps"
 	"os"
@@ -272,4 +275,43 @@ func TestViolationsDoNotQuoteValues(t *testing.T) {
 		check(`{"`+name+`":987654321}`, 1)
 	}
 	check(`{"ids":["example-private","example-private"],"ref":"other-private"}`, 2)
+}
+
+// TestExport: the archive holds every contract file of the repository, so
+// another program can check its data and run the vectors from it.
+func TestExport(t *testing.T) {
+	var out bytes.Buffer
+	if err := Export(&out); err != nil {
+		t.Fatal(err)
+	}
+	got := fstest.MapFS{}
+	for tr := tar.NewReader(&out); ; {
+		h, err := tr.Next()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, err := io.ReadAll(tr)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got[h.Name] = &fstest.MapFile{Data: b, Mode: h.FileInfo().Mode()}
+	}
+	err := fs.WalkDir(os.DirFS("."), ".", func(name string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || path.Dir(name) == "." {
+			return err // the Go files beside the contract directories
+		}
+		if want := read(t, os.DirFS("."), name); got[name] == nil || !bytes.Equal(got[name].Data, want) {
+			t.Errorf("%s is missing or differs", name)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := NewRegistry(got); err != nil {
+		t.Errorf("exported contracts do not load: %v", err)
+	}
 }
