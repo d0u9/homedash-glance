@@ -132,7 +132,7 @@ flowchart TB
 | Summary | Prices, price changes, weather, current sensor readings, etc. | WebSub subscription + initial / fallback GET | Real-time SSE push | Summary cache (Source) |
 | Detail | Large datasets such as daily price history | On-demand GET when a detail page is opened | HTTP request / response | Detail LRU + browser HTTP cache |
 
-Detail data does not enter a Source and is not broadcast via SSE. Data is not automatically updated while a detail page is open (daily bars change once per day). If real-time details are required in the future, the model can be extended with parameterized Sources and per-Source reference counting without affecting the existing model.
+Detail data does not enter a Source and is not broadcast via SSE. An open page asks for a detail again after `details.*.refresh` (default 1 hour). If real-time details are required in the future, the model can be extended with parameterized Sources and per-Source reference counting without affecting the existing model.
 
 ### 3.4 Core Abstractions
 
@@ -602,7 +602,7 @@ Principle: make decisions based on page state, not the operating system; do not 
 
 1. **Single reconnection mechanism**: call `close()` on any `error` event and let the client manage reconnection. Each EventSource object corresponds to one stream only. Reconnect with exponential backoff from 1s to 30s plus random jitter.
 2. **Heartbeat watchdog**: if no message arrives for more than three heartbeat intervals, close the connection and reconnect.
-3. **Delayed disconnection when hidden**: start a timer when the page becomes hidden (`client.hidden_disconnect`, default 5 minutes, sent with the snapshot; a page hidden before its first snapshot starts the timer then); close the connection when it expires. Cancel the timer when the page becomes visible again, and reconnect immediately if the connection is closed or the watchdog has timed out.
+3. **Delayed disconnection when hidden**: start a timer when the page becomes hidden (`client.hidden_disconnect`, default 5 minutes, sent with the snapshot; a page hidden before its first snapshot starts the timer then, and gives up after 5 minutes without one); close the connection when it expires. Cancel the timer when the page becomes visible again, and reconnect immediately if the connection is closed or the watchdog has timed out.
 4. **Freeze**: close the connection on the Page Lifecycle `freeze` event and reconnect on `resume`.
 5. **Recovery**: reconnect immediately and bypass backoff upon `online`, or upon `pageshow` when `persisted` is true.
 6. **Per-device override**: a “Keep connected” toggle is stored in localStorage and defaults to off.
