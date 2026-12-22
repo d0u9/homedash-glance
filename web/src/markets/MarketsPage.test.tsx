@@ -69,3 +69,31 @@ test("the band marks the price within its low and high", () => {
   expect(bandPosition(10, 10, 10)).toBeNull();
   expect(bandPosition(null, 10, 20)).toBeNull();
 });
+
+test("a card's line fills its session, and stays in the card when the session is the next one", () => {
+  const spark = {
+    points: [
+      ["2026-01-05T01:00:00Z", 1],
+      ["2026-01-05T02:00:00Z", 2],
+      ["2026-01-05T03:00:00Z", 3],
+    ],
+  };
+  const xs = (day: string) => {
+    const session = { start: `${day}T01:00:00Z`, end: `${day}T05:00:00Z` };
+    const d = page([{ ...blank, session, spark }], false).match(/<path d="([^"]+)"/)?.[1] ?? "";
+    return Array.from(d.matchAll(/[ML]([-\d.]+),/g), (m) => Number(m[1]));
+  };
+  expect(xs("2026-01-05")).toEqual([0, 25, 50]);
+  expect(xs("2026-01-06")).toEqual([0, 50, 100]);
+});
+
+test("a phone's small line is smooth, a card's has every point", () => {
+  const points = Array.from({ length: 100 }, (_, i) => [
+    new Date(Date.UTC(2026, 0, 5, 0, i)).toISOString(),
+    i % 2,
+  ]);
+  const path = (phone: boolean) =>
+    page([{ ...blank, spark: { points } }], phone).match(/<path d="([^"]+)"/)?.[1] ?? "";
+  expect(path(false).match(/[ML]/g)).toHaveLength(100);
+  expect(path(true).match(/[MLQ]/g)).toHaveLength(24);
+});

@@ -21,7 +21,7 @@ export interface LineChartProps {
   values?: readonly { x: number; y: number; text: string }[]; // labels on the line
   ticks?: readonly { x: number; text: string }[]; // labels under the plot
   exact?: boolean; // every point as it is, instead of a thinned, smooth curve
-  span?: readonly [number, number]; // the time the plot covers, when wider than the lines
+  span?: readonly [number, number]; // the time the plot covers; ignored unless every point is within it
   className?: string;
 }
 
@@ -48,7 +48,10 @@ export function LineChart({
     base === undefined ? [] : [base],
   );
   if (!known) return <div className={`chart ${className ?? ""}`} aria-hidden="true" />;
-  const d: Domain = span ? { ...known, x: span } : known;
+  // A span that leaves points out, such as the next session's before it opens,
+  // would draw them outside the plot.
+  const covers = span && span[0] <= known.x[0] && known.x[1] <= span[1];
+  const d: Domain = covers ? { ...known, x: span } : known;
   const path = (run: readonly (readonly [number, number])[]) => {
     const place = ([px, py]: readonly [number, number]) => [x(px), y(py)] as const;
     return exact ? straightPath(run.map(place)) : smoothPath(resample(run, linePoints).map(place));

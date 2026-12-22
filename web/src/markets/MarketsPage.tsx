@@ -107,7 +107,7 @@ function Card({ ins: quoted, input, swaps, now, phone, text }: CardProps) {
         lines={[{ points: seriesPoints(ins.spark) }]}
         base={ins.previous_close ?? undefined}
         span={session ? [Date.parse(session.start), Date.parse(session.end)] : undefined}
-        exact
+        exact={!phone} // a row's chart is too small for every point
       />
       <Band label={text.market.day} low={ins.day_low} high={ins.day_high} ins={ins} text={text} />
       <Band label={text.market.year} low={ins.low_52w} high={ins.high_52w} ins={ins} text={text} />
