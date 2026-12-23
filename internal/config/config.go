@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/d0u9/homedash-glance/contracts"
 	"log/slog"
 	"maps"
 	"math"
@@ -21,6 +20,8 @@ import (
 	"time"
 
 	"go.yaml.in/yaml/v4"
+
+	"github.com/d0u9/homedash-glance/contracts"
 )
 
 // Config is what the user wrote. Nothing writes into it after Load.

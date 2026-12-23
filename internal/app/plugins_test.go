@@ -2,11 +2,12 @@ package app
 
 import (
 	"context"
-	"github.com/d0u9/homedash-glance/internal/config"
-	"github.com/d0u9/homedash-glance/internal/data"
 	"log/slog"
 	"testing"
 	"testing/synctest"
+
+	"github.com/d0u9/homedash-glance/internal/config"
+	"github.com/d0u9/homedash-glance/internal/data"
 )
 
 func TestPluginFileSource(t *testing.T) {

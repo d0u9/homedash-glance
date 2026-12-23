@@ -347,8 +347,6 @@ func (r Registry) Version(id string) (int, bool) {
 // maxReported caps the violations one error lists.
 const maxReported = 5
 
-// Validate returns nil when doc follows the contract, or an error listing
-// its first violations by JSON Pointer.
 // ValidateSample checks an envelope and then its data against the kind the
 // envelope names.
 func (r Registry) ValidateSample(b []byte) error {
@@ -365,6 +363,8 @@ func (r Registry) ValidateSample(b []byte) error {
 	return r.Validate(env.Contract, env.Data)
 }
 
+// Validate returns nil when doc follows the contract, or an error listing
+// its first violations by JSON Pointer.
 func (r Registry) Validate(id string, doc []byte) error {
 	c, ok := r[id]
 	if !ok {

@@ -1,12 +1,13 @@
 package app
 
 import (
+	"log/slog"
+	"testing"
+
 	"github.com/d0u9/homedash-glance/contracts"
 	"github.com/d0u9/homedash-glance/internal/config"
 	"github.com/d0u9/homedash-glance/internal/provider/file"
 	"github.com/d0u9/homedash-glance/internal/provider/httpfetch"
-	"log/slog"
-	"testing"
 )
 
 func TestFetchers(t *testing.T) {
