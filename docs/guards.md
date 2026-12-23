@@ -34,7 +34,7 @@ Contracts, kinds and mappings:
 | `scripts/gen-kinds.mjs --check`, first in `npm run check` | The generated kind types are current |
 | The `InputKinds` type in `web/src/widgets/types.ts` | A widget's input declares a generated kind id |
 | `WidgetHost.test.tsx` in `web/src/widgets` | A binding needs the declared kind and its untransformed root |
-| `registry.test.ts` in `web/src/widgets` and in `web/src/views` | Each registry is the only list: types are unique, bad names are reported |
+| `registry.test.ts` in `web/src/widgets` | The registry is the only list: types are unique, bad names are reported |
 | `TestSandbox` in `internal/mapping/jq` | Mappings have no environment, no `input`, a time limit and one output |
 | `TestManifestVectors`, `TestPluginRegistration`, `TestPluginConflicts` in `internal/plugin`; `TestSeparatePlugins` in `internal/app` | The plugin contract, atomic registration, no duplicate declaration, separate directories |
 | `TestPluginFiles` in `internal/transport/httpapi`; `web/src/plugin-api/index.test.tsx` | Only declared plugin files are served, from this origin; plugins share the host's React |
@@ -43,10 +43,10 @@ Shared vectors, run by both languages or by both programs:
 
 | Vectors | Tests |
 | --- | --- |
-| `testdata/weekly/vectors.json`, `testdata/indicators/vectors.json` | `weekly.test.ts`, `indicators.test.ts` in `web/src/market` |
 | `testdata/page-fit/vectors.json` | `TestPageFitVectors` in `internal/config`; the frontend's placement |
 | `contracts/websub/vectors.json` | `TestSignatureVectors`, `TestLeaseVectors`, `TestPushResponseVectors` in `internal/provider/websub`; a hub runs its `#/lease` in its own repository |
 | `contracts/topics` | `TestCombineKeepsBodies`, `TestJoinedVersionVectors` in `internal/data` |
+| `contracts/config/vectors.json` | `markets.test.ts` in `web/src/widgets`; the site `markets.url` names |
 | `contracts/layout/vectors.json` | `floorplan.test.ts` in `web/src/widgets`; the layout's producer |
 
 Data and logs:
@@ -63,7 +63,7 @@ Frontend:
 
 | Guard | Rule |
 | --- | --- |
-| `boundaries.test.ts` in `web/src` | Only a chart renderer imports a chart library; views and `market/` keep to their imports; the owners of `console`, storage and network |
+| `boundaries.test.ts` in `web/src` | React is the only package imported, so no chart library; `market/` keeps to its imports; the owners of `console`, storage and network |
 | Biome `noExcessiveLinesPerFunction` in `web/biome.json` | 60 lines |
 | Biome `noJsxLiterals`; `text-attributes.test.ts` in `web/src` | No display strings in JSX text (unit symbols allowed), nor in `title`, `alt`, `aria-label` and `placeholder` |
 

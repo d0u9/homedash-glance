@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import { en } from "../i18n/en";
@@ -5,7 +7,7 @@ import type { Instrument } from "../kinds/quote";
 import { formatChange, formatPrice } from "../market/format";
 import { invert, pairLabel } from "../market/quote";
 import { rangeCloses, rangeStart } from "../market/range";
-import { markets, series } from "./markets";
+import { MarketsSite, markets, series, siteHref } from "./markets";
 
 test("ranges count back from the last bar", () => {
   expect(rangeStart("2030-03-31", "1W")).toBe("2030-03-24");
@@ -156,4 +158,46 @@ test("a pair's row has the swap button; the unit is picked from two named option
   expect(html).not.toContain(en.quote.flip);
   expect(html).toContain(`aria-pressed="true" aria-label="${en.quote.asPercent}"`);
   expect(html).toContain(`aria-pressed="false" aria-label="${en.quote.asAmount}"`);
+});
+
+test("names and the list link to the configured site, and to nothing without one", () => {
+  const ins = {
+    id: "usd-aud",
+    name: "AAA",
+    pair: null,
+    price: 2,
+    previous_close: 1,
+    session: null,
+    spark: { points: [] },
+    week: { points: [] },
+  };
+  const html = (site: string | undefined) => {
+    const r = markets.render(
+      {},
+      { data: { hasValue: true, value: { items: [ins] }, freshness: "fresh" } },
+      {
+        now: 0,
+        text: en,
+        size: "large",
+        detail: () => ({ status: "loading" }),
+        detailOf: () => undefined,
+      },
+    );
+    return r.ok
+      ? renderToStaticMarkup(createElement(MarketsSite.Provider, { value: site }, r.value))
+      : r.error;
+  };
+  const linked = html("https://markets.example.test/");
+  expect(linked).toContain('href="https://markets.example.test/#/usd-aud"');
+  expect(linked).toContain('href="https://markets.example.test/#/"');
+  expect(html(undefined)).not.toContain("<a ");
+  expect(html(undefined)).toContain("AAA");
+});
+
+const { markets_site: addresses } = JSON.parse(
+  readFileSync(new URL("../../../contracts/config/vectors.json", import.meta.url), "utf8"),
+) as { markets_site: { url: string; id: string | null; href: string }[] };
+
+test.each(addresses)("a link follows the configuration contract: $href", ({ url, id, href }) => {
+  expect(siteHref(url, id ?? undefined)).toBe(href);
 });

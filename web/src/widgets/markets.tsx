@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { instrumentHref, marketsHref } from "../app/route";
+import { createContext, useContext, useState } from "react";
 import { LineChart } from "../chart/LineChart";
 import type { Point } from "../chart/scale";
 import { OpenMark } from "../components/OpenMark";
@@ -13,10 +12,17 @@ import type { Instrument } from "../kinds/quote";
 import { formatChange, formatPrice } from "../market/format";
 import { changePct, delta, inverse, invert, pairLabel, pct, trading } from "../market/quote";
 import { type Range, rangeCloses, seriesPoints } from "../market/range";
-import { useSwaps } from "../markets/swaps";
 import { InputStatus, Updated } from "./InputStatus";
 import { ScrollList } from "./ScrollList";
 import { defineWidget, kindData, type Parsed, type WidgetProps } from "./types";
+
+// MarketsSite is the address of the site that shows instruments in full
+// (markets.url); undefined when none is configured, and nothing links then.
+export const MarketsSite = createContext<string | undefined>(undefined);
+
+// siteHref is the site's list, or one instrument on it: homedash.config
+// version 1, vectors.json#/markets_site.
+export const siteHref = (site: string, id = "") => `${site}#/${id}`;
 
 interface Options {
   pairs: boolean; // rows are currency pairs and can be flipped
@@ -100,6 +106,8 @@ function Row({ ins: raw, range, detail, canFlip, flipped, onFlip, asAmount, now,
   const ins = flipped ? invert(raw) : raw;
   const s = series(ins, range, detail, flipped);
   const up = (s.pct ?? 0) >= 0;
+  const site = useContext(MarketsSite);
+  const name = canFlip && ins.pair ? pairLabel(ins.pair) : ins.name;
   return (
     <div className="mk-row">
       {canFlip ? (
@@ -107,9 +115,13 @@ function Row({ ins: raw, range, detail, canFlip, flipped, onFlip, asAmount, now,
       ) : (
         <OpenMark open={trading(ins, now)} text={text} />
       )}
-      <a className="mk-name" href={instrumentHref(ins.id)}>
-        {canFlip && ins.pair ? pairLabel(ins.pair) : ins.name}
-      </a>
+      {site ? (
+        <a className="mk-name" href={siteHref(site, ins.id)}>
+          {name}
+        </a>
+      ) : (
+        <span className="mk-name">{name}</span>
+      )}
       <LineChart
         className={`spark ${up ? "up" : "down"}${s.loading ? " loading" : ""}`}
         lines={[{ points: s.points }]}
@@ -132,7 +144,10 @@ type Unit = (typeof units)[number];
 // for currency pairs.
 function Markets({ inputs, options, now, text, detail, detailOf }: WidgetProps<Options>) {
   const [range, setRange] = useState<Range>("1D");
-  const swaps = useSwaps();
+  const [flipped, setFlipped] = useState<ReadonlySet<string>>(new Set());
+  const flip = (id: string) =>
+    setFlipped((s) => new Set(s.has(id) ? [...s].filter((x) => x !== id) : [...s, id]));
+  const site = useContext(MarketsSite);
   const [unit, setUnit] = useState<Unit>("percent");
   const input = inputs.data;
   if (!input) return null;
@@ -153,9 +168,11 @@ function Markets({ inputs, options, now, text, detail, detailOf }: WidgetProps<O
           label={(u) => (u === "amount" ? text.quote.amountMark : text.quote.pctMark)}
           describe={(u) => (u === "amount" ? text.quote.asAmount : text.quote.asPercent)}
         />
-        <a className="mk-all" href={marketsHref}>
-          {text.market.allMarkets}
-        </a>
+        {site && (
+          <a className="mk-all" href={siteHref(site)}>
+            {text.market.allMarkets}
+          </a>
+        )}
       </div>
       <ScrollList text={text} className="mk-rows">
         {items.map((ins) => (
@@ -165,8 +182,8 @@ function Markets({ inputs, options, now, text, detail, detailOf }: WidgetProps<O
             range={range}
             detail={history && range !== "1D" && range !== "1W" ? detail(history, ins.id) : null}
             canFlip={options.pairs && ins.pair !== null}
-            flipped={swaps.has(ins.id)}
-            onFlip={() => swaps.toggle(ins.id)}
+            flipped={flipped.has(ins.id)}
+            onFlip={() => flip(ins.id)}
             asAmount={unit === "amount"}
             now={now}
             text={text}

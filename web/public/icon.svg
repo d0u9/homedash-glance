@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- A house whose rooms are the cards of a dashboard. -->
+  <rect width="32" height="32" rx="7" fill="#0071e3"/>
+  <path d="M16 5 28 14.5H4Z" fill="#fff" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M7 17h8v10H7ZM17 17h8v4h-8ZM17 23h8v4h-8Z" fill="#fff"/>
+</svg>

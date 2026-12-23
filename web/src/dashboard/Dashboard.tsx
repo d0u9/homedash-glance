@@ -1,4 +1,4 @@
-import { type CSSProperties, useRef } from "react";
+import { type CSSProperties, type ReactNode, useRef } from "react";
 import { type Reading, useReading } from "../app/scroll";
 import type { DashboardSpec, PageSpec } from "../config/types";
 import type { DetailState } from "../data/details";
@@ -21,17 +21,22 @@ interface Props {
   detailOf: (contract: string) => string | undefined;
 }
 
-// Place is where the reader left the dashboard, kept while another page is
-// open: the page on a desktop, the card being read on a phone.
-export interface Place {
+// Place is where the reader is, kept when the layout changes between phone
+// and desktop: the page on a desktop, the card being read on a phone.
+interface Place {
   page: { current: number };
   reading: { current: Reading | null };
 }
 
+// Screens is what both layouts take: the pages and the language switch, which
+// stands in the corner on a desktop and below the last page on a phone.
+type Screens = Props & { language: ReactNode };
+
 type PageProps = Omit<Props, "spec"> & { page: PageSpec; phone?: boolean };
 
 // Dashboard is the configured pages, laid out for the screen it is on.
-export function Dashboard({ phone, place, ...props }: Props & { phone: boolean; place: Place }) {
+export function Dashboard({ phone, ...props }: Screens & { phone: boolean }) {
+  const place = useRef<Place>({ page: { current: 0 }, reading: { current: null } }).current;
   if (!props.spec.pages?.length) return <p>{props.text.noWidgets}</p>;
   return phone ? (
     <PhonePages {...props} place={place.reading} />
@@ -42,7 +47,7 @@ export function Dashboard({ phone, place, ...props }: Props & { phone: boolean; 
 
 // PhonePages shows every page in one column the browser scrolls. It never
 // returns to the start by itself: that would interrupt reading.
-function PhonePages({ spec, place, ...rest }: Props & { place: Place["reading"] }) {
+function PhonePages({ spec, place, language, ...rest }: Screens & { place: Place["reading"] }) {
   const el = useRef<HTMLDivElement>(null);
   const onScroll = useReading(el, place, ".page-grid > *");
   return (
@@ -50,6 +55,7 @@ function PhonePages({ spec, place, ...rest }: Props & { place: Place["reading"] 
       {spec.pages?.map((page, i) => (
         <Page key={i} page={page} phone {...rest} />
       ))}
+      {language}
     </div>
   );
 }
@@ -57,7 +63,7 @@ function PhonePages({ spec, place, ...rest }: Props & { place: Place["reading"] 
 // PagedPages shows one page per screen and moves a whole page at a time.
 // ponytail: every widget re-renders on each store change and each second;
 // memoise hosts by their sources when dashboards grow large.
-function PagedPages({ spec, place, ...rest }: Props & { place: { current: number } }) {
+function PagedPages({ spec, place, language, ...rest }: Screens & { place: { current: number } }) {
   const pages = spec.pages ?? [];
   const [index, rests] = usePager(pages.length, spec.idle_return, place);
   const scale = usePageFit();
@@ -65,6 +71,7 @@ function PagedPages({ spec, place, ...rest }: Props & { place: { current: number
   return (
     <ListReset.Provider value={rests}>
       <div className="pages" style={style}>
+        {language}
         <div className="track">
           {pages.map((page, i) => (
             // Pages have no ids; their position in the file is stable per snapshot.

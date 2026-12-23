@@ -37,11 +37,10 @@ client:
   locale: zh-CN
   up_color: red
 
-# The categories of instrument a view is offered for; a view not named is
-# offered for all. price, the default view, always is.
+# The site that shows an instrument in full; the markets cards link to it.
+# Without it they have no links.
 markets:
-  views:
-    elder: [stock]
+  url: https://markets.example.test/
 
 # Each page is one screen of 8×4 cells: small 1×1, medium 2×1, large 2×2,
 # xlarge 4×2. Widgets fill it in order, each in the first free block of its

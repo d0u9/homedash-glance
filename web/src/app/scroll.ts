@@ -31,13 +31,13 @@ export function scrollBy(cards: readonly Edge[], at: Reading): number | null {
 }
 
 // edges are the edges of the cards that match selector. A card's key is its
-// data-card attribute, or its place in the list when it has none.
+// place in the list.
 function edges(el: HTMLElement, selector: string): Edge[] {
   const { top } = el.getBoundingClientRect();
   return Array.from(el.querySelectorAll(selector), (card, i) => {
     const r = card.getBoundingClientRect();
     return {
-      key: card.getAttribute("data-card") ?? String(i),
+      key: String(i),
       top: r.top - top,
       bottom: r.bottom - top,
     };
@@ -45,7 +45,7 @@ function edges(el: HTMLElement, selector: string): Edge[] {
 }
 
 // useReading keeps place at what the reader scrolled to among the cards that match selector, and
-// returns there when the page opens again or its width changes. It gives the
+// returns there when the phone layout opens again or its width changes. It gives the
 // scroll handler for el.
 export function useReading(
   el: RefObject<HTMLElement | null>,

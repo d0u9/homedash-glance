@@ -10,10 +10,6 @@
   },
   "plugins_dir": "plugins",
   "markets": {
-    "views": {
-      "elder": [
-        "shares"
-      ]
-    }
+    "url": 8080
   }
 }

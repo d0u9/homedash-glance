@@ -120,8 +120,7 @@ func (c Config) validateConnections() []error {
 	var errs []error
 	for _, name := range slices.Sorted(maps.Keys(c.Connections)) {
 		conn := c.Connections[name]
-		u, err := url.Parse(conn.BaseURL)
-		if err != nil || !u.IsAbs() || u.Host == "" {
+		if _, ok := absoluteURL(conn.BaseURL); !ok {
 			errs = append(errs, fmt.Errorf("connections.%s.base_url: want an absolute URL", name))
 		}
 	}
@@ -248,6 +247,12 @@ func (c Config) validateWebSub(at string, w WebSub) []error {
 		errs = append(errs, fmt.Errorf("%s: server.callback_base is required for websub", at))
 	}
 	return errs
+}
+
+// absoluteURL parses an address and reports whether it has a scheme and a host.
+func absoluteURL(raw string) (*url.URL, bool) {
+	u, err := url.Parse(raw)
+	return u, err == nil && u.IsAbs() && u.Host != ""
 }
 
 // ResolveURL joins a path (with optional query) onto a base URL.

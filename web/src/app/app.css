@@ -60,9 +60,33 @@ body {
   color: #c80;
 }
 
+/* In the margin above the cards, level with their right edge and scaled with
+   them (.page-grid); it gives way to the notice. */
+.language {
+  position: absolute;
+  top: calc(50% - 385px * var(--scale));
+  right: calc(50% - 736px * var(--scale));
+  z-index: 1;
+  transform: scale(var(--scale));
+  transform-origin: top right;
+}
+.language.segmented {
+  padding: 1px;
+  background: rgba(128, 128, 128, 0.14);
+}
+.language.segmented button {
+  padding: 0 8px;
+  font-size: 10px;
+  line-height: 16px;
+}
+.connection:not(:empty) ~ .pages .language {
+  display: none;
+}
+
 /* One page per screen: 8×4 cells laid out at the reference size in
    dashboard/pager.ts (1520×776) and scaled to fill the window. */
 .pages {
+  position: relative;
   height: 100vh;
   /* biome-ignore lint/suspicious/noDuplicateProperties: vh is the fallback for old TV engines. */
   height: 100dvh;

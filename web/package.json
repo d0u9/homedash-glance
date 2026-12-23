@@ -15,7 +15,6 @@
     "kinds": "node scripts/gen-kinds.mjs"
   },
   "dependencies": {
-    "lightweight-charts": "^5.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

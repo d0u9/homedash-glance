@@ -13,13 +13,13 @@ HomeDash is a lightweight, self-hosted home information aggregation and visualiz
 
 Producers collect, store, and organize data; HomeDash reads them through contracts (Sections 5 and 6.6). A producer may be a workflow engine, a home automation system, or a vendor API; which ones a deployment uses is its configuration, and the product names none. A producer may serve other readers, so HomeDash adapts to it and never asks it for interfaces of HomeDash's own.
 
-Initial content: summaries and details for stocks, futures, and exchange rates (including Elder Impulse), weather, household temperature and humidity sensors, and switch states.
+Initial content: summaries of stocks, futures, and exchange rates, with daily history for a card's ranges, weather, household temperature and humidity sensors, and switch states.
 
 ### 1.1 Core Behavior
 
 - The cache is empty at startup; no data is acquired.
 - Registration of any consumer triggers cache preparation and push delivery: when the first browser connects, HomeDash subscribes to or starts pulling each configured Source and retrieves the initial data. Subsequent data changes are pushed by producers (or pulled at the Source's interval), and HomeDash pushes them to all browsers.
-- Browsers do not poll domain data. Summary data is pushed by the server; detail data is requested on demand when a detail page is opened.
+- Browsers do not poll domain data. Summary data is pushed by the server; detail data is requested on demand, when a widget needs it.
 - Multiple browsers share a single cache; the number of browsers does not increase upstream requests.
 - Subscriptions are no longer renewed after the last browser disconnects. Existing subscriptions continue to receive deliveries until expiration, and the cache is retained.
 - No database is introduced; data is reacquired after a restart.
@@ -55,7 +55,7 @@ The rules for writing code are in [AGENTS.md](../AGENTS.md). These shape the des
 | Composition over Inheritance | Pull / Watch are composable capabilities |
 | Fault Isolation | Isolate failures of individual data sources, components, and slow clients |
 
-Ownership of computation: data collection, storage, and organization belong to producers; deterministic presentation computations (technical indicators, weekly bar aggregation, unit conversion) are implemented as pure functions in the frontend. Rules that judge data (marking it, sending notifications) belong to the producer, because they must run when no browser is open; HomeDash only draws their results (Section 13.4).
+Ownership of computation: data collection, storage, and organization belong to producers; deterministic presentation computations (changes, ranges, unit conversion) are implemented as pure functions in the frontend. Rules that judge data (marking it, sending notifications) belong to the producer, because they must run when no browser is open; HomeDash only draws their results (Section 13.3).
 
 ## 3. Architecture Overview
 
@@ -93,17 +93,14 @@ flowchart TB
         DH[Detail handler / LRU] -->|on demand| DET
     end
     SSE -->|snapshot / update / heartbeat| C[Data Client]
-    UI[Detail views] -->|GET details| DH
+    UI[Widgets] -->|GET details| DH
     subgraph W[HomeDash Frontend]
         C --> CS[Client Store]
         CS --> BH[Binding]
         BH --> WH[Widget Host]
         WH --> WC[Widgets]
-        R[Router] --> D[Dashboard]
-        R --> UI
-        D --> WH
-        UI --> CH[Chart component]
-        WC --> CH
+        D[Dashboard] --> WH
+        WC --> CH[LineChart]
     end
 ```
 
@@ -112,7 +109,7 @@ flowchart TB
 | Path | Content | Acquisition | Browser Delivery | Cache |
 | --- | --- | --- | --- | --- |
 | Summary | Prices, price changes, weather, current sensor readings, etc. | WebSub subscription + initial / fallback GET | Real-time SSE push | Summary cache (Source) |
-| Detail | Large datasets such as daily price history | On-demand GET when a detail page is opened | HTTP request / response | Detail LRU + browser HTTP cache |
+| Detail | Large datasets such as daily price history | On-demand GET when a widget needs it | HTTP request / response | Detail LRU + browser HTTP cache |
 
 Detail data does not enter a Source and is not broadcast via SSE. An open page asks for a detail again after `details.*.refresh` (default 1 hour). If real-time details are required in the future, the model can be extended with parameterized Sources and per-Source reference counting without affecting the existing model.
 
@@ -130,7 +127,7 @@ Detail data does not enter a Source and is not broadcast via SSE. An open page a
 | CachedSample | Accepted data (immutable) | Sample together with receipt and expiration times |
 | SourceState | Public state | Current data and error |
 | Binding | Configuration | Mapping from Source fields to Widget inputs |
-| Widget / View / Chart Renderer | Static frontend registration | Visualization unit, detail view, chart library adapter |
+| Widget | Static frontend registration | Visualization unit |
 
 ## 4. Protocol Contract (HomeDash ↔ Browser)
 
@@ -370,6 +367,9 @@ details:
     mapping: bars.jq                  # Optional, as for a source
     path: /bars?instrument={key}
 
+markets:
+  url: https://markets.example.test/  # The site that shows an instrument in full; optional
+
 dashboard:
   title: Home
   idle_return: 1m                     # Inactivity before returning to the first screen; 0 disables return
@@ -392,7 +392,7 @@ dashboard:
 - A phone, a screen at most 480 px wide or a touch screen narrower than 600 px or at most 480 px high, shows the same pages: two columns of cells, all pages one after another, scrolled by the browser. A widget keeps its cells; one wider than two columns (`xlarge`) moves its right half below its left, except that the calendar puts the weather above the month. A widget's optional `phone_order` places it among its page's widgets on a phone, lowest first; those without one follow in file order, and the desktop ignores it. Nothing is scaled, and `idle_return` does not apply, since it would interrupt reading. From 700 px, held sideways, it has four columns of cells. Turning it keeps the card being read in place.
 - Each reference relationship is declared in one place and validated centrally: `websub.connection`, `pull.connection`, and `details.*.connection` reference a Connection; `bindings.source` references a Source.
 - Validation covers unknown fields, duplicate IDs, references, time ranges, JSON Pointer syntax, and layout. `contract` must identify a kind implemented by the application (checked against embedded contracts at startup). Warn about Sources not referenced by any Widget.
-- The backend does not validate Widget types, options, or View names (their registries reside in the frontend). The frontend displays configuration errors in the corresponding locations.
+- The backend does not validate Widget types or options (their registry resides in the frontend). The frontend displays configuration errors in the corresponding locations.
 - Configuration pipeline: raw configuration → parsing and validation → resolution of references, environment variables, and defaults → construction of runtime objects. Raw configuration is read-only; defaults are applied to the derived model.
 
 ### 6.6 Contracts and Kinds
@@ -603,23 +603,10 @@ Principle: make decisions based on page state, not the operating system; do not 
 
 ### 11.3 Page Model
 
-```text
-Dashboard (single page, configuration-driven Widget layout)    #/
-Markets (every instrument as a card)                           #/markets
- └ Instrument, opened by its id, default View                  #/markets/qqq
-     ├ View: Price                                             #/markets/qqq/price
-     ├ View: Elder Impulse                                     #/markets/qqq/elder
-     └ View: …
-```
-
-- Hash-based routing supports bookmarks and browser back navigation.
-- Views are statically registered in code (View registry), with each View declaring its required detail data. Request details on demand upon entering a detail page. Views within the detail page share the same dataset; switching Views initiates no requests.
-- An id names the same instrument in every quote source. When several sources carry it, the page shows the quote with the latest `as_of`.
-- The daily bars are the detail whose contract is `homedash.bars`. A contract has at most one detail, so no configuration names it again. Without one, only `1D` and `1W` are offered.
-- The day in progress is drawn from the quote as an unfinished bar.
-- `idle_return` applies to the Dashboard only; a Markets page stays open.
-- `markets.views` limits a View to categories of instrument (`elder: [stock]`), by the quote's `category`. A View not named is offered for all; the default View, the registry's first, always is. An address naming a View that is not offered opens the default. A name that is no View it can limit is reported on the instrument page.
-- The page model and the Views are defined in code; which categories a View is offered for is configuration.
+- A switch picks the language, above the cards on a desktop and below the last page on a phone. The choice is kept in the browser (`homedash.locale`) and wins over `client.locale`.
+- The Dashboard is the only page. There is no client-side routing; `/<name>` serves another set of screens (Section 6.5).
+- An instrument's own page, with its charts and indicators, belongs to another site. `markets.url` names it: the markets widget links to its list and to an instrument by the id of `homedash.quote`, at the addresses in `contracts/config/vectors.json`. Both open in the same tab, so the browser's back button returns. Without `markets.url` the widget has no links.
+- The daily bars are the detail whose contract is `homedash.bars`. A contract has at most one detail, so no configuration names it again. Without one, the markets widget offers no ranges.
 
 ## 12. Data Binding and Transformation
 
@@ -651,7 +638,7 @@ interface BindingResult<T> {
 - Distinguish missing fields from valid null values; access only own properties.
 - Implement JSON Pointer and Freshness separately in Go and TypeScript, using shared test vectors to ensure consistency.
 
-## 13. Widgets, Views, and Charts
+## 13. Widgets and Charts
 
 ### 13.1 Widget
 
@@ -669,51 +656,14 @@ interface WidgetDefinition<TInput, TOptions> {
 - The host marks the whole card (`data-stale`) when any source it binds is past its promise.
 - A specialized Widget's input model is the standard structure for that category of data. Different data sources either emit that kind natively or convert to it through jq mappings or external adapters.
 
-### 13.2 Chart Abstraction
+### 13.2 Charts
 
-Chart libraries are isolated behind the Chart component. Widgets and Views use only the Chart component and the unified series structure, without calling chart libraries directly.
+`LineChart` draws lines, bars and a baseline as plain SVG; no chart library is used.
 
-```ts
-type Point  = [t: number, v: number | null];
-type Candle = [t: number, o: number, h: number, l: number, c: number, vol?: number | null];
-
-interface Series {
-  kind: "line" | "area" | "histogram" | "candle";
-  data: Point[] | Candle[];
-  color?: string | ((i: number) => string);   // Per-point coloring, e.g., Elder Impulse
-}
-
-interface ChartSpec {
-  series: Series[];
-}
-
-interface ChartRenderer {
-  mount(el: HTMLElement, spec: ChartSpec): ChartHandle;
-}
-
-interface ChartHandle {
-  update(spec: ChartSpec): void;
-  resize(): void;
-  destroy(): void;
-}
-```
-
-- `lightweight-charts` (Apache 2.0) is the only Renderer. Its types, colours, times and events stay inside the adapter, loaded with dynamic `import()`. Replacing the library means one new adapter and the line that loads it. A registry comes only with a second Renderer.
-- Interfaces contain only capabilities common to the libraries. Library-specific functionality is first added to the interface.
-- Time is standardized to Unix seconds. Indicators are calculated using pure functions outside the Chart component.
-
-### 13.3 Elder Impulse View
-
-- Data: `homedash.bars` detail, approximately 3,500 completed daily OHLCV bars (covering 700 weekly bars), acquired in one request. Switching between daily and weekly bars initiates no requests.
-- Display the most recent 500 bars; use approximately 200 additional preceding bars for EMA13 and MACD(12,26,9) warm-up.
-- Weekly bars are aggregated from daily bars in the browser: use the exchange's time zone, with Monday through Sunday as one week; take the first day's open, the highest high and lowest low, the last day's close, and the sum of volumes (null for exchange rates). Do not fill in holidays. Mark the current week as in progress. Shared test vectors cover holiday weeks, weeks spanning year boundaries, and weeks in progress.
-- Instruments: the categories `markets.views` names for `elder`. It needs closes only, so any category works. Futures use continuous contracts; note on the page that rollover gaps affect indicators. Prices are split-adjusted but not dividend-adjusted, consistent with summary data.
-
-### 13.4 Signals (planned)
+### 13.3 Signals (planned)
 
 - Rules that mark data automatically, and the notifications the same rules send, are evaluated by a producer, not by HomeDash. They must run with no browser connected, while HomeDash works only when one is (Section 9.2), and HomeDash writes nothing upstream.
-- The producer publishes each rule's results as generic signals: facts any reader can use, not a HomeDash display. HomeDash reads them as a kind and draws them on the instrument chart; it neither evaluates rules nor sends notifications.
-- Rules use the same indicators the frontend draws. Their definitions are fixed by `testdata/indicators/vectors.json`; once a producer implements them, those vectors become a contract's rule vectors, so both programs run the same file.
+- The producer publishes each rule's results as generic signals: facts any reader can use, not a HomeDash display. HomeDash reads them as a kind and shows them; it neither evaluates rules nor sends notifications.
 - The signal kind and its contract are written first, when the work starts.
 
 ## 14. External Systems
@@ -733,8 +683,7 @@ See “Code structure” and “Backend modules” in [AGENTS.md](../AGENTS.md).
 | Switch to another weather API | jq mapping for the affected Source | Widget |
 | New acquisition mechanism | One Provider (Fetcher / Watcher) | Core, Binding |
 | Real-time details | Parameterized Sources and per-Source reference counting | Fetcher, Widget |
-| New Widget / View | Implementation, registration | Backend |
-| New chart library | One Renderer | Widget, View, data structures |
+| New Widget | Implementation, registration | Backend |
 | Multiple Dashboards | Configuration and routing | Core, protocol |
 | Replace SSE with WebSocket | Transport, Data Client | Core subscriptions, Widget |
 | Device control | Independent Action channel with its own contract, authorization | Read-only state commits |
@@ -774,14 +723,12 @@ The last column names the tests that cover each scenario. A scenario marked
 | build_id changes | Reload the page once | `client.test.ts`, `lifecycle.test.ts` |
 | JSON null / false / 0 / missing | Clear, distinct behavior for each case | `resolve.test.ts`, `jsonptr.test.ts` |
 | number transformation | `""`, `null`, `"0x1A"`, and `unavailable` are invalid | `resolve.test.ts` |
-| Weekly bar aggregation | Holiday weeks, weeks spanning year boundaries, and weeks in progress follow the rules | `weekly.test.ts` |
-| Indicators | EMA, MACD and Elder Impulse match the shared vectors | `indicators.test.ts` |
 | Local Binding error | Does not affect other Widgets | `WidgetHost.test.tsx` for configuration errors; none for a widget that throws, because the error boundary needs a DOM |
 | Heartbeat watchdog / hidden disconnection / freeze / online / pageshow | Close or reconnect according to Section 11.2 | `client.test.ts`, `lifecycle.test.ts` |
 | Server recovers after returning a non-200 response | Client reconnects with backoff | `client.test.ts` |
 
 - Scheduling and race tests use `testing/synctest` and channel-based Fake Fetcher / Fake Watcher implementations. HTTP, SSE, and WebSub callback tests use `httptest`.
-- Protocol, JSON Pointer, Freshness, weekly bar aggregation, and indicators use shared vectors in `testdata/`.
+- Protocol, JSON Pointer, and Freshness use shared vectors in `testdata/`.
 
 ## 18. MVP and Implementation Sequence
 
@@ -789,7 +736,7 @@ The last column names the tests that cover each scenario. A scenario marked
 2. Implement the data core: state, acceptance rules, field adaptation, coalescing subscriptions, and scheduling loop.
 3. Implement provider/websub, provider/http, SSE, detail API, status and health checks.
 4. Connect producers: kinds served natively or through mappings, and a WebSub hub where push is needed.
-5. Implement the frontend: Data Client (including Section 11.2), Store, Binding, Widget Host, basic Widgets, Dashboard, routing, instrument details, Chart component, and Elder Impulse View.
+5. Implement the frontend: Data Client (including Section 11.2), Store, Binding, Widget Host, basic Widgets, and Dashboard.
 6. Extend according to actual requirements.
 
 ## 19. Architecture Decision Records
@@ -821,9 +768,9 @@ The last column names the tests that cover each scenario. A scenario marked
 | ADR-023 | Deliver public configuration with the snapshot | Decided |
 | ADR-024 | Client connection lifecycle governed by page state | Decided |
 | ADR-025 | `listen` and `allowed_hosts` are required | Decided |
-| ADR-026 | Page model: single Dashboard + instrument details + View registry, defined in code | Decided |
-| ADR-027 | Chart library isolation: Chart component + one Renderer adapter | Decided |
-| ADR-028 | Calculate indicators and aggregate weekly bars in the frontend using pure functions | Decided |
+| ADR-026 | Page model: single Dashboard; instrument details belong to another site, linked by `markets.url` | Decided |
+| ADR-027 | Chart library isolation: Chart component + one Renderer adapter | Removed with the instrument pages |
+| ADR-028 | Calculate indicators and aggregate weekly bars in the frontend using pure functions | Removed with the instrument pages |
 | ADR-029 | YAML configuration, `version: 1`, no backward compatibility | Decided |
 | ADR-030 | Use synctest for testing; do not inject a Clock | Decided |
 | ADR-031 | Rules and notifications are evaluated by a producer and published as signals; HomeDash only draws them | Decided, not implemented |

@@ -34,7 +34,7 @@ const swipePx = 40;
 // the page and a count of idle returns, which lists use to go back to their start.
 // A list under the pointer scrolls natively; the wheel gesture that reaches
 // its end does not also turn the page.
-// place holds the page between visits, for a dashboard left and come back to.
+// place holds the page while the phone layout is shown instead.
 export function usePager(
   count: number,
   idleSeconds: number,

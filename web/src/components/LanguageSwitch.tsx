@@ -1,17 +1,22 @@
-import { nextLocale } from "../i18n/catalog";
+import { catalogs } from "../i18n/catalog";
+import { Segmented } from "./Segmented";
 
 interface Props {
   locale: string;
   onPick: (locale: string) => void;
 }
 
-// LanguageSwitch offers the next language, named in that language.
+const names = new Map(catalogs.map((c) => [c.locale, c.language]));
+
+// LanguageSwitch picks one of the languages, each named in itself.
 export function LanguageSwitch({ locale, onPick }: Props) {
-  const next = nextLocale(locale);
-  const language = new Intl.Locale(next).language;
   return (
-    <button type="button" className="language" lang={next} onClick={() => onPick(next)}>
-      {new Intl.DisplayNames([next], { type: "language" }).of(language)}
-    </button>
+    <Segmented
+      className="language"
+      options={[...names.keys()]}
+      value={locale}
+      onPick={onPick}
+      label={(l) => names.get(l) ?? l}
+    />
   );
 }

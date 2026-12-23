@@ -1,0 +1,25 @@
+{
+  "description": "markets_site: the address the markets widget links to, from markets.url and the id of a homedash.quote instrument; a null id is the site's list. The site named must open these addresses.",
+  "markets_site": [
+    {
+      "url": "https://markets.example.test/",
+      "id": null,
+      "href": "https://markets.example.test/#/"
+    },
+    {
+      "url": "https://markets.example.test/",
+      "id": "aaa-bbb",
+      "href": "https://markets.example.test/#/aaa-bbb"
+    },
+    {
+      "url": "https://markets.example.test",
+      "id": "aaa",
+      "href": "https://markets.example.test#/aaa"
+    },
+    {
+      "url": "http://example.test/markets/?theme=dark",
+      "id": "aaa",
+      "href": "http://example.test/markets/?theme=dark#/aaa"
+    }
+  ]
+}

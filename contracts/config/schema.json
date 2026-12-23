@@ -319,19 +319,10 @@
         "markets": {
           "type": "object",
           "properties": {
-            "views": {
-              "description": "Which categories of instrument a view is offered for, by the view's id. A view not named is offered for every category; the default view always is and cannot be named.",
-              "type": "object",
-              "propertyNames": {
-                "pattern": "^[a-z0-9-]+$"
-              },
-              "additionalProperties": {
-                "type": "array",
-                "uniqueItems": true,
-                "items": {
-                  "$ref": "../quote/schema.json#/$defs/Category"
-                }
-              }
+            "url": {
+              "description": "The site that shows an instrument in full, an absolute http or https URL without credentials or a fragment. The markets widget links to its list and to each instrument as vectors.json#/markets_site says. Without it the widget has no links.",
+              "type": "string",
+              "minLength": 1
             }
           },
           "required": [],

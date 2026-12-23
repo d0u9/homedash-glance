@@ -11,7 +11,6 @@ import (
 	"maps"
 	"math"
 	"net"
-	"net/url"
 	"os"
 	"regexp"
 	"slices"
@@ -175,7 +174,7 @@ func (c Config) Validate() error {
 		errs = append(errs, errors.New("server.heartbeat: must be positive"))
 	}
 	if c.Server.CallbackBase != "" {
-		if u, err := url.Parse(c.Server.CallbackBase); err != nil || !u.IsAbs() || u.Host == "" {
+		if _, ok := absoluteURL(c.Server.CallbackBase); !ok {
 			errs = append(errs, errors.New("server.callback_base: want an absolute URL"))
 		}
 	}
@@ -186,6 +185,7 @@ func (c Config) Validate() error {
 	errs = append(errs, c.validateConnections()...)
 	errs = append(errs, c.validateSources()...)
 	errs = append(errs, c.validateDetails()...)
+	errs = append(errs, c.validateMarkets()...)
 	errs = append(errs, c.validateDashboard()...)
 	return errors.Join(errs...)
 }

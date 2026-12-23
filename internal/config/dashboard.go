@@ -2,10 +2,12 @@ package config
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
 	"maps"
 	"regexp"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/d0u9/homedash-glance/contracts"
@@ -26,13 +28,23 @@ func (c Client) HiddenDisconnectOrDefault() time.Duration {
 	return cmp.Or(c.HiddenDisconnect, defaultHiddenDisconnect)
 }
 
-// Markets holds settings of the markets pages. View ids belong to the
-// frontend registry, which reports an unknown one; the schema checks the
-// categories.
+// Markets names the site that shows an instrument in full.
 type Markets struct {
-	// Views are the categories each view is offered for, by view id. A view
-	// not named is offered for all.
-	Views map[string][]string `yaml:"views" json:"views,omitempty"`
+	// URL is where the markets widget links to; empty: it has no links.
+	URL string `yaml:"url" json:"url,omitempty"`
+}
+
+// validateMarkets lets only a web address through: browsers get it as a
+// link, so it holds no credentials, and the widget adds the fragment.
+func (c Config) validateMarkets() []error {
+	if c.Markets.URL == "" {
+		return nil
+	}
+	u, ok := absoluteURL(c.Markets.URL)
+	if !ok || (u.Scheme != "http" && u.Scheme != "https") || u.User != nil || strings.Contains(c.Markets.URL, "#") {
+		return []error{errors.New("markets.url: want an absolute http or https URL without credentials or a fragment")}
+	}
+	return nil
 }
 
 // Dashboard is a sequence of pages, each one screen of widgets. The
@@ -175,8 +187,8 @@ func (c Config) validateBinding(at string, b Binding) []error {
 }
 
 // Public is the configuration browsers receive: client settings, each
-// source's and detail's kind and the dashboard, never connections, addresses or
-// credentials.
+// source's and detail's kind, the markets site and the dashboard, never
+// connections, producers' addresses or credentials.
 type Public struct {
 	Client    PublicClient            `json:"client"`
 	Sources   map[string]PublicSource `json:"sources"`

@@ -1,20 +1,15 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import type { DashboardSpec, MarketsSpec } from "../config/types";
-import { Dashboard, type Place } from "../dashboard/Dashboard";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { LanguageSwitch } from "../components/LanguageSwitch";
+import type { DashboardSpec } from "../config/types";
+import { Dashboard } from "../dashboard/Dashboard";
 import type { DetailStore } from "../data/details";
-import type { SourceDTO } from "../data/protocol";
 import type { ConnectionStatus, Store } from "../data/store";
 import { useDash, useServerNow } from "../data/useDash";
 import type { Catalog } from "../i18n/catalog";
-import { InstrumentPage } from "../markets/InstrumentPage";
-import { MarketsPage } from "../markets/MarketsPage";
-import { useSwaps } from "../markets/swaps";
 import type { Bootstrap } from "../plugins/loader";
-import type { WidgetRegistry } from "../widgets/registry";
+import { MarketsSite } from "../widgets/markets";
 import "./phone.css";
 import { usePhone } from "./phone";
-import { type Route, useRoute } from "./route";
-import type { Reading } from "./scroll";
 
 // forRoute is the dashboard for the page's path: the configured route at
 // /<name> (the server serves only those), or the main pages at /.
@@ -56,7 +51,6 @@ export function App({ store, details, plugins }: AppProps) {
   const { dashboard, client, sources, markets, details: served } = state.config;
   const [locale, setLocale] = useLocale(client?.locale);
   const text = useMemo(() => plugins.catalog(locale), [plugins, locale]);
-  const route = useRoute();
   const phone = usePhone();
   const contracts = useMemo(
     () => Object.fromEntries(Object.entries(sources ?? {}).map(([id, s]) => [id, s.contract])),
@@ -77,88 +71,21 @@ export function App({ store, details, plugins }: AppProps) {
       {state.revision === null ? (
         <p>{text.connecting}</p>
       ) : (
-        <Screen
-          route={route}
-          phone={phone}
-          dashboard={forRoute(dashboard ?? { idle_return: 0 }, location.pathname)}
-          markets={markets}
-          registry={plugins.widgets}
-          sources={state.sources}
-          contracts={contracts}
-          now={serverNow}
-          text={text}
-          detail={details.read}
-          detailOf={detailOf}
-          onLocale={setLocale}
-        />
+        <MarketsSite.Provider value={markets?.url}>
+          <Dashboard
+            phone={phone}
+            spec={forRoute(dashboard ?? { idle_return: 0 }, location.pathname)}
+            registry={plugins.widgets}
+            sources={state.sources}
+            contracts={contracts}
+            serverNow={serverNow}
+            text={text}
+            detail={details.read}
+            detailOf={detailOf}
+            language={<LanguageSwitch locale={text.locale} onPick={setLocale} />}
+          />
+        </MarketsSite.Provider>
       )}
     </main>
-  );
-}
-
-interface ScreenProps {
-  route: Route;
-  phone: boolean;
-  dashboard: DashboardSpec;
-  markets: MarketsSpec | undefined;
-  registry: WidgetRegistry;
-  sources: Readonly<Record<string, SourceDTO>>;
-  contracts: Readonly<Record<string, string>>;
-  now: number;
-  text: Catalog;
-  detail: DetailStore["read"];
-  detailOf: (contract: string) => string | undefined;
-  onLocale: (locale: string) => void;
-}
-
-// Screen is what the route points at.
-function Screen({
-  route,
-  phone,
-  dashboard,
-  markets,
-  registry,
-  now,
-  onLocale,
-  ...shared
-}: ScreenProps) {
-  const swaps = useSwaps();
-  const place = useRef<Place>({ page: { current: 0 }, reading: { current: null } }).current;
-  // listPlace is where the reader left the markets list.
-  const listPlace = useRef<Reading | null>(null);
-  if (route.page === "markets")
-    return (
-      <MarketsPage
-        place={listPlace}
-        phone={phone}
-        swaps={swaps}
-        sources={shared.sources}
-        contracts={shared.contracts}
-        now={now}
-        text={shared.text}
-        onLocale={onLocale}
-      />
-    );
-  if (route.page === "instrument")
-    return (
-      <InstrumentPage
-        swaps={swaps}
-        {...shared}
-        id={route.id}
-        view={route.view}
-        limits={markets?.views}
-        now={now}
-        onLocale={onLocale}
-      />
-    );
-  return (
-    <Dashboard
-      {...shared}
-      registry={registry}
-      spec={dashboard}
-      serverNow={now}
-      place={place}
-      phone={phone}
-    />
   );
 }

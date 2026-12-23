@@ -89,11 +89,6 @@
   "assets_dir": "assets",
   "plugins_dir": "plugins",
   "markets": {
-    "views": {
-      "elder": [
-        "stock",
-        "index"
-      ]
-    }
+    "url": "https://markets.example.test/"
   }
 }

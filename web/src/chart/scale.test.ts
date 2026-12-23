@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { at, domain, resample, segments, smoothPath, ticks } from "./scale";
+import { at, domain, resample, segments, smoothPath } from "./scale";
 
 it("spans known points and extra values", () => {
   expect(
@@ -70,10 +70,4 @@ it("draws a run through its midpoints and ends on its last point", () => {
       [20, 0],
     ]),
   ).toBe("M0.00,0.00 Q10.00,10.00 15.00,5.00 L20.00,0.00");
-});
-
-it("ticks are round values within the range, at most as many as asked for", () => {
-  expect(ticks([5873, 6121], 4)).toEqual([5900, 6000, 6100]);
-  expect(ticks([-3, 3], 3)).toEqual([-2, 0, 2]);
-  expect(ticks([1, 1], 4)).toEqual([]);
 });

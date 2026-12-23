@@ -3,11 +3,11 @@ import type { Catalog } from "../i18n/catalog";
 interface Props {
   onSwap: () => void;
   text: Catalog;
-  className?: string;
+  className: string;
 }
 
 // SwapButton turns a currency pair round; nothing else has one.
-export function SwapButton({ onSwap, text, className = "swap" }: Props) {
+export function SwapButton({ onSwap, text, className }: Props) {
   return (
     <button
       type="button"

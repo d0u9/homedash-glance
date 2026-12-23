@@ -14,19 +14,9 @@ function imports(dir: string): { file: string; from: string }[] {
     });
 }
 
-it("only a chart renderer imports a chart library", () => {
-  const bad = imports(".").filter(
-    (i) => i.from === "lightweight-charts" && !i.file.startsWith("chart/renderers/lightweight/"),
-  );
-  expect(bad).toEqual([]);
-});
-
-it("views compute and describe: no fetching, no store, no renderer, no other view", () => {
-  const allowed = /^(\.\/(parts|types)|\.\.\/(market\/\w+|chart\/types|kinds\/\w+|i18n\/catalog))$/;
-  const bad = imports("views").filter(
-    (i) => i.file !== "views/registry.ts" && !allowed.test(i.from),
-  );
-  expect(bad).toEqual([]);
+it("the only package the page is built from is React: no chart library", () => {
+  const packages = imports(".").filter((i) => !i.from.startsWith("."));
+  expect(packages.filter((i) => !/^react(-dom)?(\/|$)/.test(i.from))).toEqual([]);
 });
 
 it("market computation depends on kinds, time and the chart's point type only", () => {

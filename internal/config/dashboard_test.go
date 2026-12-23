@@ -25,8 +25,11 @@ func TestDashboard(t *testing.T) {
 		{"route", "dashboard:\n  routes:\n    tv:\n      pages:\n      - widgets:\n        - {type: metric, size: small, bindings: {value: {source: m, path: /qqq}}}\n", ""},
 		{"reserved route", "dashboard:\n  routes:\n    api: {pages: []}\n", "dashboard.routes.api: want"},
 		{"route page full", "dashboard:\n  routes:\n    tv:\n      pages:\n      - widgets:\n        - {type: m, size: xlarge}\n        - {type: m, size: xlarge}\n        - {type: m, size: xlarge}\n        - {type: m, size: xlarge}\n        - {type: m, size: small}\n", "dashboard.routes.tv.pages[0]: widgets take 33"},
-		{"view categories", "markets:\n  views: {elder: [stock, index]}\n", ""},
-		{"unknown view category", "markets:\n  views: {elder: [shares]}\n", "/markets/views/elder/0"},
+		{"markets site", "markets: {url: 'https://markets.example.test/'}\n", ""},
+		{"markets site is no web address", "markets: {url: 'javascript:alert(1)'}\n", "markets.url: want"},
+		{"markets site with a fragment", "markets: {url: 'https://markets.example.test/#/'}\n", "markets.url: want"},
+		{"markets site with credentials", "markets: {url: 'https://alice:secret@markets.example.test/'}\n", "markets.url: want"},
+		{"markets views are gone", "markets:\n  views: {elder: [stock]}\n", "views"},
 		{"negative idle", "dashboard:\n  idle_return: -1s\n", "idle_return: must not be negative"},
 	}
 	for _, tc := range cases {
@@ -46,12 +49,12 @@ func TestDashboard(t *testing.T) {
 }
 
 func TestPublicConfig(t *testing.T) {
-	c, err := Load(writeFile(t, withSource+"client:\n  hidden_disconnect: 2m\n  locale: zh-CN\n  up_color: red\nmarkets:\n  views: {elder: [stock]}\ndetails:\n  bars: {contract: homedash.bars, connection: producer, path: '/{key}'}\ndashboard:\n  title: Home\n  pages:\n  - widgets:\n    - type: metric\n      size: small\n      phone_order: 3\n      options: {precision: 2}\n      bindings:\n        value: {source: m, path: /qqq}\n"))
+	c, err := Load(writeFile(t, withSource+"client:\n  hidden_disconnect: 2m\n  locale: zh-CN\n  up_color: red\nmarkets: {url: 'https://markets.example.test/'}\ndetails:\n  bars: {contract: homedash.bars, connection: producer, path: '/{key}'}\ndashboard:\n  title: Home\n  pages:\n  - widgets:\n    - type: metric\n      size: small\n      phone_order: 3\n      options: {precision: 2}\n      bindings:\n        value: {source: m, path: /qqq}\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	b, _ := json.Marshal(c.Public())
-	want := `{"client":{"hidden_disconnect":120,"locale":"zh-CN","up_color":"red"},"sources":{"m":{"contract":"homedash.quote"}},"details":{"bars":{"contract":"homedash.bars","refresh":3600}},"markets":{"views":{"elder":["stock"]}},"dashboard":{"title":"Home","pages":[{"widgets":[{"type":"metric","size":"small","phone_order":3,"options":{"precision":2},"bindings":{"value":{"source":"m","path":"/qqq"}}}]}],"idle_return":60}}`
+	want := `{"client":{"hidden_disconnect":120,"locale":"zh-CN","up_color":"red"},"sources":{"m":{"contract":"homedash.quote"}},"details":{"bars":{"contract":"homedash.bars","refresh":3600}},"markets":{"url":"https://markets.example.test/"},"dashboard":{"title":"Home","pages":[{"widgets":[{"type":"metric","size":"small","phone_order":3,"options":{"precision":2},"bindings":{"value":{"source":"m","path":"/qqq"}}}]}],"idle_return":60}}`
 	if string(b) != want {
 		t.Fatalf("got  %s\nwant %s", b, want)
 	}

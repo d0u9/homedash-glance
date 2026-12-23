@@ -23,6 +23,7 @@ export type WeatherGroup =
 export interface Catalog {
   plugins?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   locale: string;
+  language: string; // the language, named in itself
   connecting: string;
   reconnecting: string;
   disconnected: string;
@@ -84,54 +85,7 @@ export interface Catalog {
     pctMark: string;
     amountMark: string;
   };
-  market: {
-    stocks: string;
-    rates: string;
-    others: string;
-    markets: string;
-    allMarkets: string;
-    day: string;
-    year: string;
-    all: string;
-    price: string;
-    elder: string;
-    impulse: string;
-    bullish: string;
-    bearish: string;
-    neutral: string;
-    macd: string;
-    signal: string;
-    histogram: string;
-    histogramSwitch: string;
-    chartFailed: string;
-    full: string;
-    exitFull: string;
-    chartBy: string;
-    back: string;
-    last: string;
-    previousClose: string;
-    open: string;
-    dayRange: string;
-    yearRange: string;
-    volume: string;
-    daily: string;
-    weekly: string;
-    candles: string;
-    line: string;
-    o: string;
-    h: string;
-    l: string;
-    c: string;
-    v: string;
-    change: string;
-    weekOf: string;
-    unfinished: string;
-    asOf: string;
-    notFound: string;
-    badLimits: string;
-    noBars: string;
-    loading: string;
-  };
+  market: { allMarkets: string; all: string };
   sensor: { offline: string };
   placeholder: { building: string };
   list: { more: string; start: string };
@@ -150,12 +104,6 @@ export const catalogs: readonly Catalog[] = [en, zhCN];
 // catalogFor returns the catalog for a locale, falling back to English.
 export function catalogFor(locale: string | undefined): Catalog {
   return catalogs.find((c) => c.locale === locale) ?? en;
-}
-
-// nextLocale is the language after this one in the list of catalogs.
-export function nextLocale(locale: string): string {
-  const i = catalogs.findIndex((c) => c.locale === locale);
-  return catalogs[(i + 1) % catalogs.length]?.locale ?? en.locale;
 }
 
 // fill replaces each {name} in template with params[name].

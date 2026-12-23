@@ -5,6 +5,7 @@ owner: homedash-glance
 producer: operator
 consumer: homedash-glance
 schema: schema.json
+# vectors.json holds the addresses the markets widget links to; its tests run it.
 invalid:
   no-hosts.json: /server/allowed_hosts
   log-format.json: /log/format
@@ -13,7 +14,7 @@ invalid:
   binding-source.json: /dashboard/pages/0/widgets/0/bindings/value
   plugins.json: /plugins_dir
   phone-order.json: /dashboard/pages/0/widgets/0/phone_order
-  view-category.json: /markets/views/elder/0
+  markets-url.json: /markets/url
   topic-and-topics.json: /sources/example_weather/websub/topic
   topics-empty.json: /sources/example_weather/websub/topics
   topics-key.json: ""

@@ -296,7 +296,7 @@ How it works: architecture, sections 5, 6 and 9.
   over SSE; detail data is fetched on request into a byte-bounded LRU and never
   pushed.
 - **Derived, not stored or sent.** Freshness, expiry and `active` are computed from
-  stored facts. Indicators, weekly bars, labels and anything else computable from
+  stored facts. Changes, ranges, labels and anything else computable from
   a kind's data are pure functions in the browser, never in the backend.
 - **Configuration is YAML `version: 1`.** Its schema in `contracts/` owns
   structure; `config.Validate` owns references and meaning.
@@ -333,39 +333,37 @@ React and TypeScript, built with Vite.
 
 - **Layers.** `web/src/data/` owns the protocol, connection and store; `binding/`
   turns source data into widget input; `market/` holds pure market computation and
-  formatting; `widgets/`, `views/` and `chart/` render.
+  formatting; `widgets/` and `chart/` render.
 - **One store, one stream.** Client state lives in `Store`
   (`web/src/data/store.ts`), read through `useDash`. Only `web/src/data/client.ts`
   opens and closes the event stream; `web/src/main.tsx` hands it the `EventSource`
   constructor.
-- **Hosts fetch, widgets render.** Widgets, views and renderers never fetch,
-  subscribe or read the store; their host passes input in. A widget that throws or
-  gets invalid input shows an error in its own place and leaves the page working.
+- **Hosts fetch, widgets render.** Widgets never fetch, subscribe or read the
+  store; their host passes input in. A widget that throws or gets invalid input
+  shows an error in its own place and leaves the page working.
 - **Widgets declare their kinds.** A widget is one file with `defineWidget` (the
   kind each input accepts, a hand-written `parseOptions` and its component) plus
   one entry in `web/src/widgets/registry.ts`. The host refuses a binding whose
   source declares another kind. Kind types are generated from the schemas, never
   written by hand.
-- **Chart libraries stay behind renderers.** Only files under
-  `web/src/chart/renderers/<lib>/` import one, and they are loaded with dynamic
-  `import()`.
+- **Charts are plain SVG**, drawn by `LineChart`. An instrument's own page belongs
+  to another site, which `markets.url` names; none is built here.
 - **Text is in catalogs**, `en` and `zh-CN`, chosen by `client.locale`: every
   user-visible text, tables such as weather code names included. Components never
   hold display strings.
 
 ### Both
 
-- **Kinds go behind a registry.** Widgets, Views and data kinds each have one
+- **Kinds go behind a registry.** Widgets and data kinds each have one
   interface and one registry; generic code iterates it and never switches on a
-  kind. A Fetcher and a Chart Renderer have one implementation and no registry
-  until a second exists.
+  kind. A Fetcher has one implementation and no registry until a second exists.
 - **Plugins are ES modules from `plugins_dir`**; see
   [docs/plugins.md](docs/plugins.md). A plugin declares its id, version and plugin
   API version, and may bring widgets, kinds and mapping recipes. It shares the
   host's React through an import map, follows the rules of built-in widgets and is
   never loaded from a remote URL. The plugin API is a contract.
 - **Shared test vectors.** Behaviour that both Go and TypeScript implement here
-  (JSON Pointer, page fit, freshness, weekly bars) is tested from the same files in
+  (JSON Pointer, page fit, freshness) is tested from the same files in
   `testdata/`. Behaviour shared with other programs is a contract.
 
 ## Backend modules — mandatory
@@ -429,6 +427,7 @@ something without a row adds the row and its owner in the same change.
 | Fetch and cache a detail resource | `Details.Get` | fetches from widgets or a second cache |
 | Build or decode an envelope | `data.Envelope` | a second envelope struct |
 | Give a browser setting its default | `Config.Public` | a default in `web/`, except what a page needs before its first snapshot: the heartbeat it expects and how long it waits hidden |
+| Check that a setting is an absolute URL | `absoluteURL` | `url.Parse` with its own checks |
 | Join a path onto a base URL | `config.ResolveURL` | another `ResolveReference` |
 | Combine several topics into one source | `Inputs` of `SourceSpec` | a second cache, or a watcher that joins others |
 | Spell a WebSub callback path | `CallbackPath` | the route written out |
@@ -443,17 +442,12 @@ something without a row adds the row and its owner in the same change.
 | Outbound HTTP | the shared `http.Client` per Connection | a new client or `http.DefaultClient` |
 | Resolve WebSub grant bounds | `contracts.WebSubLease` from the message schema | local min/max copies |
 | Widget sizes and page capacity | `contracts.WidgetSizes` from the common schema | a size table in code |
-| Compute change, session state or a flipped pair | `changePct`, `trading`, `invert` | price arithmetic in a widget or view |
+| Compute change, session state or a flipped pair | `changePct`, `trading`, `invert` | price arithmetic in a widget |
 | Decide whether the page is on a phone | `usePhone` | another media query or width check |
-| Return to the card being read when a page opens again | `useReading` | a saved `scrollTop` or a second scroll handler |
-| Decide which views an instrument has | `viewsFor` | a category check in a page or view |
-| Draw an interactive chart | `ChartSpec` drawn by `Chart` | calls to a chart library |
-| Turn a currency pair round | `SwapButton`, `useSwaps` | another swap button or set of swapped pairs |
-| Pick one of a few options, or switch one | `Segmented`, `RangeSwitch`, `Switch` | another button group |
-| List the instruments of every source, or find one | `quotes` | a scan of the sources |
-| Merge daily bars into weeks | `weeklyBars` | a second aggregation |
-| Add the day in progress to the bars | `withToday` | a partial bar built in a view |
-| Compute an indicator | `ema`, `macd`, `impulse` | indicator math in a view or renderer |
+| Keep the card being read in place when the phone is turned | `useReading` | a saved `scrollTop` or a second scroll handler |
+| Link to the site that shows instruments in full | `siteHref` with `MarketsSite` | an address or `#/` written elsewhere |
+| Turn a currency pair round | `SwapButton` | another swap button |
+| Pick one of a few options | `Segmented`, `RangeSwitch` | another button group |
 | Cut daily bars to a range | `rangeCloses` and `ranges` | a second range list |
 | Format a price or a change | `formatPrice`, `formatChange` | `Intl.NumberFormat` for prices elsewhere |
 | Compare secrets and signatures | `hmac.Equal` | `==` on secrets |
@@ -464,8 +458,8 @@ something without a row adds the row and its owner in the same change.
 
 - **Dependencies.** Agreed: `santhosh-tekuri/jsonschema` (Go validation),
   `itchyny/gojq` (mappings), `json-schema-to-typescript` (dev, type generation),
-  `lightweight-charts` (instrument charts), `@vitejs/plugin-legacy` with `terser`
-  (dev, the legacy page for old TV browsers). Any other is the user's decision.
+  `@vitejs/plugin-legacy` with `terser` (dev, the legacy page for old TV
+  browsers). Any other is the user's decision.
 - **Function length.** At most 60 lines, unless the function is one flat table.
 - **Checks.** Run `make check` before every commit: `go vet`, `gofmt`,
   `go test -race` and, in `web/`, `npm run check` (generated kinds current, Biome,

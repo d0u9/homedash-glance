@@ -1,13 +1,4 @@
-import {
-  at,
-  type Domain,
-  domain,
-  type Point,
-  resample,
-  segments,
-  smoothPath,
-  straightPath,
-} from "./scale";
+import { at, type Domain, domain, type Point, resample, segments, smoothPath } from "./scale";
 
 export interface Line {
   points: readonly Point[];
@@ -20,8 +11,6 @@ export interface LineChartProps {
   base?: number; // a dashed reference line, such as the previous close
   values?: readonly { x: number; y: number; text: string }[]; // labels on the line
   ticks?: readonly { x: number; text: string }[]; // labels under the plot
-  exact?: boolean; // every point as it is, instead of a thinned, smooth curve
-  span?: readonly [number, number]; // the time the plot covers; ignored unless every point is within it
   className?: string;
 }
 
@@ -39,22 +28,16 @@ export function LineChart({
   base,
   values = [],
   ticks = [],
-  exact = false,
-  span,
   className,
 }: LineChartProps) {
-  const known = domain(
+  const d: Domain | null = domain(
     lines.map((l) => l.points),
     base === undefined ? [] : [base],
   );
-  if (!known) return <div className={`chart ${className ?? ""}`} aria-hidden="true" />;
-  // A span that leaves points out, such as the next session's before it opens,
-  // would draw them outside the plot.
-  const covers = span && span[0] <= known.x[0] && known.x[1] <= span[1];
-  const d: Domain = covers ? { ...known, x: span } : known;
+  if (!d) return <div className={`chart ${className ?? ""}`} aria-hidden="true" />;
   const path = (run: readonly (readonly [number, number])[]) => {
     const place = ([px, py]: readonly [number, number]) => [x(px), y(py)] as const;
-    return exact ? straightPath(run.map(place)) : smoothPath(resample(run, linePoints).map(place));
+    return smoothPath(resample(run, linePoints).map(place));
   };
   // Leave room above the line for value labels and below it for bars.
   const top = values.length ? 22 : 4;

@@ -59,11 +59,6 @@ export function resample(
   return [first, ...mid, last];
 }
 
-// straightPath joins a run's points as they are.
-export function straightPath(pts: readonly (readonly [number, number])[]): string {
-  return pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(2)},${y.toFixed(2)}`).join(" ");
-}
-
 // smoothPath draws a run as an SVG path of quadratic curves through the
 // midpoints between points: rounded corners that never pass outside them.
 export function smoothPath(pts: readonly (readonly [number, number])[]): string {
@@ -78,16 +73,4 @@ export function smoothPath(pts: readonly (readonly [number, number])[]): string 
       : ` L${f(p[0])},${f(p[1])}`;
   });
   return d;
-}
-
-// ticks are the round values within a range, at most max of them.
-export function ticks([lo, hi]: readonly [number, number], max: number): number[] {
-  if (!(hi > lo) || max < 1) return [];
-  const power = 10 ** Math.floor(Math.log10((hi - lo) / max));
-  const counted = [1, 2, 5, 10, 20].map((n) => {
-    const step = n * power;
-    const first = Math.ceil(lo / step);
-    return Array.from({ length: Math.floor(hi / step) - first + 1 }, (_, i) => (first + i) * step);
-  });
-  return counted.find((t) => t.length <= max) ?? [];
 }
