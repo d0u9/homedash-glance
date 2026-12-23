@@ -79,7 +79,8 @@ export interface Catalog {
     closed: string;
     flip: string;
     flipMark: string;
-    unit: string;
+    asPercent: string;
+    asAmount: string;
     pctMark: string;
     amountMark: string;
   };

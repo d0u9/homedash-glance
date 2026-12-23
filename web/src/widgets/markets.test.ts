@@ -1,3 +1,4 @@
+import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import { en } from "../i18n/en";
 import type { Instrument } from "../kinds/quote";
@@ -121,4 +122,38 @@ test("an option the widget does not have is refused", () => {
     error: "options.history is not an option of this widget",
   });
   expect(markets.render({ pairs: true }, {}, ctx).ok).toBe(true);
+});
+
+test("a pair's row has the swap button; the unit is picked from two named options", () => {
+  const ins = (pair: Instrument["pair"]) => ({
+    id: "aaa",
+    name: "AAA",
+    symbol: "AAA",
+    pair,
+    price: 2,
+    previous_close: 1,
+    session: null,
+    spark: { points: [] },
+    week: { points: [] },
+  });
+  const row = (pair: Instrument["pair"]) => {
+    const data = { hasValue: true, value: { items: [ins(pair)] }, freshness: "fresh" as const };
+    const r = markets.render(
+      { pairs: true },
+      { data },
+      {
+        now: 0,
+        text: en,
+        size: "large",
+        detail: () => ({ status: "loading" }),
+        detailOf: () => undefined,
+      },
+    );
+    return r.ok ? renderToStaticMarkup(r.value) : r.error;
+  };
+  expect(row({ base: "AUD", quote: "CNY" })).toContain(`aria-label="${en.quote.flip}"`);
+  const html = row(null);
+  expect(html).not.toContain(en.quote.flip);
+  expect(html).toContain(`aria-pressed="true" aria-label="${en.quote.asPercent}"`);
+  expect(html).toContain(`aria-pressed="false" aria-label="${en.quote.asAmount}"`);
 });

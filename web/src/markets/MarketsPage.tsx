@@ -1,3 +1,4 @@
+import { SwapButton } from "../components/SwapButton";
 import "./markets.css";
 import { useRef } from "react";
 import { dashboardHref, instrumentHref } from "../app/route";
@@ -15,7 +16,7 @@ import { InputStatus } from "../widgets/InputStatus";
 import { moment } from "./drawing";
 import { type QuoteState, quotes } from "./quotes";
 import { Change, Session } from "./Summary";
-import { code, SwapButton, type Swaps, useShown } from "./swaps";
+import { code, type Swaps, useShown } from "./swaps";
 
 interface Props extends QuoteState {
   phone: boolean;
@@ -95,7 +96,7 @@ function Card({ ins: quoted, input, swaps, now, phone, text }: CardProps) {
           <InputStatus input={input} text={text} />
           {!phone && <Session ins={ins} now={now} text={text} />}
           {phone && !ins.pair && <OpenMark open={trading(ins, now)} text={text} />}
-          <SwapButton ins={ins} swaps={swaps} text={text} />
+          {ins.pair && <SwapButton onSwap={() => swaps.toggle(ins.id)} text={text} />}
         </span>
       </div>
       <div className="mks-row">

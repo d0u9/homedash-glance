@@ -4,6 +4,8 @@ import { LineChart } from "../chart/LineChart";
 import type { Point } from "../chart/scale";
 import { OpenMark } from "../components/OpenMark";
 import { RangeSwitch } from "../components/RangeSwitch";
+import { Segmented } from "../components/Segmented";
+import { SwapButton } from "../components/SwapButton";
 import type { DetailState } from "../data/details";
 import { type Catalog, fill } from "../i18n/catalog";
 import type { HomedashBars } from "../kinds/bars";
@@ -11,6 +13,7 @@ import type { Instrument } from "../kinds/quote";
 import { formatChange, formatPrice } from "../market/format";
 import { changePct, delta, inverse, invert, pairLabel, pct, trading } from "../market/quote";
 import { type Range, rangeCloses, seriesPoints } from "../market/range";
+import { useSwaps } from "../markets/swaps";
 import { InputStatus, Updated } from "./InputStatus";
 import { ScrollList } from "./ScrollList";
 import { defineWidget, kindData, type Parsed, type WidgetProps } from "./types";
@@ -100,9 +103,7 @@ function Row({ ins: raw, range, detail, canFlip, flipped, onFlip, asAmount, now,
   return (
     <div className="mk-row">
       {canFlip ? (
-        <button type="button" className="mk-flip" onClick={onFlip} aria-label={text.quote.flip}>
-          {text.quote.flipMark}
-        </button>
+        <SwapButton className="mk-flip" onSwap={onFlip} text={text} />
       ) : (
         <OpenMark open={trading(ins, now)} text={text} />
       )}
@@ -122,23 +123,21 @@ function Row({ ins: raw, range, detail, canFlip, flipped, onFlip, asAmount, now,
   );
 }
 
+// units are the ways a row shows its change.
+const units = ["percent", "amount"] as const;
+type Unit = (typeof units)[number];
+
 // Markets lists instruments: a range switch when daily bars are bound, a
 // switch between the change in percent and as an amount, and a flip per row
 // for currency pairs.
 function Markets({ inputs, options, now, text, detail, detailOf }: WidgetProps<Options>) {
   const [range, setRange] = useState<Range>("1D");
-  const [flipped, setFlipped] = useState<ReadonlySet<string>>(new Set());
-  const [asAmount, setAsAmount] = useState(false);
+  const swaps = useSwaps();
+  const [unit, setUnit] = useState<Unit>("percent");
   const input = inputs.data;
   if (!input) return null;
   const items = kindData(input, "homedash.quote")?.items ?? [];
   const history = detailOf("homedash.bars");
-  const flip = (id: string) =>
-    setFlipped((s) => {
-      const next = new Set(s);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
   return (
     <div className="markets">
       <Updated input={input} now={now} text={text} />
@@ -146,14 +145,14 @@ function Markets({ inputs, options, now, text, detail, detailOf }: WidgetProps<O
         {history && (
           <RangeSwitch className="mk-ranges" value={range} onPick={setRange} text={text} />
         )}
-        <button
-          type="button"
+        <Segmented
           className="mk-unit"
-          onClick={() => setAsAmount((a) => !a)}
-          aria-label={text.quote.unit}
-        >
-          {asAmount ? text.quote.amountMark : text.quote.pctMark}
-        </button>
+          options={units}
+          value={unit}
+          onPick={setUnit}
+          label={(u) => (u === "amount" ? text.quote.amountMark : text.quote.pctMark)}
+          describe={(u) => (u === "amount" ? text.quote.asAmount : text.quote.asPercent)}
+        />
         <a className="mk-all" href={marketsHref}>
           {text.market.allMarkets}
         </a>
@@ -166,9 +165,9 @@ function Markets({ inputs, options, now, text, detail, detailOf }: WidgetProps<O
             range={range}
             detail={history && range !== "1D" && range !== "1W" ? detail(history, ins.id) : null}
             canFlip={options.pairs && ins.pair !== null}
-            flipped={flipped.has(ins.id)}
-            onFlip={() => flip(ins.id)}
-            asAmount={asAmount}
+            flipped={swaps.has(ins.id)}
+            onFlip={() => swaps.toggle(ins.id)}
+            asAmount={unit === "amount"}
             now={now}
             text={text}
           />

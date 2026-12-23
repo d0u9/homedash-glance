@@ -1,11 +1,12 @@
 import type { BindingResult } from "../binding/resolve";
+import { SwapButton } from "../components/SwapButton";
 import { type Catalog, fill } from "../i18n/catalog";
 import type { Instrument } from "../kinds/quote";
 import { formatChange, formatPrice, formatVolume } from "../market/format";
 import { changePct, delta, trading } from "../market/quote";
 import { InputStatus } from "../widgets/InputStatus";
 import { moment } from "./drawing";
-import { code, SwapButton, type Swaps } from "./swaps";
+import { code, type Swaps } from "./swaps";
 
 interface Props {
   ins: Instrument;
@@ -41,7 +42,7 @@ export function Headline({ ins, input, swaps, now, text }: Props) {
   return (
     <>
       <h1>{ins.name}</h1>
-      <SwapButton ins={ins} swaps={swaps} text={text} />
+      {ins.pair && <SwapButton onSwap={() => swaps.toggle(ins.id)} text={text} />}
       <span className="muted">{subtitle}</span>
       <span className="ins-price">{formatPrice(ins.price, text.locale)}</span>
       <Change ins={ins} text={text} />

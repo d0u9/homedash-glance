@@ -428,7 +428,7 @@ something without a row adds the row and its owner in the same change.
 | Write summary state | `Sink.Accept` | direct cache writes from a provider |
 | Fetch and cache a detail resource | `Details.Get` | fetches from widgets or a second cache |
 | Build or decode an envelope | `data.Envelope` | a second envelope struct |
-| Give a browser setting its default | `Config.Public` | a default in `web/` |
+| Give a browser setting its default | `Config.Public` | a default in `web/`, except what a page needs before its first snapshot: the heartbeat it expects and how long it waits hidden |
 | Join a path onto a base URL | `config.ResolveURL` | another `ResolveReference` |
 | Combine several topics into one source | `Inputs` of `SourceSpec` | a second cache, or a watcher that joins others |
 | Spell a WebSub callback path | `CallbackPath` | the route written out |
@@ -448,6 +448,7 @@ something without a row adds the row and its owner in the same change.
 | Return to the card being read when a page opens again | `useReading` | a saved `scrollTop` or a second scroll handler |
 | Decide which views an instrument has | `viewsFor` | a category check in a page or view |
 | Draw an interactive chart | `ChartSpec` drawn by `Chart` | calls to a chart library |
+| Turn a currency pair round | `SwapButton`, `useSwaps` | another swap button or set of swapped pairs |
 | Pick one of a few options, or switch one | `Segmented`, `RangeSwitch`, `Switch` | another button group |
 | List the instruments of every source, or find one | `quotes` | a scan of the sources |
 | Merge daily bars into weeks | `weeklyBars` | a second aggregation |

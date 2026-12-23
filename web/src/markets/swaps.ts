@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import type { Catalog } from "../i18n/catalog";
 import type { Instrument } from "../kinds/quote";
 import { invert, pairLabel } from "../market/quote";
 
@@ -36,20 +35,4 @@ export function useShown(ins: Instrument, swapped: boolean): Instrument {
 export function code(ins: Instrument): string {
   const c = ins.pair ? pairLabel(ins.pair) : ins.symbol;
   return c === ins.name ? "" : c;
-}
-
-// SwapButton turns a currency pair round; nothing else has one.
-export function SwapButton({ ins, swaps, text }: { ins: Instrument; swaps: Swaps; text: Catalog }) {
-  if (!ins.pair) return null;
-  return (
-    <button
-      type="button"
-      className="swap"
-      aria-label={text.quote.flip}
-      title={text.quote.flip}
-      onClick={() => swaps.toggle(ins.id)}
-    >
-      {text.quote.flipMark}
-    </button>
-  );
 }
