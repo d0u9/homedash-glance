@@ -1000,6 +1000,25 @@ main[data-up="red"] {
   font-size: var(--fs-m);
   color: var(--muted);
 }
+/* Data older than its producer promised: a frame over everything in the
+   card, and its age and state in the same red. */
+.card[data-stale]::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  border: 3px solid var(--off);
+  border-radius: inherit;
+  pointer-events: none;
+}
+.card[data-stale] .card-corner,
+.card[data-stale] .status {
+  color: var(--off);
+  font-weight: 600;
+}
 /* A glance screen: nothing shows a focus ring, a click or a key. */
 :focus {
   outline: none;

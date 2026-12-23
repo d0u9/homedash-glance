@@ -1,6 +1,7 @@
 import { Component, type ReactNode } from "react";
 import { type BindingResult, resolveBinding } from "../binding/resolve";
 import type { WidgetSpec } from "../config/types";
+import { freshness } from "../data/freshness";
 import type { SourceDTO } from "../data/protocol";
 import { type Catalog, fill } from "../i18n/catalog";
 import type { WidgetRegistry } from "./registry";
@@ -16,14 +17,20 @@ interface HostProps extends Omit<RenderContext, "size"> {
 }
 
 // WidgetHost looks up the widget kind, resolves its bindings and renders it
-// inside its own error boundary. Configuration errors show in the card.
+// inside its own error boundary. Configuration errors show in the card, and
+// a card with data older than its producer promised is marked as a whole.
 export function WidgetHost({ spec, text, area, ...rest }: HostProps) {
   if (!area) return null;
+  const stale = Object.values(spec.bindings ?? {}).some((b) => {
+    const src = rest.sources[b.source];
+    return src !== undefined && freshness(src, rest.now) === "stale";
+  });
   return (
     <section
       className="card"
       data-widget={spec.type}
       data-size={spec.size}
+      data-stale={stale || undefined}
       style={{ gridArea: area }}
     >
       {spec.title && <h2>{spec.title}</h2>}

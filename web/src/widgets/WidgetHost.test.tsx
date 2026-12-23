@@ -95,3 +95,40 @@ it("renders a widget whose optional input is unbound", () => {
   expect(html({ data: { source: "s" } })).toContain("<span>data</span>");
   expect(html({ extra: { source: "s" } })).toContain("config-error");
 });
+
+it("marks a card once any of its sources is past its promise", () => {
+  const now = Date.parse("2030-01-01T12:00:00Z");
+  const source = (expires_at?: string) => ({
+    sample: { data: {}, data_version: "1", received_at: "2030-01-01T11:00:00Z", expires_at },
+    error: null,
+  });
+  const registry = builtins();
+  registry.set("x.two", {
+    type: "x.two",
+    inputs: { a: null, b: null },
+    sizes: ["small"],
+    optional: [],
+    render: () => ({ ok: true, value: null }),
+  });
+  const html = (expires?: string) =>
+    renderToStaticMarkup(
+      <WidgetHost
+        registry={registry}
+        area={area}
+        spec={{
+          type: "x.two",
+          size: "small",
+          bindings: { a: { source: "s" }, b: { source: "t" } },
+        }}
+        text={en}
+        now={now}
+        detail={() => ({ status: "loading" })}
+        detailOf={() => undefined}
+        sources={{ s: source(), t: source(expires) }}
+        contracts={{}}
+      />,
+    );
+  expect(html("2030-01-01T12:00:00Z")).toContain("data-stale");
+  expect(html("2030-01-01T12:00:01Z")).not.toContain("data-stale");
+  expect(html()).not.toContain("data-stale");
+});

@@ -666,6 +666,7 @@ interface WidgetDefinition<TInput, TOptions> {
 
 - The Widget Registry is a static registry. The Widget Host loads definitions, subscribes to data, performs bindings, and validates inputs and options. Display configuration errors in the card's location if the type or options are invalid.
 - Each Widget has its own error boundary.
+- The host marks the whole card (`data-stale`) when any source it binds is past its promise.
 - A specialized Widget's input model is the standard structure for that category of data. Different data sources either emit that kind natively or convert to it through jq mappings or external adapters.
 
 ### 13.2 Chart Abstraction
@@ -756,7 +757,7 @@ The last column names the tests that cover each scenario. A scenario marked
 | A subscribe, read or push fails, then recovers | Reread data, clear the error | `TestRereadAfterFailure`, `TestTopicsThatNeedEachOther` |
 | Browser returns after subscription expiration | Resubscribe and read data | `TestReturnAfterExpirySubscribesAnew` |
 | One push delivery is missed | Recover via fallback GET | `TestResyncRecoversMissedPush` |
-| Pull failure / max_silence exceeded | Retain old data and mark it as erroneous or stale | `TestFailureKeepsDataAndBacksOff`, `TestExpired`, `freshness.test.ts` |
+| Pull failure / max_silence exceeded | Retain old data and mark it as erroneous or stale | `TestFailureKeepsDataAndBacksOff`, `TestExpired`, `freshness.test.ts`, `WidgetHost.test.tsx` |
 | Expiration based on observed_at | Previously observed data retrieved from upstream is correctly displayed as stale | `TestPrepare`, `TestExpired` |
 | Subscribe concurrent with commits | No missed changes; revision increases | `TestSubscribeDuringCommits` |
 | Empty batch in coalescing subscriptions | Do not send it | `TestSubscribeThenCoalescedUpdates` (the core); the skip in `events.go` is kept by review |
