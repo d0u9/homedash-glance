@@ -71,3 +71,8 @@ it("draws a run through its midpoints and ends on its last point", () => {
     ]),
   ).toBe("M0.00,0.00 Q10.00,10.00 15.00,5.00 L20.00,0.00");
 });
+
+it("a given x range is kept, and one point is enough for it", () => {
+  expect(domain([[[5, 2]]], [1], [0, 10])).toEqual({ x: [0, 10], y: [1, 2] });
+  expect(domain([[[5, null]]], [1], [0, 10])).toBeNull();
+});

@@ -8,6 +8,7 @@ export interface Line {
 export interface LineChartProps {
   lines: readonly Line[];
   bars?: { points: readonly Point[]; max: number }; // drawn from the bottom, max fills barShare
+  spanX?: readonly [number, number]; // the x range to show; the points' own without it
   base?: number; // a dashed reference line, such as the previous close
   values?: readonly { x: number; y: number; text: string }[]; // labels on the line
   ticks?: readonly { x: number; text: string }[]; // labels under the plot
@@ -25,6 +26,7 @@ const linePoints = 24;
 export function LineChart({
   lines,
   bars,
+  spanX,
   base,
   values = [],
   ticks = [],
@@ -33,6 +35,7 @@ export function LineChart({
   const d: Domain | null = domain(
     lines.map((l) => l.points),
     base === undefined ? [] : [base],
+    spanX,
   );
   if (!d) return <div className={`chart ${className ?? ""}`} aria-hidden="true" />;
   const path = (run: readonly (readonly [number, number])[]) => {

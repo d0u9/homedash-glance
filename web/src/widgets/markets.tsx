@@ -11,7 +11,16 @@ import { type Catalog, fill } from "../i18n/catalog";
 import type { HomedashBars } from "../kinds/bars";
 import type { Instrument } from "../kinds/quote";
 import { formatChange, formatPrice } from "../market/format";
-import { changePct, delta, inverse, invert, pairLabel, pct, trading } from "../market/quote";
+import {
+  changePct,
+  delta,
+  inverse,
+  invert,
+  pairLabel,
+  pct,
+  sessionSpan,
+  trading,
+} from "../market/quote";
 import { type Range, rangeCloses, seriesPoints } from "../market/range";
 import { InputStatus, Updated } from "./InputStatus";
 import { ScrollList } from "./ScrollList";
@@ -40,6 +49,7 @@ function parseOptions(raw: Readonly<Record<string, unknown>>, text: Catalog): Pa
 
 interface Series {
   points: Point[];
+  spanX?: readonly [number, number]; // the whole session, of which points are the part so far
   base: number | null;
   pct: number | null;
   change: number | null; // price less base, in the instrument's currency
@@ -71,6 +81,7 @@ export function series(
     const points = seriesPoints(ins.spark);
     return {
       points,
+      spanX: sessionSpan(ins, points),
       base: ins.previous_close,
       pct: changePct(ins),
       change: delta(ins.price, ins.previous_close),
@@ -129,6 +140,7 @@ function Row({ ins: raw, range, detail, canFlip, flipped, onFlip, asAmount, now,
       <LineChart
         className={`spark ${up ? "up" : "down"}${s.loading ? " loading" : ""}`}
         lines={[{ points: priced ? s.points : [] }]}
+        spanX={s.spanX}
         base={priced ? (s.base ?? undefined) : undefined}
       />
       <span className="num">{formatPrice(ins.price, text.locale)}</span>

@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { en } from "../i18n/en";
 import type { Instrument } from "../kinds/quote";
 import { formatChange, formatPrice } from "../market/format";
-import { invert, pairLabel } from "../market/quote";
+import { invert, pairLabel, sessionSpan } from "../market/quote";
 import { rangeCloses, rangeStart } from "../market/range";
 import { MarketsSite, markets, series, siteHref } from "./markets";
 
@@ -227,4 +227,40 @@ test("only a row without a price is marked, and it draws and flips nothing", () 
   expect(unpriced).not.toContain(en.quote.flip);
   expect(unpriced).not.toContain("chart-base");
   expect(unpriced?.match(/–/g)).toHaveLength(2);
+});
+
+test("the day's chart spans the session, and the line covers only its part", () => {
+  const session = { start: "2030-01-01T10:00:00Z", end: "2030-01-01T20:00:00Z" };
+  const at = (h: number) => Date.UTC(2030, 0, 1, h);
+  const span = (...hours: number[]) =>
+    sessionSpan(
+      { ...aud, session },
+      hours.map((h) => [at(h), 4] as const),
+    );
+  expect(span(10)).toEqual([at(10), at(20)]);
+  expect(span(9, 21)).toEqual([at(9), at(21)]);
+  expect(span(-14, -4)).toBeUndefined(); // the day before, ahead of the opening
+  expect(span()).toBeUndefined();
+  expect(sessionSpan(aud, [[at(10), 4]])).toBeUndefined();
+
+  const spark = { points: [10, 11].map((h) => [new Date(at(h)).toISOString(), h] as const) };
+  const r = markets.render(
+    {},
+    {
+      data: {
+        hasValue: true,
+        value: { items: [{ ...aud, id: "aaa", name: "AAA", session, spark }] },
+        freshness: "fresh",
+      },
+    },
+    {
+      now: at(11),
+      text: en,
+      size: "large",
+      detail: () => ({ status: "loading" }),
+      detailOf: () => undefined,
+    },
+  );
+  const html = r.ok ? renderToStaticMarkup(r.value) : "";
+  expect(html).toMatch(/d="M0\.00,[\d.]+ L10\.00,/); // one hour of ten
 });

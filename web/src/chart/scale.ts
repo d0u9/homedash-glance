@@ -6,16 +6,18 @@ export interface Domain {
   y: readonly [number, number];
 }
 
-// domain spans every known point and any extra y values (a baseline).
+// domain spans every known point and any extra y values (a baseline). A given
+// spanX is its x range instead, so points cover only their own part of it.
 export function domain(
   series: readonly (readonly Point[])[],
   extraY: readonly number[] = [],
+  spanX?: readonly [number, number],
 ): Domain | null {
   const known = series.flat().filter((p): p is readonly [number, number] => p[1] !== null);
-  if (known.length < 2) return null;
+  if (known.length < (spanX ? 1 : 2)) return null;
   const xs = known.map((p) => p[0]);
   const ys = [...known.map((p) => p[1]), ...extraY];
-  return { x: [Math.min(...xs), Math.max(...xs)], y: [Math.min(...ys), Math.max(...ys)] };
+  return { x: spanX ?? [Math.min(...xs), Math.max(...xs)], y: [Math.min(...ys), Math.max(...ys)] };
 }
 
 // at places a value in [0, 100] across its range; a flat range sits in the middle.

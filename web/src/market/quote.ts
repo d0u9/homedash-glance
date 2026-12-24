@@ -17,6 +17,20 @@ export function trading(ins: Instrument, now: number): boolean {
   return s !== null && Date.parse(s.start) <= now && now < Date.parse(s.end);
 }
 
+// sessionSpan is the session's time range, widened to the first and last of
+// points; undefined when they are not of this session, such as the last day's
+// before the next one opens.
+export function sessionSpan(
+  ins: Instrument,
+  points: readonly (readonly [number, number | null])[],
+): [number, number] | undefined {
+  const first = points[0]?.[0];
+  const last = points.at(-1)?.[0];
+  if (!ins.session || first === undefined || last === undefined) return undefined;
+  const [start, end] = [Date.parse(ins.session.start), Date.parse(ins.session.end)];
+  return start <= last && first < end ? [Math.min(start, first), Math.max(end, last)] : undefined;
+}
+
 // pairLabel names a currency pair BASE/QUOTE.
 export function pairLabel(p: NonNullable<Instrument["pair"]>): string {
   return `${p.base}/${p.quote}`;
