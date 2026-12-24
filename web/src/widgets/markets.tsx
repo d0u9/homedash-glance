@@ -1,6 +1,7 @@
 import { createContext, useContext, useState } from "react";
 import { LineChart } from "../chart/LineChart";
 import type { Point } from "../chart/scale";
+import { NoPriceMark } from "../components/NoPriceMark";
 import { OpenMark } from "../components/OpenMark";
 import { RangeSwitch } from "../components/RangeSwitch";
 import { Segmented } from "../components/Segmented";
@@ -106,11 +107,14 @@ function Row({ ins: raw, range, detail, canFlip, flipped, onFlip, asAmount, now,
   const ins = flipped ? invert(raw) : raw;
   const s = series(ins, range, detail, flipped);
   const up = (s.pct ?? 0) >= 0;
+  const priced = raw.price !== null; // a flip loses a rate of 0, and must stay possible
   const site = useContext(MarketsSite);
   const name = canFlip && ins.pair ? pairLabel(ins.pair) : ins.name;
   return (
-    <div className="mk-row">
-      {canFlip ? (
+    <div className={priced ? "mk-row" : "mk-row unpriced"}>
+      {!priced ? (
+        <NoPriceMark text={text} />
+      ) : canFlip ? (
         <SwapButton className="mk-flip" onSwap={onFlip} text={text} />
       ) : (
         <OpenMark open={trading(ins, now)} text={text} />
@@ -124,8 +128,8 @@ function Row({ ins: raw, range, detail, canFlip, flipped, onFlip, asAmount, now,
       )}
       <LineChart
         className={`spark ${up ? "up" : "down"}${s.loading ? " loading" : ""}`}
-        lines={[{ points: s.points }]}
-        base={s.base ?? undefined}
+        lines={[{ points: priced ? s.points : [] }]}
+        base={priced ? (s.base ?? undefined) : undefined}
       />
       <span className="num">{formatPrice(ins.price, text.locale)}</span>
       <span className={`chg ${s.pct === null ? "" : up ? "up" : "down"}`}>
@@ -180,7 +184,11 @@ function Markets({ inputs, options, now, text, detail, detailOf }: WidgetProps<O
             key={ins.id}
             ins={ins}
             range={range}
-            detail={history && range !== "1D" && range !== "1W" ? detail(history, ins.id) : null}
+            detail={
+              history && ins.price !== null && range !== "1D" && range !== "1W"
+                ? detail(history, ins.id)
+                : null
+            }
             canFlip={options.pairs && ins.pair !== null}
             flipped={flipped.has(ins.id)}
             onFlip={() => flip(ins.id)}

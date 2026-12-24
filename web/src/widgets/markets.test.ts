@@ -201,3 +201,30 @@ const { markets_site: addresses } = JSON.parse(
 test.each(addresses)("a link follows the configuration contract: $href", ({ url, id, href }) => {
   expect(siteHref(url, id ?? undefined)).toBe(href);
 });
+
+test("only a row without a price is marked, and it draws and flips nothing", () => {
+  const items = [
+    { ...aud, id: "aaa", name: "AAA", spark: aud.week },
+    { ...aud, id: "bbb", name: "BBB", spark: aud.week, price: null },
+  ];
+  const r = markets.render(
+    { pairs: true },
+    { data: { hasValue: true, value: { items }, freshness: "fresh" as const } },
+    {
+      now: 0,
+      text: en,
+      size: "large",
+      detail: () => ({ status: "loading" }),
+      detailOf: () => undefined,
+    },
+  );
+  const html = r.ok ? renderToStaticMarkup(r.value) : "";
+  const [priced, unpriced] = html.split(/<div class="mk-row(?!s)/).slice(1);
+  expect(priced).not.toContain(en.quote.noPrice);
+  expect(priced).toContain(en.quote.flip);
+  expect(priced).toContain("chart-base");
+  expect(unpriced).toContain(en.quote.noPrice);
+  expect(unpriced).not.toContain(en.quote.flip);
+  expect(unpriced).not.toContain("chart-base");
+  expect(unpriced?.match(/–/g)).toHaveLength(2);
+});

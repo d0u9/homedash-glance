@@ -78,6 +78,7 @@ export interface Catalog {
   quote: {
     trading: string;
     closed: string;
+    noPrice: string; // the mark on a row whose price is unknown
     flip: string;
     flipMark: string;
     asPercent: string;

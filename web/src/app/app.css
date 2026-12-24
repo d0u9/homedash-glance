@@ -24,6 +24,7 @@
   --q-pressure: #7135a8;
   --q-co2: #1c6b3a;
   --off: #e5484d;
+  --warn: #b26a00;
   /* The system font: SF Pro and PingFang SC on Apple. */
   font-family:
     -apple-system, system-ui, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
@@ -39,6 +40,7 @@
     --muted: #8e8e93;
     --line: #38383a;
     --accent: #0a84ff;
+    --warn: #ffb224;
     --q-temperature: #ff9f6b;
     --q-humidity: #6cb6ff;
     --q-pressure: #c9a0f5;
@@ -448,6 +450,19 @@ pre {
 }
 .mk-state.open {
   background: #30a46c;
+}
+.mk-noprice {
+  justify-self: center;
+  width: 12px;
+  height: 12px;
+  color: var(--warn);
+}
+.mk-noprice svg {
+  display: block;
+}
+.mk-row.unpriced .mk-name,
+.mk-row.unpriced .num {
+  color: var(--muted);
 }
 .mk-flip {
   position: relative;

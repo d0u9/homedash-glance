@@ -74,6 +74,7 @@ export const en: Catalog = {
   quote: {
     trading: "trading",
     closed: "closed",
+    noPrice: "No price",
     flip: "Swap the pair",
     flipMark: "⇄",
     asPercent: "Show the change in percent",

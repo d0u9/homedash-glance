@@ -82,6 +82,7 @@ export const zhCN: Catalog = {
   quote: {
     trading: "交易中",
     closed: "休市",
+    noPrice: "暂无价格",
     flip: "切换兑换方向",
     flipMark: "⇄",
     asPercent: "以百分比显示涨跌",
