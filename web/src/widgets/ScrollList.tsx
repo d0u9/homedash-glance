@@ -16,7 +16,8 @@ export function where(el: HTMLElement): At {
 
 // ScrollList is a list that may not fit its card. It scrolls by wheel and
 // touch, fades its last row while more rows are below, and offers one
-// button: more while rows are below, back to the start at the end.
+// button: more while rows are below, back to the start at the end. On a
+// phone its card grows instead (phone.css), so it always fits.
 export function ScrollList({
   text,
   className,

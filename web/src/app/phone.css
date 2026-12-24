@@ -26,7 +26,8 @@
   padding: 12px 12px 0;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: none;
-  grid-auto-rows: 190px;
+  /* A card with a long list grows to show all of it. */
+  grid-auto-rows: minmax(190px, auto);
   gap: 12px;
   transform: none;
 }
@@ -104,15 +105,20 @@
 }
 .phone .card[data-widget="floorplan"] .floorplan.wide {
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  /* The plan keeps half of the card's cells; the list below takes what it needs. */
+  grid-template-rows: 380px auto;
+  align-content: start;
 }
 .phone .card[data-widget="floorplan"] .plan-legend {
   padding: 0 8px;
 }
 
-/* News has no list of its own to scroll. */
-.phone .news {
-  overflow-y: auto;
+/* Only the page scrolls: a finger on a list must move the page, so lists show
+   every row, and ScrollList finds that they fit and offers no button. */
+.phone .scroll-list,
+.phone .scroll-body {
+  flex: none;
+  overflow: visible;
 }
 
 /* Controls: large enough for a finger. */
