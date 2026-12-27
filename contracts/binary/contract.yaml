@@ -1,0 +1,20 @@
+id: homedash.binary
+version: 1
+kind: message
+owner: homedash-glance
+producer: any producer
+consumer: homedash-glance
+schema: schema.json
+invalid:
+  missing-on.json: /items/0
+  word-for-on.json: /items/0/on
+  unknown-group.json: /items/0/group
+  duplicate-id.json: /items/1/id
+  duplicate-ref.json: /items/1/ref
+unique:
+  - /groups/*/id
+  - /items/*/id
+  - /items/*/ref
+references:
+  - from: /items/*/group
+    to: /groups/*/id

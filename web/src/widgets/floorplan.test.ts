@@ -105,3 +105,45 @@ test("without warmth the plan is plain, and a wrong setting is named", () => {
   });
   expect(parseOptions({ heat: 1 }, text).ok).toBe(false);
 });
+
+test("a marker may name something on or off, and only what nothing carries is missing", () => {
+  const layout: HomedashLayout = {
+    floorplan: { file: "plan.svg", width: 10, height: 10 },
+    items: [
+      { id: "a", name: null, x: 0, y: 0, refs: ["switch.fan", "gone"] },
+      { id: "b", name: null, x: 0, y: 0, refs: ["warm", "switch.lamp"] },
+    ],
+  };
+  const state = (ref: string) => ({
+    id: ref.replace(".", "-"),
+    name: ref,
+    group: null,
+    what: "switch",
+    on: true,
+    updated_at: null,
+    ref,
+  });
+  const warm = {
+    id: "warm",
+    name: "Warm",
+    group: null,
+    quantity: "temperature",
+    unit: "°C",
+    value: 20,
+    updated_at: null,
+    ref: "warm",
+  };
+  const [a, b] = pins(
+    layout,
+    { groups: [], items: [warm] },
+    { groups: [], items: [state("switch.fan"), state("switch.lamp")] },
+  );
+  expect([a?.state?.id, a?.primary, a?.name, a?.missing]).toEqual([
+    "switch-fan",
+    undefined,
+    "switch.fan",
+    ["gone"],
+  ]);
+  expect([b?.state, b?.primary?.id, b?.missing]).toEqual([undefined, "warm", []]);
+  expect(heatPoints(a && b ? [a, b] : [])).toHaveLength(1);
+});

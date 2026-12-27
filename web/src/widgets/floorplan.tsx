@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { fileURL } from "../data/protocol";
 import { type Catalog, fill } from "../i18n/catalog";
+import type { BinaryState, HomedashBinary } from "../kinds/binary";
 import type { HomedashLayout, Marker } from "../kinds/layout";
 import type { HomedashSensor, Measurement } from "../kinds/sensor";
 import {
@@ -13,6 +14,7 @@ import {
 } from "./heat";
 import { InputStatus } from "./InputStatus";
 import { ScrollList } from "./ScrollList";
+import { StateIcon } from "./StateIcon";
 import { readingFormat, SensorList, shortUnit, temperatureOf } from "./sensors";
 import { spread } from "./spread";
 import { defineWidget, kindData, type Parsed, type WidgetProps } from "./types";
@@ -42,20 +44,31 @@ export interface Pin {
   marker: Marker;
   name: string;
   primary: Measurement | undefined;
-  missing: string[]; // refs no measurement carries
+  state: BinaryState | undefined; // instead, when the first ref is something on or off
+  missing: string[]; // refs that nothing carries
 }
 
-// pins resolves each marker's refs to the measurements whose ref matches.
-export function pins(layout: HomedashLayout, sensors: HomedashSensor | undefined): Pin[] {
-  const byRef = new Map<string, Measurement>();
-  for (const m of sensors?.items ?? []) if (m.ref !== null) byRef.set(m.ref, m);
+const byRefOf = <T extends { ref: string | null }>(items: readonly T[] = []) =>
+  new Map(items.flatMap((i) => (i.ref === null ? [] : [[i.ref, i] as const])));
+
+// pins resolves each marker's refs to the measurements and states whose ref matches.
+export function pins(
+  layout: HomedashLayout,
+  sensors: HomedashSensor | undefined,
+  states?: HomedashBinary,
+): Pin[] {
+  const measured = byRefOf(sensors?.items);
+  const onOff = byRefOf(states?.items);
   return layout.items.map((marker) => {
-    const primary = byRef.get(marker.refs[0]);
+    const [first] = marker.refs;
+    const primary = measured.get(first);
+    const state = primary ? undefined : onOff.get(first);
     return {
       marker,
-      name: marker.name ?? primary?.name ?? marker.refs[0],
+      name: marker.name ?? primary?.name ?? state?.name ?? first,
       primary,
-      missing: marker.refs.filter((r) => !byRef.has(r)),
+      state,
+      missing: marker.refs.filter((r) => !measured.has(r) && !onOff.has(r)),
     };
   });
 }
@@ -93,7 +106,7 @@ function Reading({ m, text }: { m: Measurement; text: Catalog }) {
   );
 }
 
-function PinView({
+export function PinView({
   pin,
   at,
   text,
@@ -102,13 +115,19 @@ function PinView({
   at: { left: number; top: number };
   text: Catalog;
 }) {
-  const { primary } = pin;
+  const { primary, state } = pin;
   const title = pin.missing.length
     ? `${pin.name} · ${fill(text.floorplan.unmatched, { refs: pin.missing.join(", ") })}`
     : pin.name;
   return (
-    <div className={`plan-pin ${primary ? "" : "offline"}`} style={at} title={title}>
-      {primary ? <Reading m={primary} text={text} /> : text.floorplan.noReading}
+    <div
+      className={`plan-pin ${state ? "state" : primary ? "" : "offline"}`}
+      style={at}
+      title={title}
+    >
+      {primary && <Reading m={primary} text={text} />}
+      {state && <StateIcon state={state} name={title} text={text} />}
+      {!primary && !state && text.floorplan.noReading}
     </div>
   );
 }
@@ -284,20 +303,28 @@ function FloorPlan({ inputs, options, text, size }: WidgetProps<Options>) {
   if (!layoutInput || !readingsInput) return null;
   const layout = kindData(layoutInput, "homedash.layout");
   const readings = kindData(readingsInput, "homedash.sensor");
-  const pinList = layout ? pins(layout, readings) : [];
+  const statesInput = inputs.states;
+  const states = statesInput && kindData(statesInput, "homedash.binary");
+  const pinList = layout ? pins(layout, readings, states) : [];
   const wide = size === "xlarge";
   return (
     <div className={wide ? "floorplan wide" : "floorplan"}>
       {layout && <Plan layout={layout} pinList={pinList} warmth={options.warmth} text={text} />}
-      {wide && readings && (
+      {wide && (readings || states) && (
         <div className="plan-legend">
           <ScrollList text={text} className="sensor-groups">
-            <SensorList data={readings} text={text} colors={options.warmth?.colors} />
+            <SensorList
+              data={readings ?? { groups: [], items: [] }}
+              states={states}
+              text={text}
+              colors={options.warmth?.colors}
+            />
           </ScrollList>
         </div>
       )}
       <InputStatus input={layoutInput} text={text} />
       <InputStatus input={readingsInput} text={text} />
+      {statesInput && <InputStatus input={statesInput} text={text} />}
     </div>
   );
 }
@@ -305,7 +332,8 @@ function FloorPlan({ inputs, options, text, size }: WidgetProps<Options>) {
 export const floorplan = defineWidget({
   type: "floorplan",
   sizes: ["large", "xlarge"],
-  inputs: { layout: "homedash.layout", readings: "homedash.sensor" },
+  inputs: { layout: "homedash.layout", readings: "homedash.sensor", states: "homedash.binary" },
+  optional: ["states"],
   parseOptions,
   Component: FloorPlan,
 });

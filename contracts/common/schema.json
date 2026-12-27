@@ -9,6 +9,15 @@
       "type": "string",
       "pattern": "^[a-z0-9-]+$"
     },
+    "Group": {
+      "description": "What items may belong to, such as a room: an item's group names its id.",
+      "type": "object",
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "$ref": "#/$defs/Id" },
+        "name": { "$ref": "#/$defs/Name" }
+      }
+    },
     "Instant": {
       "description": "A moment in time, RFC 3339 in UTC with a Z suffix.",
       "type": "string",

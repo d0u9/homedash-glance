@@ -1,26 +1,36 @@
 import type { Catalog } from "../i18n/catalog";
+import type { BinaryState, HomedashBinary } from "../kinds/binary";
 import type { HomedashSensor, Measurement } from "../kinds/sensor";
 import { type Stop, warmthOf } from "./heat";
 import { InputStatus } from "./InputStatus";
 import { ScrollList } from "./ScrollList";
+import { StateIcon } from "./StateIcon";
 import { defineWidget, kindData, type WidgetProps } from "./types";
 
 interface Section {
   id: string;
   name: string | null; // null: items with no group
   items: Measurement[];
+  states: BinaryState[];
 }
 
-// sections lists groups in their order, each with its items in item
-// order, then ungrouped items. Empty groups are left out.
-export function sections(data: HomedashSensor): Section[] {
-  const out: Section[] = data.groups.map((g) => ({
+// sections lists groups in their order, each with its measurements and then its states,
+// then what has no group. Groups that only states have come after the others. Empty groups
+// are left out.
+export function sections(data: HomedashSensor, states?: HomedashBinary): Section[] {
+  const known = new Set(data.groups.map((g) => g.id));
+  const more = states?.groups.filter((g) => !known.has(g.id)) ?? [];
+  const of = (group: string | null) => ({
+    items: data.items.filter((m) => m.group === group),
+    states: states?.items.filter((s) => s.group === group) ?? [],
+  });
+  const out: Section[] = [...data.groups, ...more].map((g) => ({
     id: g.id,
     name: g.name,
-    items: data.items.filter((m) => m.group === g.id),
+    ...of(g.id),
   }));
-  out.push({ id: "", name: null, items: data.items.filter((m) => m.group === null) });
-  return out.filter((s) => s.items.length > 0);
+  out.push({ id: "", name: null, ...of(null) });
+  return out.filter((s) => s.items.length + s.states.length > 0);
 }
 
 // sensorsOf gathers a section's items by sensor: those with the same name are
@@ -57,6 +67,16 @@ function Primary({ m, text }: { m: Measurement; text: Catalog }) {
   );
 }
 
+// SensorName is a row's name, after its room's; one called like its room says so once.
+function SensorName({ room, name }: { room: string | null; name: string }) {
+  return (
+    <p className="sensor-name">
+      {room !== null && room !== name && <span className="muted">{room} </span>}
+      {name}
+    </p>
+  );
+}
+
 // Row is one sensor: its name with the smaller readings under it, and its first reading
 // large at the end.
 function Row({
@@ -74,10 +94,7 @@ function Row({
   const offline = readings.every((m) => m.value === null);
   return (
     <li className="sensor-row">
-      <p className="sensor-name">
-        {room !== null && room !== first.name && <span className="muted">{room} </span>}
-        {first.name}
-      </p>
+      <SensorName room={room} name={first.name} />
       <Primary m={first} text={text} />
       {(offline || rest.length > 0) && (
         <p className="sensor-rest">
@@ -99,6 +116,25 @@ function Row({
 export const temperatureOf = (m: Measurement | undefined): number | null =>
   m?.quantity === "temperature" ? m.value : null;
 
+// StateRow is one thing that is on or off: its name, and an icon where a sensor has its
+// number.
+function StateRow({
+  room,
+  state,
+  text,
+}: {
+  room: string | null;
+  state: BinaryState;
+  text: Catalog;
+}) {
+  return (
+    <li className="sensor-row">
+      <SensorName room={room} name={state.name} />
+      <StateIcon state={state} text={text} />
+    </li>
+  );
+}
+
 // spineOf is a group's line: how warm its sensors are, from the first to the last, in the
 // colours of the plan. Without a temperature or colours it is plain.
 export function spineOf(
@@ -109,6 +145,7 @@ export function spineOf(
     const t = temperatureOf(m);
     return colors && t !== null ? `rgb(${warmthOf(t, colors).join(", ")})` : "var(--line)";
   });
+  if (spine.length === 0) return "var(--line)";
   return `linear-gradient(${[...spine, ...spine.slice(-1)].join(", ")})`;
 }
 
@@ -117,16 +154,18 @@ export function spineOf(
 // it too.
 export function SensorList({
   data,
+  states,
   text,
   colors,
 }: {
   data: HomedashSensor;
+  states?: HomedashBinary | undefined;
   text: Catalog;
   colors?: readonly Stop[] | undefined;
 }) {
   return (
     <>
-      {sections(data).map((s) => {
+      {sections(data, states).map((s) => {
         const list = sensorsOf(s.items);
         return (
           <div key={s.id} className="sensor-group">
@@ -137,6 +176,14 @@ export function SensorList({
                   key={readings[0]?.id}
                   room={i === 0 ? s.name : null}
                   readings={readings}
+                  text={text}
+                />
+              ))}
+              {s.states.map((state, i) => (
+                <StateRow
+                  key={state.id}
+                  room={i === 0 && list.length === 0 ? s.name : null}
+                  state={state}
                   text={text}
                 />
               ))}

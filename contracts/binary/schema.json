@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://homedash-glance.contracts/binary/schema.json",
+  "x-source-kind": true,
+  "title": "homedash.binary",
+  "description": "Things that are on or off, one item each, optionally grouped (a room): a switch, an outlet, a leak, a door. They are shown, never operated.",
+  "type": "object",
+  "required": ["groups", "items"],
+  "properties": {
+    "groups": {
+      "description": "Groups items may belong to, in display order. One with the id of a group in a homedash.sensor shown beside it is the same group.",
+      "type": "array",
+      "items": { "$ref": "../common/schema.json#/$defs/Group" }
+    },
+    "items": {
+      "description": "States in display order. ids, and refs other than null, are unique.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/BinaryState" }
+    }
+  },
+  "$defs": {
+    "BinaryState": {
+      "type": "object",
+      "required": ["id", "name", "group", "what", "on", "updated_at", "ref"],
+      "properties": {
+        "id": { "$ref": "../common/schema.json#/$defs/Id" },
+        "name": { "$ref": "../common/schema.json#/$defs/Name" },
+        "group": {
+          "description": "The id of a group in groups, or null.",
+          "oneOf": [{ "$ref": "../common/schema.json#/$defs/Id" }, { "type": "null" }]
+        },
+        "what": {
+          "description": "What it is, for choosing how to show it: switch, outlet, light, door, or another lower-case word. Those in x-troubles are a trouble when on: a battery is low, safety is unsafe.",
+          "x-troubles": ["battery", "carbon-monoxide", "gas", "moisture", "problem", "safety", "smoke", "tamper"],
+          "$ref": "../common/schema.json#/$defs/Id"
+        },
+        "on": {
+          "description": "true: on, open, wet, or whatever its kind reports; false: not; null when it is unavailable or not known.",
+          "type": ["boolean", "null"]
+        },
+        "updated_at": {
+          "description": "When it last reported, whether or not it changed; null when unknown.",
+          "oneOf": [{ "$ref": "../common/schema.json#/$defs/Instant" }, { "type": "null" }]
+        },
+        "ref": {
+          "description": "The producer's own id for it, which a layout's refs name to place it; null when the producer has none.",
+          "oneOf": [{ "$ref": "../common/schema.json#/$defs/Ref" }, { "type": "null" }]
+        }
+      }
+    }
+  }
+}

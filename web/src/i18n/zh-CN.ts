@@ -98,6 +98,7 @@ export const zhCN: Catalog = {
   sensor: { offline: "离线" },
   placeholder: { building: "建设中" },
   list: { more: "更多 ↓", start: "回到开头 ↑" },
+  state: { on: "开", off: "关", unknown: "未知" },
   floorplan: {
     alt: "平面图",
     noReading: "无数据",

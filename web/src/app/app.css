@@ -587,6 +587,29 @@ main[data-up="red"] {
 .sensor-primary.offline {
   color: var(--muted);
 }
+/* On is a filled disc, off the bare lines, not known a stroke through them. */
+.state-icon {
+  box-sizing: border-box;
+  width: 26px;
+  height: 26px;
+  padding: 5px;
+  border-radius: 50%;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.state-icon.on {
+  stroke: #fff;
+  background: var(--accent);
+}
+.state-icon.alarm {
+  background: var(--off);
+}
+.state-icon.unknown {
+  opacity: 0.5;
+}
 .sensor-rest {
   min-height: 1.4em;
   font-size: 10px;
@@ -670,6 +693,21 @@ main[data-up="red"] {
   margin-left: 0;
   font-size: inherit;
   color: inherit;
+}
+/* A state is its icon alone, on a round plate. */
+.plan-pin.state {
+  padding: 1px;
+  border-radius: 50%;
+  line-height: 0;
+}
+.plan-pin .state-icon {
+  width: 20px;
+  height: 20px;
+  padding: 4px;
+}
+.plan-pin .state-icon.off,
+.plan-pin .state-icon.unknown {
+  stroke: #6e6e73;
 }
 .plan-pin.offline {
   opacity: 0.6;

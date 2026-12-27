@@ -10,14 +10,7 @@
     "groups": {
       "description": "Groups items may belong to, in display order.",
       "type": "array",
-      "items": {
-        "type": "object",
-        "required": ["id", "name"],
-        "properties": {
-          "id": { "$ref": "../common/schema.json#/$defs/Id" },
-          "name": { "$ref": "../common/schema.json#/$defs/Name" }
-        }
-      }
+      "items": { "$ref": "../common/schema.json#/$defs/Group" }
     },
     "items": {
       "description": "Measurements in display order. ids, and refs other than null, are unique.",

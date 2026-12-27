@@ -262,8 +262,8 @@ again after a restart, so wiping a host loses nothing this program owns.
 How it works: architecture, sections 5, 6 and 9.
 
 - **Every sample is a kind.** A kind is a contract for one domain of data
-  (`homedash.weather`, `calendar`, `quote`, `sensor`, `news`, `layout`, later
-  `switch`), or a plugin's own, named `<plugin>.<kind>`: collection metadata plus
+  (`homedash.weather`, `calendar`, `quote`, `sensor`, `binary`, `news`,
+  `layout`), or a plugin's own, named `<plugin>.<kind>`: collection metadata plus
   an `items` array with unique `id`s, in display order. Nothing else enters the
   summary cache. A detail contract (`homedash.bars`) has the same shape but is not
   a source kind.
@@ -450,6 +450,7 @@ something without a row adds the row and its owner in the same change.
 | Pick one of a few options | `Segmented`, `RangeSwitch` | another button group |
 | Cut daily bars to a range | `rangeCloses` and `ranges` | a second range list |
 | Format a price or a change | `formatPrice`, `formatChange` | `Intl.NumberFormat` for prices elsewhere |
+| Show something on or off | `StateIcon` | another icon or a word for it |
 | Colour a temperature | `warmthOf` | another scale of colours |
 | Format a measurement and its unit | `readingFormat`, `shortUnit` | `Intl.NumberFormat` for readings elsewhere |
 | Tell whether a reading is a temperature | `temperatureOf` | a check of `quantity` in a widget |

@@ -90,6 +90,7 @@ export interface Catalog {
   sensor: { offline: string };
   placeholder: { building: string };
   list: { more: string; start: string };
+  state: { on: string; off: string; unknown: string };
   floorplan: {
     alt: string;
     noReading: string;

@@ -1,0 +1,57 @@
+{
+  "contract": "homedash.binary",
+  "contract_version": 1,
+  "data_version": "1",
+  "observed_at": null,
+  "max_silence_seconds": null,
+  "data": {
+    "groups": [
+      {
+        "id": "living",
+        "name": "Living room"
+      },
+      {
+        "id": "hall",
+        "name": "Hall"
+      }
+    ],
+    "items": [
+      {
+        "id": "lamp",
+        "name": "Lamp",
+        "group": "living",
+        "what": "light",
+        "on": true,
+        "updated_at": null,
+        "ref": null
+      },
+      {
+        "id": "fan",
+        "name": "Fan",
+        "group": "living",
+        "what": "outlet",
+        "on": false,
+        "updated_at": null,
+        "ref": null
+      },
+      {
+        "id": "hall-light",
+        "name": "Hall light",
+        "group": "hall",
+        "what": "light",
+        "on": true,
+        "updated_at": null,
+        "ref": "light.hall"
+      },
+      {
+        "id": "leak",
+        "name": "Leak",
+        "group": "hall",
+        "what": "moisture",
+        "on": null,
+        "updated_at": null,
+        "ref": null
+      }
+    ]
+  }
+}

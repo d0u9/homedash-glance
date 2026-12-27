@@ -1,8 +1,11 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { catalogFor } from "../i18n/catalog";
+import type { BinaryState } from "../kinds/binary";
 import type { Measurement } from "../kinds/sensor";
+import { floorplan, PinView } from "./floorplan";
 import { warmthOf } from "./heat";
+import { StateIcon } from "./StateIcon";
 import { SensorList, spineOf } from "./sensors";
 
 const item = (
@@ -99,4 +102,87 @@ it("colours a group's line by its temperatures, and leaves it plain without one 
   expect(spineOf([[item("c-humidity", "Desk", "hall", 40)]], colors)).not.toContain("rgb");
   expect(spineOf([[item("a-temperature", "Desk", "hall", null)]], colors)).not.toContain("rgb");
   expect(spineOf([[item("a-temperature", "Desk", "hall", 20)]], undefined)).not.toContain("rgb");
+  expect(spineOf([], colors)).toBe("var(--line)");
+});
+
+const state = (id: string, group: string | null, on: boolean | null, what = "switch") =>
+  ({ id, name: id, group, what, on, updated_at: null, ref: null }) satisfies BinaryState;
+
+it("lists what is on or off after its room's sensors, and rooms that only have such", () => {
+  const html = renderToStaticMarkup(
+    <SensorList
+      data={{
+        groups: [{ id: "hall", name: "Hall" }],
+        items: [item("a-temperature", "Desk", "hall", 20), item("b-humidity", "Loose", null, 40)],
+      }}
+      states={{
+        groups: [
+          { id: "hall", name: "Hall" },
+          { id: "attic", name: "Attic" },
+        ],
+        items: [
+          state("fan", "hall", false),
+          state("lamp", "attic", true),
+          state("leak", "attic", null),
+        ],
+      }}
+      text={catalogFor("en")}
+    />,
+  );
+  const names = [...html.matchAll(/<p class="sensor-name">(.*?)<\/p>/g)].map(([, p]) =>
+    (p ?? "").replace(/<[^>]+>/g, ""),
+  );
+  expect(names).toEqual(["Hall Desk", "fan", "Attic lamp", "leak", "Loose"]);
+  const titles = [...html.matchAll(/<title>(.*?)<\/title>/g)].map(([, t]) => t);
+  expect(titles).toEqual(["fan · off", "lamp · on", "leak · not known"]);
+});
+
+it("tells on, off and not known apart by shape, and a trouble by its colour too", () => {
+  const icon = (on: boolean | null, what: string) => {
+    const html = renderToStaticMarkup(
+      <StateIcon state={state("x", null, on, what)} text={catalogFor("en")} />,
+    );
+    return [html.match(/class="state-icon ([^"]*)"/)?.[1], html.split("<path").length - 1];
+  };
+  expect([icon(true, "switch"), icon(false, "switch"), icon(null, "switch")]).toEqual([
+    ["on", 1],
+    ["off", 1],
+    ["unknown", 2],
+  ]);
+  expect([icon(true, "moisture"), icon(false, "moisture")]).toEqual([
+    ["on alarm", 1],
+    ["off", 1],
+  ]);
+  expect(icon(true, "carbon-monoxide")[0]).toBe("on alarm");
+  // A word it has no icon for is shown all the same.
+  expect(icon(true, "constructor")).toEqual(["on", 1]);
+});
+
+it("lists what is on or off beside the plan before any reading has come", () => {
+  const some = (value: unknown) => ({ hasValue: true, value, freshness: "fresh" as const });
+  const drawn = floorplan.render(
+    {},
+    {
+      layout: some({ floorplan: { file: "plan.svg", width: 10, height: 10 }, items: [] }),
+      readings: { hasValue: false, freshness: "empty" },
+      states: some({ groups: [], items: [state("lamp", null, true)] }),
+    },
+    { text: catalogFor("en"), size: "xlarge" } as Parameters<typeof floorplan.render>[2],
+  );
+  if (!drawn.ok) throw new Error(drawn.error);
+  expect(renderToStaticMarkup(drawn.value)).toContain("<title>lamp · on</title>");
+});
+
+it("calls a state on the plan what its marker does, and says which refs nothing carries", () => {
+  const pin = {
+    marker: { id: "a", name: "Corner", x: 0, y: 0, refs: ["x", "gone"] as [string, string] },
+    name: "Corner",
+    primary: undefined,
+    state: state("lamp", null, true),
+    missing: ["gone"],
+  };
+  const html = renderToStaticMarkup(
+    <PinView pin={pin} at={{ left: 0, top: 0 }} text={catalogFor("en")} />,
+  );
+  expect(html).toContain("<title>Corner · no reading for gone · on</title>");
 });

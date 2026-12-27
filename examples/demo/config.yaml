@@ -27,6 +27,7 @@ sources:
   macro: {contract: homedash.quote, pull: {connection: demo, path: /samples/quote-macro.json, interval: 30s}}
   news: {contract: homedash.news, pull: {connection: demo, path: /samples/news.json, interval: 5m}}
   sensors: {contract: homedash.sensor, pull: {connection: demo, path: /samples/sensor.json, interval: 30s}}
+  states: {contract: homedash.binary, pull: {connection: demo, path: /samples/binary.json, interval: 30s}}
   floorplan: {contract: homedash.layout, file: {name: layout.json}}
 
 # The floor plan's image and layout. The layout is what a layout editor
@@ -65,7 +66,7 @@ dashboard:
               wall_shade: 160
               line_shade: 190
               colors: [{at: 10, color: "#4a90d9"}, {at: 20, color: "#7bc47f"}, {at: 30, color: "#e0533d"}]
-          bindings: {layout: {source: floorplan}, readings: {source: sensors}}
+          bindings: {layout: {source: floorplan}, readings: {source: sensors}, states: {source: states}}
         - {type: weather, title: Weather, size: large, phone_order: 2, bindings: {data: {source: weather}}}
         - {type: markets, title: Stocks, size: large, phone_order: 3, bindings: {data: {source: stocks}}}
         - {type: placeholder, title: Servers, size: large, phone_order: 6}
@@ -76,7 +77,7 @@ dashboard:
       pages:
         - widgets:
             - {type: weather, title: Weather, size: xlarge, bindings: {data: {source: weather}}}
-            - {type: floorplan, title: Home, size: xlarge, bindings: {layout: {source: floorplan}, readings: {source: sensors}}}
+            - {type: floorplan, title: Home, size: xlarge, bindings: {layout: {source: floorplan}, readings: {source: sensors}, states: {source: states}}}
             - {type: calendar, title: Calendar, size: large, bindings: {data: {source: calendar}}}
             - {type: markets, title: Rates and commodities, size: large, options: {pairs: true}, bindings: {data: {source: macro}}}
             - {type: markets, title: Stocks, size: large, bindings: {data: {source: stocks}}}

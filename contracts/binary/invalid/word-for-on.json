@@ -1,0 +1,19 @@
+{
+  "groups": [
+    {
+      "id": "hall",
+      "name": "Hall"
+    }
+  ],
+  "items": [
+    {
+      "id": "lamp",
+      "name": "Lamp",
+      "group": "hall",
+      "what": "switch",
+      "on": "on",
+      "updated_at": "2026-01-05T03:20:00Z",
+      "ref": "switch.lamp"
+    }
+  ]
+}

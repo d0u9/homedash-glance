@@ -90,6 +90,7 @@ export const en: Catalog = {
   sensor: { offline: "offline" },
   placeholder: { building: "Under construction" },
   list: { more: "More ↓", start: "Back to top ↑" },
+  state: { on: "on", off: "off", unknown: "not known" },
   floorplan: {
     alt: "Floor plan",
     noReading: "no data",

@@ -42,18 +42,22 @@ export interface HomedashSensor {
   /**
    * Groups items may belong to, in display order.
    */
-  groups: {
-    /**
-     * A stable identifier: lower-case letters, digits and hyphens. It never changes for the same thing.
-     */
-    id: string;
-    /**
-     * Text shown to people as the thing's name, in the producer's chosen language.
-     */
-    name: string;
-  }[];
+  groups: Group[];
   /**
    * Measurements in display order. ids, and refs other than null, are unique.
    */
   items: Measurement[];
+}
+/**
+ * What items may belong to, such as a room: an item's group names its id.
+ */
+export interface Group {
+  /**
+   * A stable identifier: lower-case letters, digits and hyphens. It never changes for the same thing.
+   */
+  id: string;
+  /**
+   * Text shown to people as the thing's name, in the producer's chosen language.
+   */
+  name: string;
 }
