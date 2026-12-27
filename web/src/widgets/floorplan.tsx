@@ -1,13 +1,21 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { fileURL } from "../data/protocol";
 import { type Catalog, fill } from "../i18n/catalog";
 import type { HomedashLayout, Marker } from "../kinds/layout";
 import type { HomedashSensor, Measurement } from "../kinds/sensor";
+import {
+  type Cells,
+  cellsOf,
+  type HeatPoint,
+  type HeatSettings,
+  paint,
+  wrongSetting,
+} from "./heat";
 import { InputStatus } from "./InputStatus";
 import { ScrollList } from "./ScrollList";
-import { SensorList } from "./sensors";
+import { readingFormat, SensorList, shortUnit, temperatureOf } from "./sensors";
 import { spread } from "./spread";
-import { defineWidget, kindData, type WidgetProps } from "./types";
+import { defineWidget, kindData, type Parsed, type WidgetProps } from "./types";
 
 export interface Size {
   width: number;
@@ -34,7 +42,6 @@ export interface Pin {
   marker: Marker;
   name: string;
   primary: Measurement | undefined;
-  secondary: Measurement[];
   missing: string[]; // refs no measurement carries
 }
 
@@ -48,14 +55,10 @@ export function pins(layout: HomedashLayout, sensors: HomedashSensor | undefined
       marker,
       name: marker.name ?? primary?.name ?? marker.refs[0],
       primary,
-      secondary: marker.refs.slice(1).flatMap((r) => byRef.get(r) ?? []),
       missing: marker.refs.filter((r) => !byRef.has(r)),
     };
   });
 }
-
-// A marker shows its primary reading and up to two more.
-const visibleReadings = 3;
 
 // useBoxSize tracks an element's content size.
 function useBoxSize() {
@@ -80,16 +83,12 @@ function useBoxSize() {
   return { ref, size };
 }
 
-// A pin has no room for the scale's letter, and homedash.sensor fixes it to
-// °C. The list beside the plan shows the unit in full.
-const pinUnit = (unit: string) => (unit === "°C" ? "°" : unit);
-
 function Reading({ m, text }: { m: Measurement; text: Catalog }) {
-  const value = new Intl.NumberFormat(text.locale, { maximumFractionDigits: 1 });
+  const value = readingFormat(text.locale);
   return (
-    <span className="plan-reading" data-quantity={m.quantity}>
+    <span className="plan-reading">
       {m.value === null ? "–" : value.format(m.value)}
-      <span className="unit">{pinUnit(m.unit)}</span>
+      <span className="unit">{shortUnit(m.unit)}</span>
     </span>
   );
 }
@@ -104,21 +103,70 @@ function PinView({
   text: Catalog;
 }) {
   const { primary } = pin;
-  const rest = pin.secondary.slice(0, visibleReadings - 1);
   const title = pin.missing.length
     ? `${pin.name} · ${fill(text.floorplan.unmatched, { refs: pin.missing.join(", ") })}`
     : pin.name;
   return (
     <div className={`plan-pin ${primary ? "" : "offline"}`} style={at} title={title}>
       {primary ? <Reading m={primary} text={text} /> : text.floorplan.noReading}
-      {rest.length > 0 && (
-        <span className="plan-more muted small">
-          {rest.map((m) => (
-            <Reading key={m.id} m={m} text={text} />
-          ))}
-        </span>
-      )}
     </div>
+  );
+}
+
+// pixelsOf reads a loaded image; undefined where there is no canvas.
+function pixelsOf(img: HTMLImageElement): ImageData | undefined {
+  const canvas = document.createElement("canvas");
+  canvas.width = img.naturalWidth;
+  canvas.height = img.naturalHeight;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return undefined;
+  ctx.drawImage(img, 0, 0);
+  return ctx.getImageData(0, 0, canvas.width, canvas.height);
+}
+
+// heatPoints are the markers whose first reading is a temperature.
+export const heatPoints = (pinList: readonly Pin[]): HeatPoint[] =>
+  pinList.flatMap(({ marker, primary }) => {
+    const value = temperatureOf(primary);
+    return value === null ? [] : [{ x: marker.x, y: marker.y, value }];
+  });
+
+// Warmth lies over the plan, one canvas pixel a cell; the browser smooths it. The walls are
+// read again only for another image or other shades.
+function Warmth({
+  img,
+  points,
+  settings,
+  at,
+}: {
+  img: HTMLImageElement;
+  points: HeatPoint[];
+  settings: HeatSettings;
+  at: ReturnType<typeof imageRect>;
+}) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const { wall_shade, line_shade } = settings;
+  const cells = useMemo(() => {
+    const pixels = pixelsOf(img);
+    return pixels && cellsOf(pixels, { wall_shade, line_shade });
+  }, [img, wall_shade, line_shade]);
+  const key = JSON.stringify([points, settings]);
+  useLayoutEffect(() => {
+    if (!cells) return;
+    const [warm, how]: [HeatPoint[], HeatSettings] = JSON.parse(key);
+    const image = new ImageData(paint(cells, warm, how), cells.width, cells.height);
+    ref.current?.getContext("2d")?.putImageData(image, 0, 0);
+  }, [cells, key]);
+  if (!cells) return null;
+  return (
+    <canvas
+      ref={ref}
+      className="plan-warmth"
+      width={cells.width}
+      height={cells.height}
+      style={at}
+      aria-hidden
+    />
   );
 }
 
@@ -169,22 +217,24 @@ function Pins({
 function Plan({
   layout,
   pinList,
+  warmth,
   text,
 }: {
   layout: HomedashLayout;
   pinList: Pin[];
+  warmth: HeatSettings | undefined;
   text: Catalog;
 }) {
   const { ref, size } = useBoxSize();
   const { file, width, height } = layout.floorplan;
   const src = fileURL(file);
-  // What the browser made of the file: its natural size, or failed. Mismatch
+  // What the browser made of the file: the image, or none when it failed. Mismatch
   // is derived, so a layout that changes the size alone is checked again.
-  const [loaded, setLoaded] = useState<{ file: string; size?: Size }>();
+  const [loaded, setLoaded] = useState<{ file: string; img?: HTMLImageElement }>();
   const state = loaded?.file === file ? loaded : undefined;
-  const failed = state !== undefined && state.size === undefined;
-  const badSize =
-    state?.size !== undefined && (state.size.width !== width || state.size.height !== height);
+  const failed = state !== undefined && state.img === undefined;
+  const img = state?.img;
+  const badSize = img !== undefined && (img.naturalWidth !== width || img.naturalHeight !== height);
   const image = { width, height };
   const r = size.width > 0 ? imageRect(image, size) : undefined;
   return (
@@ -195,25 +245,40 @@ function Plan({
           src={src}
           alt={text.floorplan.alt}
           style={r}
-          onLoad={(e) => {
-            const { naturalWidth, naturalHeight } = e.currentTarget;
-            setLoaded({ file, size: { width: naturalWidth, height: naturalHeight } });
-          }}
+          onLoad={(e) => setLoaded({ file, img: e.currentTarget })}
           onError={() => setLoaded({ file })}
         />
       )}
-      {r && state?.size && !badSize && !failed && (
-        <Pins pinList={pinList} image={image} box={size} text={text} />
+      {r && warmth && img && !badSize && (
+        <Warmth img={img} points={heatPoints(pinList)} settings={warmth} at={r} />
       )}
+      {r && img && !badSize && <Pins pinList={pinList} image={image} box={size} text={text} />}
       {badSize && <p className="plan-error">{fill(text.floorplan.sizeMismatch, { file })}</p>}
       {failed && <p className="plan-error">{fill(text.floorplan.loadFailed, { file })}</p>}
     </div>
   );
 }
 
+interface Options {
+  warmth?: HeatSettings; // colours the plan by temperature; without it the plan is plain
+}
+
+export function parseOptions(
+  raw: Readonly<Record<string, unknown>>,
+  text: Catalog,
+): Parsed<Options> {
+  const { warmth, ...unknown } = raw;
+  const name = Object.keys(unknown)[0];
+  if (name) return { ok: false, error: fill(text.option.unknown, { name }) };
+  if (warmth === undefined) return { ok: true, value: {} };
+  const wrong = wrongSetting(warmth);
+  if (wrong) return { ok: false, error: fill(text.option.wrong, { name: `warmth.${wrong}` }) };
+  return { ok: true, value: { warmth: warmth as HeatSettings } };
+}
+
 // FloorPlan shows the plan; xlarge, wider than a plan usually is, lists
 // every reading beside it, by group.
-function FloorPlan({ inputs, text, size }: WidgetProps<Record<string, never>>) {
+function FloorPlan({ inputs, options, text, size }: WidgetProps<Options>) {
   const layoutInput = inputs.layout;
   const readingsInput = inputs.readings;
   if (!layoutInput || !readingsInput) return null;
@@ -223,11 +288,11 @@ function FloorPlan({ inputs, text, size }: WidgetProps<Record<string, never>>) {
   const wide = size === "xlarge";
   return (
     <div className={wide ? "floorplan wide" : "floorplan"}>
-      {layout && <Plan layout={layout} pinList={pinList} text={text} />}
+      {layout && <Plan layout={layout} pinList={pinList} warmth={options.warmth} text={text} />}
       {wide && readings && (
         <div className="plan-legend">
           <ScrollList text={text} className="sensor-groups">
-            <SensorList data={readings} text={text} />
+            <SensorList data={readings} text={text} colors={options.warmth?.colors} />
           </ScrollList>
         </div>
       )}
@@ -241,6 +306,6 @@ export const floorplan = defineWidget({
   type: "floorplan",
   sizes: ["large", "xlarge"],
   inputs: { layout: "homedash.layout", readings: "homedash.sensor" },
-  parseOptions: () => ({ ok: true, value: {} }),
+  parseOptions,
   Component: FloorPlan,
 });

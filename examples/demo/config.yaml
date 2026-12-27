@@ -52,7 +52,20 @@ dashboard:
   pages:
     - widgets:
         - {type: calendar, title: Today, size: xlarge, phone_order: 1, options: {months: months}, bindings: {data: {source: calendar}, weather: {source: weather}}}
-        - {type: floorplan, title: Home, size: xlarge, phone_order: 5, bindings: {layout: {source: floorplan}, readings: {source: sensors}}}
+        # warmth colours the plan by temperature: how far colour goes, as a part of its width;
+        # how dark a wall and a line are drawn, 0 to 255; and the colours, rising. Leave it
+        # out for a plain plan.
+        - type: floorplan
+          title: Home
+          size: xlarge
+          phone_order: 5
+          options:
+            warmth:
+              reach: 0.4
+              wall_shade: 160
+              line_shade: 190
+              colors: [{at: 10, color: "#4a90d9"}, {at: 20, color: "#7bc47f"}, {at: 30, color: "#e0533d"}]
+          bindings: {layout: {source: floorplan}, readings: {source: sensors}}
         - {type: weather, title: Weather, size: large, phone_order: 2, bindings: {data: {source: weather}}}
         - {type: markets, title: Stocks, size: large, phone_order: 3, bindings: {data: {source: stocks}}}
         - {type: placeholder, title: Servers, size: large, phone_order: 6}

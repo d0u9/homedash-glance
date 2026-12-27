@@ -17,6 +17,7 @@ export const zhCN: Catalog = {
     integerRange: "options.{name} 须为 {min} 到 {max} 的整数",
     string: "options.{name} 须为字符串",
     boolean: "options.{name} 须为 true 或 false",
+    wrong: "options.{name} 缺失或有误",
     unknown: "此组件没有选项 options.{name}",
   },
   pluginVersion: "插件 API {plugin} 与宿主 API {host} 不匹配。",

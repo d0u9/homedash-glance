@@ -1,5 +1,6 @@
 import type { Catalog } from "../i18n/catalog";
 import type { HomedashSensor, Measurement } from "../kinds/sensor";
+import { type Stop, warmthOf } from "./heat";
 import { InputStatus } from "./InputStatus";
 import { ScrollList } from "./ScrollList";
 import { defineWidget, kindData, type WidgetProps } from "./types";
@@ -29,52 +30,120 @@ export function sensorsOf(items: readonly Measurement[]): Measurement[][] {
   return names.map((name) => items.filter((m) => m.name === name));
 }
 
-// Row is one sensor: its name and all its readings on one line.
-function Row({ name, readings, text }: { name: string; readings: Measurement[]; text: Catalog }) {
-  const value = new Intl.NumberFormat(text.locale, { maximumFractionDigits: 1 });
-  const offline = <span className="muted small">{text.sensor.offline}</span>;
-  if (readings.every((m) => m.value === null))
-    return (
-      <div className="sensor-row offline">
-        <span>{name}</span>
-        {offline}
-      </div>
-    );
+// readingFormat writes a measurement with one decimal always, 28.0 like 28.1, so that
+// none seems less exact than the next.
+export const readingFormat = (locale: string) =>
+  new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+// shortUnit leaves out the scale's letter, as the weather does: homedash.sensor fixes
+// temperatures to °C.
+export const shortUnit = (unit: string) => (unit === "°C" ? "°" : unit);
+
+// Primary is a sensor's first reading, large: its whole number carries the meaning, so
+// the decimal and the unit stand back.
+function Primary({ m, text }: { m: Measurement; text: Catalog }) {
+  if (m.value === null) return <p className="sensor-primary offline">{"–"}</p>;
+  const parts = readingFormat(text.locale).formatToParts(m.value);
+  const point = parts.findIndex((p) => p.type === "decimal");
+  const join = (list: typeof parts) => list.map((p) => p.value).join("");
   return (
-    <div className="sensor-row">
-      <span>{name}</span>
-      <span className="sensor-values">
-        {readings.map((m) => (
-          <span key={m.id} className="sensor-value" data-quantity={m.quantity}>
-            {m.value === null ? (
-              offline
-            ) : (
-              <>
-                {value.format(m.value)}
-                <span className="unit">{m.unit}</span>
-              </>
-            )}
-          </span>
-        ))}
-      </span>
-    </div>
+    <p className="sensor-primary">
+      {join(parts.slice(0, point))}
+      <small>
+        {join(parts.slice(point))}
+        {shortUnit(m.unit)}
+      </small>
+    </p>
   );
 }
 
-// SensorList shows sensors by group, then the ungrouped ones. The floor
-// plan lists its readings with it too.
-export function SensorList({ data, text }: { data: HomedashSensor; text: Catalog }) {
+// Row is one sensor: its name with the smaller readings under it, and its first reading
+// large at the end.
+function Row({
+  room,
+  readings,
+  text,
+}: {
+  room: string | null;
+  readings: Measurement[];
+  text: Catalog;
+}) {
+  const [first, ...rest] = readings;
+  if (!first) return null;
+  const value = readingFormat(text.locale);
+  const offline = readings.every((m) => m.value === null);
+  return (
+    <li className="sensor-row">
+      <p className="sensor-name">
+        {room !== null && room !== first.name && <span className="muted">{room} </span>}
+        {first.name}
+      </p>
+      <Primary m={first} text={text} />
+      {(offline || rest.length > 0) && (
+        <p className="sensor-rest">
+          {offline
+            ? text.sensor.offline
+            : rest.map((m) => (
+                <span key={m.id}>
+                  {m.value === null ? "–" : value.format(m.value)}
+                  {shortUnit(m.unit)}
+                </span>
+              ))}
+        </p>
+      )}
+    </li>
+  );
+}
+
+// temperatureOf is a reading in °C, null when it is of something else or has no value.
+export const temperatureOf = (m: Measurement | undefined): number | null =>
+  m?.quantity === "temperature" ? m.value : null;
+
+// spineOf is a group's line: how warm its sensors are, from the first to the last, in the
+// colours of the plan. Without a temperature or colours it is plain.
+export function spineOf(
+  sensorList: readonly Measurement[][],
+  colors: readonly Stop[] | undefined,
+): string {
+  const spine = sensorList.map(([m]) => {
+    const t = temperatureOf(m);
+    return colors && t !== null ? `rgb(${warmthOf(t, colors).join(", ")})` : "var(--line)";
+  });
+  return `linear-gradient(${[...spine, ...spine.slice(-1)].join(", ")})`;
+}
+
+// SensorList shows the sensors of each group beside one line, then the ungrouped ones. The
+// group's name stands before its first sensor's. The floor plan lists its readings with
+// it too.
+export function SensorList({
+  data,
+  text,
+  colors,
+}: {
+  data: HomedashSensor;
+  text: Catalog;
+  colors?: readonly Stop[] | undefined;
+}) {
   return (
     <>
-      {sections(data).map((s) => (
-        <div key={s.id} className={s.name ? "sensor-group named" : "sensor-group"}>
-          {s.name && <h3>{s.name}</h3>}
-          {sensorsOf(s.items).map((readings) => {
-            const name = readings[0]?.name ?? "";
-            return <Row key={name} name={name} readings={readings} text={text} />;
-          })}
-        </div>
-      ))}
+      {sections(data).map((s) => {
+        const list = sensorsOf(s.items);
+        return (
+          <div key={s.id} className="sensor-group">
+            <span className="sensor-spine" style={{ background: spineOf(list, colors) }} />
+            <ul>
+              {list.map((readings, i) => (
+                <Row
+                  key={readings[0]?.id}
+                  room={i === 0 ? s.name : null}
+                  readings={readings}
+                  text={text}
+                />
+              ))}
+            </ul>
+          </div>
+        );
+      })}
     </>
   );
 }

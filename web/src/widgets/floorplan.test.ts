@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
-import type { HomedashLayout } from "../kinds/layout";
+import { catalogFor } from "../i18n/catalog";
+import type { HomedashLayout, Marker } from "../kinds/layout";
 import type { HomedashSensor } from "../kinds/sensor";
-import { markerAt, pins, type Size } from "./floorplan";
+import { heatPoints, markerAt, parseOptions, pins, type Size } from "./floorplan";
 
 interface Vectors {
   cases: {
@@ -52,16 +53,55 @@ test("pins match refs, keep refs order and list the missing", () => {
   const [a, b] = pins(layout, sensors);
   if (!a || !b) throw new Error("two pins expected");
   expect(a.primary?.id).toBe("h");
-  expect(a.secondary.map((r) => r.id)).toEqual(["t"]);
   expect(a.missing).toEqual(["s.gone"]);
   expect(a.name).toBe("H");
   expect(b.primary).toBeUndefined();
-  expect(b.secondary).toEqual([]);
   const [partial] = pins(layout, { groups: [], items: [m("t", "s.t")] });
   if (!partial) throw new Error("missing pin");
   expect(partial.primary).toBeUndefined();
   expect(partial.name).toBe("s.h");
-  expect(partial.secondary.map((r) => r.id)).toEqual(["t"]);
   expect(b.name).toBe("Hall");
   expect(pins(layout, undefined)[0]?.name).toBe("s.h");
+});
+
+test("only a marker whose first reading is a temperature warms the plan", () => {
+  const m = (ref: string, quantity: string, value: number | null) => ({
+    id: ref,
+    name: ref,
+    group: null,
+    quantity,
+    unit: quantity === "humidity" ? "%" : "°C",
+    value,
+    updated_at: null,
+    ref,
+  });
+  const marker = (ref: string): Marker => ({
+    id: ref,
+    name: null,
+    x: 0.25,
+    y: 0.5,
+    refs: [ref, "damp"],
+  });
+  const layout: HomedashLayout = {
+    floorplan: { file: "plan.svg", width: 10, height: 10 },
+    items: ["warm", "damp", "lost", "gone"].map(marker),
+  };
+  const items = [
+    m("warm", "temperature", 21),
+    m("damp", "humidity", 50),
+    m("lost", "temperature", null),
+  ];
+  expect(heatPoints(pins(layout, { groups: [], items }))).toEqual([{ x: 0.25, y: 0.5, value: 21 }]);
+});
+
+test("without warmth the plan is plain, and a wrong setting is named", () => {
+  const text = catalogFor("en");
+  expect(parseOptions({}, text)).toEqual({ ok: true, value: {} });
+  const warmth = { reach: 1, wall_shade: 1, line_shade: 2, colors: [{ at: 1, color: "#ffffff" }] };
+  expect(parseOptions({ warmth }, text)).toEqual({ ok: true, value: { warmth } });
+  expect(parseOptions({ warmth: { ...warmth, reach: 0 } }, text)).toEqual({
+    ok: false,
+    error: "options.warmth.reach is missing or wrong",
+  });
+  expect(parseOptions({ heat: 1 }, text).ok).toBe(false);
 });

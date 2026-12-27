@@ -32,7 +32,7 @@ export interface Catalog {
   wrongSize: string; // {type} {size} {sizes}
   missingBinding: string; // {name}
   configError: string; // {message}
-  option: { integerRange: string; string: string; boolean: string; unknown: string }; // {name} {min} {max}
+  option: { integerRange: string; string: string; boolean: string; unknown: string; wrong: string }; // {name} {min} {max}
   widgetFailed: string;
   pluginVersion: string;
   pluginsFailed: string;

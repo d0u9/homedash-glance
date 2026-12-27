@@ -18,11 +18,6 @@
   --accent: #0071e3;
   --up: #30a46c;
   --down: #e5484d;
-  /* Readings by quantity; one without a colour keeps the text colour. */
-  --q-temperature: #b83200;
-  --q-humidity: #0057b8;
-  --q-pressure: #7135a8;
-  --q-co2: #1c6b3a;
   --off: #e5484d;
   --warn: #b26a00;
   /* The system font: SF Pro and PingFang SC on Apple. */
@@ -41,10 +36,6 @@
     --line: #38383a;
     --accent: #0a84ff;
     --warn: #ffb224;
-    --q-temperature: #ff9f6b;
-    --q-humidity: #6cb6ff;
-    --q-pressure: #c9a0f5;
-    --q-co2: #6fd08c;
   }
 }
 body {
@@ -534,46 +525,77 @@ main[data-up="red"] {
   vector-effect: non-scaling-stroke;
 }
 
-/* sensors */
+/* sensors: a room is one coloured line, and the reading that matters is set like the
+   weather's temperature. All else is small, so that the eye goes from number to number. */
 .sensor-groups {
   display: grid;
   align-content: start;
-  grid-gap: 10px;
-  gap: 10px;
-  font-size: var(--fs-l);
+  grid-gap: 16px;
+  gap: 16px;
 }
-.sensor-group h3 {
-  margin: 0 0 2px;
-  font-size: var(--fs-l);
-  font-weight: 600;
+.sensor-group {
+  display: grid;
+  grid-template-columns: 3px minmax(0, 1fr);
+  grid-column-gap: 12px;
+  column-gap: 12px;
 }
-/* A group's sensors stand under its name. */
-.sensor-group.named .sensor-row {
-  margin-left: 14px;
+.sensor-spine {
+  border-radius: 2px;
 }
-.sensor-group.named .sensor-row:last-child {
-  border-bottom: 0;
+.sensor-group ul {
+  display: grid;
+  grid-gap: 8px;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 .sensor-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-column-gap: 8px;
+  column-gap: 8px;
+  align-items: center;
 }
-.sensor-values {
-  display: flex;
-  flex: none;
-  gap: 8px;
+.sensor-row p {
+  margin: 0;
+  white-space: nowrap;
 }
-/* Readings line up in columns from row to row. */
-.sensor-values > .sensor-value {
-  min-width: 3.6em;
-  text-align: right;
+.sensor-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--fs-l);
+  line-height: 1.4;
 }
-.sensor-value {
-  font-weight: 600;
+.sensor-row .sensor-primary {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  font-size: var(--fs-xl);
+  font-weight: 300;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
+}
+/* Without smaller readings the name stands level with the number. */
+.sensor-row .sensor-primary:last-child {
+  grid-row: 1;
+}
+.sensor-primary small {
+  font-size: 0.5em;
+  font-weight: 400;
+  color: var(--muted);
+}
+.sensor-primary.offline {
+  color: var(--muted);
+}
+.sensor-rest {
+  min-height: 1.4em;
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.sensor-rest > span + span::before {
+  content: " · ";
 }
 
 /* news */
@@ -600,20 +622,6 @@ main[data-up="red"] {
   overflow: hidden;
 }
 
-/* Readings wear their quantity's colour, in lists and on the plan alike. */
-[data-quantity="temperature"] {
-  color: var(--q-temperature);
-}
-[data-quantity="humidity"] {
-  color: var(--q-humidity);
-}
-[data-quantity="pressure"] {
-  color: var(--q-pressure);
-}
-[data-quantity="co2"] {
-  color: var(--q-co2);
-}
-
 /* Floor plan: the image is placed by imageRect, markers by markerAt. */
 .floorplan {
   display: grid;
@@ -627,10 +635,6 @@ main[data-up="red"] {
   align-self: center;
   font-size: var(--fs-l);
 }
-.plan-legend-values {
-  display: flex;
-  gap: 8px;
-}
 .plan {
   position: relative;
   height: 100%;
@@ -638,40 +642,32 @@ main[data-up="red"] {
 .plan-image {
   position: absolute;
 }
-/* A tight plate, since a plan has little room. Its colours ignore the theme,
-   as the image under it does. What keeps text this small readable: black on
-   an opaque plate, no light weights, looser letters, and the stems left at
-   full thickness (antialiased thins them). */
+/* Over the white of the plan, under its lines. */
+.plan-warmth {
+  position: absolute;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+/* A small label with the first reading. Its colours ignore the theme, as the image under
+   it does. What keeps text this small readable: an opaque plate, no light weights, looser
+   letters, and the stems left at full thickness (antialiased thins them). */
 .plan-pin {
-  --q-temperature: #b83200;
-  --q-humidity: #0057b8;
-  --q-pressure: #7135a8;
-  --q-co2: #1c6b3a;
   position: absolute;
   transform: translate(-50%, -50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   white-space: nowrap;
-  font-size: 10px;
-  line-height: 1.15;
+  font-size: 11px;
+  line-height: 1.4;
   letter-spacing: 0.02em;
   -webkit-font-smoothing: auto;
-  color: #000;
-  background: #eef2f7;
-  border-radius: 3px;
-  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.25);
-  padding: 1px 3px;
+  color: #1d1d1f;
+  background: #fff;
+  border-radius: 9px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.22);
+  padding: 1px 6px;
   font-variant-numeric: tabular-nums;
 }
-.plan-pin .plan-more {
-  font-size: inherit;
-  color: inherit;
-}
-.plan-pin .plan-more .plan-reading {
-  font-weight: 500;
-}
 .plan-pin .unit {
+  margin-left: 0;
   font-size: inherit;
   color: inherit;
 }
@@ -680,10 +676,6 @@ main[data-up="red"] {
 }
 .plan-reading {
   font-weight: 600;
-}
-.plan-more {
-  display: flex;
-  gap: 0.5rem;
 }
 .plan-error {
   position: absolute;
@@ -1090,17 +1082,11 @@ main[data-up="red"] {
   padding-top: calc(16px + 11px * 1.6 + 8px - 8px);
   font-size: var(--fs-l);
 }
-.card[data-widget="floorplan"] .sensor-groups {
-  gap: 8px;
-}
 .sensors {
   display: flex;
   flex-direction: column;
   min-height: 0;
   height: 100%;
-}
-.card[data-widget="floorplan"] .sensor-row {
-  padding: 3px 0;
 }
 /* placeholder */
 .placeholder {

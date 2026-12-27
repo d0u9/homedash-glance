@@ -450,6 +450,9 @@ something without a row adds the row and its owner in the same change.
 | Pick one of a few options | `Segmented`, `RangeSwitch` | another button group |
 | Cut daily bars to a range | `rangeCloses` and `ranges` | a second range list |
 | Format a price or a change | `formatPrice`, `formatChange` | `Intl.NumberFormat` for prices elsewhere |
+| Colour a temperature | `warmthOf` | another scale of colours |
+| Format a measurement and its unit | `readingFormat`, `shortUnit` | `Intl.NumberFormat` for readings elsewhere |
+| Tell whether a reading is a temperature | `temperatureOf` | a check of `quantity` in a widget |
 | Compare secrets and signatures | `hmac.Equal` | `==` on secrets |
 | Logging | the injected `*slog.Logger`, built by `newLogger` | `log`, `fmt` to stderr or slog's global logger |
 | Tests that use time | `testing/synctest` | `time.Sleep` in tests |

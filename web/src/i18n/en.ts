@@ -15,6 +15,7 @@ export const en: Catalog = {
     integerRange: "options.{name} must be an integer from {min} to {max}",
     string: "options.{name} must be a string",
     boolean: "options.{name} must be true or false",
+    wrong: "options.{name} is missing or wrong",
     unknown: "options.{name} is not an option of this widget",
   },
   pluginVersion: "Plugin API {plugin} does not match host API {host}.",
