@@ -233,6 +233,24 @@ function Pins({
   );
 }
 
+// useImage loads a file into an image that is never on the page: undefined while it does,
+// without an img when it failed. WebKit gives as the natural size of an SVG on the page the
+// one it is drawn at, so neither its size nor its pixels are read from there.
+function useImage(file: string): { img?: HTMLImageElement } | undefined {
+  const [loaded, setLoaded] = useState<{ file: string; img?: HTMLImageElement }>();
+  useEffect(() => {
+    const img = new Image();
+    img.onload = () => setLoaded({ file, img });
+    img.onerror = () => setLoaded({ file });
+    img.src = fileURL(file);
+    return () => {
+      img.onload = null;
+      img.onerror = null;
+    };
+  }, [file]);
+  return loaded?.file === file ? loaded : undefined;
+}
+
 function Plan({
   layout,
   pinList,
@@ -246,28 +264,16 @@ function Plan({
 }) {
   const { ref, size } = useBoxSize();
   const { file, width, height } = layout.floorplan;
-  const src = fileURL(file);
-  // What the browser made of the file: the image, or none when it failed. Mismatch
-  // is derived, so a layout that changes the size alone is checked again.
-  const [loaded, setLoaded] = useState<{ file: string; img?: HTMLImageElement }>();
-  const state = loaded?.file === file ? loaded : undefined;
+  const state = useImage(file);
   const failed = state !== undefined && state.img === undefined;
   const img = state?.img;
+  // Derived, so a layout that changes the size alone is checked again.
   const badSize = img !== undefined && (img.naturalWidth !== width || img.naturalHeight !== height);
   const image = { width, height };
   const r = size.width > 0 ? imageRect(image, size) : undefined;
   return (
     <div className="plan" ref={ref}>
-      {r && (
-        <img
-          className="plan-image"
-          src={src}
-          alt={text.floorplan.alt}
-          style={r}
-          onLoad={(e) => setLoaded({ file, img: e.currentTarget })}
-          onError={() => setLoaded({ file })}
-        />
-      )}
+      {r && img && <img className="plan-image" src={img.src} alt={text.floorplan.alt} style={r} />}
       {r && warmth && img && !badSize && (
         <Warmth img={img} points={heatPoints(pinList)} settings={warmth} at={r} />
       )}
