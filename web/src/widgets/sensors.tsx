@@ -1,5 +1,5 @@
 import { type ColorStop, colorAt } from "../chart/colors";
-import { type Catalog, fill } from "../i18n/catalog";
+import { type Catalog, fill, nameOf } from "../i18n/catalog";
 import type { BinaryState, HomedashBinary } from "../kinds/binary";
 import type { HomedashSensor, Measurement } from "../kinds/sensor";
 import { InputStatus } from "./InputStatus";
@@ -68,12 +68,12 @@ function Row({
         <button
           type="button"
           className="sensor-pick"
-          aria-label={fill(text.past.show, { name: first.name })}
+          aria-label={fill(text.past.show, { name: nameOf(first.name, text) })}
           aria-pressed={picked}
           onClick={() => drawn.onPick(picked ? undefined : first.id)}
         />
       )}
-      <SensorName room={room} name={first.name} />
+      <SensorName room={room} name={first.name} text={text} />
       {drawn && <Spark m={first} past={drawn} />}
       <Primary m={first} text={text} />
       {(offline || rest.length > 0) && (
@@ -105,7 +105,7 @@ function StateRow({
 }) {
   return (
     <li className="sensor-row state">
-      <SensorName room={room} name={state.name} />
+      <SensorName room={room} name={state.name} text={text} />
       <StateIcon state={state} text={text} />
     </li>
   );

@@ -78,6 +78,17 @@
             "locale": {
               "type": "string"
             },
+            "translations": {
+              "description": "The deployment's words for names in its sources' data, titles of cards and the dashboard's title: by locale, then by the text as it is written there. A text without an entry is shown as it is.",
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
             "up_color": {
               "type": "string",
               "enum": ["green", "red"]

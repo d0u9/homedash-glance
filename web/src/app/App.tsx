@@ -5,7 +5,7 @@ import { Dashboard } from "../dashboard/Dashboard";
 import type { DetailStore } from "../data/details";
 import type { ConnectionStatus, Store } from "../data/store";
 import { useDash, useServerNow } from "../data/useDash";
-import type { Catalog } from "../i18n/catalog";
+import { type Catalog, nameOf } from "../i18n/catalog";
 import type { Bootstrap } from "../plugins/loader";
 import { MarketsSite } from "../widgets/markets";
 import "./phone.css";
@@ -20,14 +20,23 @@ function forRoute(d: DashboardSpec, path: string): DashboardSpec {
 
 const localeKey = "homedash.locale";
 
-// useLocale is the language picked on this browser, or the configured one.
-function useLocale(configured: string | undefined): [string | undefined, (l: string) => void] {
+// localeOf is the page's language: the one picked on this browser, else the configured one,
+// else the browser's own.
+export const localeOf = (picked: string | null, configured: string | undefined, own: string) =>
+  picked ?? configured ?? own;
+
+// titleOf is the browser tab's title in the page's language; undefined leaves the one it has.
+export const titleOf = (title: string | undefined, text: Catalog) =>
+  title ? nameOf(title, text) : undefined;
+
+// useLocale is the page's language and what picks another, which this browser keeps.
+function useLocale(configured: string | undefined): [string, (l: string) => void] {
   const [picked, setPicked] = useState(() => localStorage.getItem(localeKey));
   const pick = (l: string) => {
     localStorage.setItem(localeKey, l);
     setPicked(l);
   };
-  return [picked ?? configured, pick];
+  return [localeOf(picked, configured, navigator.language), pick];
 }
 
 // notice is the line above the page: the connection's trouble first, then
@@ -50,7 +59,10 @@ export function App({ store, details, plugins }: AppProps) {
   const serverNow = useServerNow(state.clockOffsetMs);
   const { dashboard, client, sources, markets, details: served } = state.config;
   const [locale, setLocale] = useLocale(client?.locale);
-  const text = useMemo(() => plugins.catalog(locale), [plugins, locale]);
+  const text = useMemo(
+    () => plugins.catalog(locale, client?.translations),
+    [plugins, locale, client?.translations],
+  );
   const phone = usePhone();
   const contracts = useMemo(
     () => Object.fromEntries(Object.entries(sources ?? {}).map(([id, s]) => [id, s.contract])),
@@ -58,9 +70,10 @@ export function App({ store, details, plugins }: AppProps) {
   );
   const detailOf = (contract: string) =>
     Object.entries(served ?? {}).find(([, d]) => d.contract === contract)?.[0];
+  const title = titleOf(dashboard?.title, text);
   useEffect(() => {
-    if (dashboard?.title) document.title = dashboard.title;
-  }, [dashboard?.title]);
+    if (title) document.title = title;
+  }, [title]);
   return (
     <main
       lang={text.locale}

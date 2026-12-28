@@ -3,7 +3,7 @@ import { type BindingResult, resolveBinding } from "../binding/resolve";
 import type { WidgetSpec } from "../config/types";
 import { freshness } from "../data/freshness";
 import type { SourceDTO } from "../data/protocol";
-import { type Catalog, fill } from "../i18n/catalog";
+import { type Catalog, fill, nameOf } from "../i18n/catalog";
 import type { WidgetRegistry } from "./registry";
 import type { RenderContext } from "./types";
 
@@ -33,7 +33,7 @@ export function WidgetHost({ spec, text, area, ...rest }: HostProps) {
       data-stale={stale || undefined}
       style={{ gridArea: area }}
     >
-      {spec.title && <h2>{spec.title}</h2>}
+      {spec.title && <h2>{nameOf(spec.title, text)}</h2>}
       <Boundary text={text}>
         <WidgetBody spec={spec} text={text} area={area} {...rest} />
       </Boundary>

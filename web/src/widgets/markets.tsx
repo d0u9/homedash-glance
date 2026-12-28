@@ -8,7 +8,7 @@ import { RangeSwitch } from "../components/RangeSwitch";
 import { Segmented } from "../components/Segmented";
 import { SwapButton } from "../components/SwapButton";
 import type { DetailState } from "../data/details";
-import { type Catalog, fill } from "../i18n/catalog";
+import { type Catalog, fill, nameOf } from "../i18n/catalog";
 import type { HomedashBars } from "../kinds/bars";
 import type { Instrument } from "../kinds/quote";
 import { directionOf, formatChange, formatPrice } from "../market/format";
@@ -122,7 +122,7 @@ function Row({ ins: raw, range, detail, canFlip, flipped, onFlip, asAmount, now,
   const way = directionOf(change, asAmount);
   const priced = raw.price !== null; // a flip loses a rate of 0, and must stay possible
   const site = useContext(MarketsSite);
-  const name = canFlip && ins.pair ? pairLabel(ins.pair) : ins.name;
+  const name = canFlip && ins.pair ? pairLabel(ins.pair) : nameOf(ins.name, text);
   return (
     <div className={priced ? "mk-row" : "mk-row unpriced"}>
       <span className="mk-title">

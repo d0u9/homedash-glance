@@ -314,3 +314,27 @@ it("marks a share only from the limits it is given", () => {
     "server-share full",
   ]);
 });
+
+it("shows machines, parts, checks and what the catalog does not know by the deployment's words", () => {
+  const items = [
+    reading("host-a", "Attic", "noise", "dB", 30),
+    reading("host-a", "Case", "temperature", "°C", 31),
+  ];
+  const states = [
+    state("host-a", "Raid", "problem", true),
+    state("host-a", "Clk", "problem", null),
+  ];
+  const words = { Attic: "Loft", Case: "Housing", noise: "Loudness", Raid: "Array", Clk: "Time" };
+  const own = { columns: ["noise"], facts: ["Case"], limits: {} };
+  const named = catalogFor("en", { en: words });
+  const machines = machinesOf({ groups, items }, { groups, items: states });
+  const verdict = verdictOf(machines, own, true);
+  if (!verdict) throw Error("no verdict");
+  const band = renderToStaticMarkup(<HealthBand verdict={verdict} text={named} />);
+  const list = renderToStaticMarkup(
+    <ServerList machines={machines} options={own} open="host-a" onOpen={() => {}} text={named} />,
+  );
+  for (const word of ["Loft", "Array", "Time"]) expect(band).toContain(word);
+  for (const word of Object.values(words)) expect(list).toContain(word);
+  for (const word of Object.keys(words)) expect(band + list).not.toContain(word);
+});

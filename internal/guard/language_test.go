@@ -19,7 +19,8 @@ var chineseAllowed = []string{
 	"examples/demo/samples/calendar.json",               // the same, for the demo
 	"examples/demo/samples/months/",                     // the demo's calendar months detail
 	"web/src/kinds/calendar.ts",                         // generated from the calendar schema
-	"web/src/widgets/calendar.tsx",                      // comments quoting lunar names
+	"web/src/i18n/lunar.ts",                             // the names of lunar months and days
+	"web/src/i18n/lunar.test.ts",                        // the same
 	"web/src/widgets/calendar.test.ts",                  // lunar and holiday cases
 	"web/src/i18n/zh-CN.ts",                             // the zh-CN catalog
 	"web/src/i18n/catalog.test.ts",                      // locale selection

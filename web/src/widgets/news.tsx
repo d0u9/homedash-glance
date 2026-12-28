@@ -1,3 +1,4 @@
+import { nameOf } from "../i18n/catalog";
 import { ago } from "../i18n/time";
 import { InputStatus } from "./InputStatus";
 import { defineWidget, kindData, type WidgetProps } from "./types";
@@ -20,7 +21,7 @@ function News({ inputs, now, text }: WidgetProps<Record<string, never>>) {
             <span>{n.title}</span>
           )}
           <span className="muted small">
-            {n.source}
+            {nameOf(n.source, text)}
             {n.published_at && ` · ${ago(n.published_at, now, text.locale)}`}
           </span>
         </div>

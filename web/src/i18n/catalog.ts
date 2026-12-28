@@ -1,3 +1,4 @@
+import type { Translations } from "../config/types";
 import { en } from "./en";
 import { zhCN } from "./zh-CN";
 
@@ -22,6 +23,9 @@ export type WeatherGroup =
 // Intl in the catalog's locale, not from here.
 export interface Catalog {
   plugins?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  // names is the deployment's table for this language, by the text as it is
+  // written in the data or the configuration. Read it through nameOf.
+  names?: Readonly<Record<string, string>>;
   locale: string;
   language: string; // the language, named in itself
   connecting: string;
@@ -58,9 +62,8 @@ export interface Catalog {
   calendar: {
     off: string;
     workday: string;
-    leap: string;
-    lunarMonths: readonly string[]; // 12 names, month 1 first
-    lunarDays: readonly string[]; // 30 names, day 1 first
+    offMark: string; // beside a day's number, where one letter fits
+    workdayMark: string;
     nextTerm: string;
     coming: string;
     today: string;
@@ -134,10 +137,41 @@ export interface Catalog {
 // The only list of catalogs. Adding a locale is one file plus one entry.
 export const catalogs: readonly Catalog[] = [en, zhCN];
 
-// catalogFor returns the catalog for a locale, falling back to English.
-export function catalogFor(locale: string | undefined): Catalog {
-  return catalogs.find((c) => c.locale === locale) ?? en;
+// matchLocale picks from locales the one wanted, else one of the same language,
+// so that zh-Hans finds zh-CN and en-AU finds en.
+export function matchLocale(
+  locales: readonly string[],
+  wanted: string | undefined,
+): string | undefined {
+  const language = (l: string | undefined) => l?.toLowerCase().split("-")[0];
+  return (
+    locales.find((l) => l.toLowerCase() === wanted?.toLowerCase()) ??
+    locales.find((l) => language(l) === language(wanted))
+  );
 }
+
+// catalogFor returns the catalog for a locale with the deployment's names in that
+// language, falling back to English.
+export function catalogFor(locale: string | undefined, translations: Translations = {}): Catalog {
+  const found = matchLocale(
+    catalogs.map((c) => c.locale),
+    locale,
+  );
+  const text = catalogs.find((c) => c.locale === found) ?? en;
+  const names = translations[matchLocale(Object.keys(translations), text.locale) ?? ""];
+  return names ? { ...text, names } : text;
+}
+
+// lookup is a table's entry for a key that comes from data.
+export const lookup = (
+  table: Readonly<Record<string, string>> | undefined,
+  key: string,
+): string | undefined => (table && Object.hasOwn(table, key) ? table[key] : undefined);
+
+// nameOf is a name from the data or the configuration in the page's language: the
+// deployment's word for it, or the name as it is.
+// ponytail: one word for one text; a text that needs two in one language needs a context.
+export const nameOf = (name: string, { names }: Catalog): string => lookup(names, name) ?? name;
 
 // fill replaces each {name} in template with params[name].
 export function fill(template: string, params: Readonly<Record<string, string | number>>): string {

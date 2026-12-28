@@ -2,8 +2,9 @@
 // contract and lists only loaded plugins; this checks what only the browser
 // can see, the module itself, before publishing its widgets.
 import schema from "../../../contracts/plugin/schema.json";
+import type { Translations } from "../config/types";
 import { isWidgetSize, widgetSizes } from "../dashboard/page";
-import { type Catalog, catalogFor, fill } from "../i18n/catalog";
+import { type Catalog, catalogFor, fill, matchLocale } from "../i18n/catalog";
 import { builtins, type WidgetRegistry } from "../widgets/registry";
 import type { RegisteredWidget } from "../widgets/types";
 
@@ -26,18 +27,18 @@ const identifier = (v: unknown): v is string => typeof v === "string" && idPatte
 type Locales = Map<string, Readonly<Record<string, string>>>;
 export interface Bootstrap {
   widgets: WidgetRegistry;
-  catalog: (locale?: string) => Catalog;
+  catalog: (locale?: string, translations?: Translations) => Catalog;
   listFailed: boolean; // the deployment's plugins are unknown, not absent
 }
 
-function catalog(locales: Map<string, Locales>, locale?: string): Catalog {
-  const text = catalogFor(locale);
+function catalog(locales: Map<string, Locales>, locale?: string, names?: Translations): Catalog {
+  const text = catalogFor(locale, names);
   const plugins = Object.fromEntries(
     Array.from(locales, ([id, translations]) => [
       id,
       {
         ...translations.get("en"),
-        ...translations.get(locale ?? text.locale),
+        ...translations.get(matchLocale([...translations.keys()], locale ?? text.locale) ?? ""),
       },
     ]),
   );
@@ -162,7 +163,11 @@ export async function register(
       }
     }
   }
-  return { widgets, catalog: (locale) => catalog(locales, locale), listFailed: false };
+  return {
+    widgets,
+    catalog: (locale, names) => catalog(locales, locale, names),
+    listFailed: false,
+  };
 }
 
 // bootstrap loads the deployment's plugins. Plugins are ES modules that

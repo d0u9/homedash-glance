@@ -1,4 +1,4 @@
-import type { DashboardSpec, MarketsSpec } from "../config/types";
+import type { DashboardSpec, MarketsSpec, Translations } from "../config/types";
 
 // Wire types of the browser protocol (architecture §4). Clients ignore
 // unknown fields and unknown events.
@@ -28,7 +28,12 @@ export interface SourceDTO {
 }
 
 export interface PublicConfig {
-  client?: { hidden_disconnect: number; locale?: string; up_color?: "green" | "red" }; // hidden_disconnect in seconds
+  client?: {
+    hidden_disconnect: number; // seconds
+    locale?: string;
+    translations?: Translations;
+    up_color?: "green" | "red";
+  };
   sources?: Record<string, { contract: string }>;
   details?: Record<string, { contract: string; refresh: number }>; // refresh in seconds
   markets?: MarketsSpec;

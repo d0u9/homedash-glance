@@ -1,5 +1,5 @@
 import contract from "../../../contracts/binary/schema.json";
-import type { Catalog } from "../i18n/catalog";
+import { type Catalog, nameOf } from "../i18n/catalog";
 import type { BinaryState } from "../kinds/binary";
 
 // Icons by what a thing is, 24 units square, drawn in lines. Another word gets a dot.
@@ -33,10 +33,10 @@ export function stateWord({ what, on }: BinaryState, { state }: Catalog): string
 
 // StateIcon says on by a filled disc, off by bare lines and not known by a stroke through
 // them, so that the shape alone tells; the words are for who points at it or hears it.
-// name is what they call it, when that is not its own name.
+// name is what they call it, in the page's language, when that is not its own name.
 export function StateIcon({
   state,
-  name = state.name,
+  name,
   text,
 }: {
   state: BinaryState;
@@ -47,7 +47,7 @@ export function StateIcon({
   const tone = on === null ? "unknown" : !on ? "off" : isFaulty(state) ? "on alarm" : "on";
   return (
     <svg className={`state-icon ${tone}`} viewBox="0 0 24 24" role="img">
-      <title>{`${name} · ${stateWord(state, text)}`}</title>
+      <title>{`${name ?? nameOf(state.name, text)} · ${stateWord(state, text)}`}</title>
       <path d={Object.hasOwn(icons, what) ? icons[what] : dot} />
       {on === null && <path d="M4.5 4.5l15 15" />}
     </svg>

@@ -1,5 +1,5 @@
 import { type ReactNode, useContext, useEffect, useState } from "react";
-import { type Catalog, fill } from "../i18n/catalog";
+import { type Catalog, fill, lookup, nameOf } from "../i18n/catalog";
 import type { Measurement } from "../kinds/sensor";
 import { InputStatus } from "./InputStatus";
 import {
@@ -27,9 +27,9 @@ interface ServersOptions extends Judged {
   facts: readonly string[];
 }
 
-// labelOf names what is measured. A quantity the catalog does not know keeps its own word.
-const labelOf = (quantity: string, { server: { quantities } }: Catalog) =>
-  (Object.hasOwn(quantities, quantity) && quantities[quantity]) || quantity;
+// labelOf names what is measured. A quantity the catalog does not know goes by the deployment's word or its own.
+const labelOf = (quantity: string, text: Catalog) =>
+  lookup(text.server.quantities, quantity) ?? nameOf(quantity, text);
 
 function written(m: Measurement, text: Catalog): string {
   if (m.value === null) return "–";
@@ -43,9 +43,9 @@ function problemText(p: Problem, text: Catalog): string {
     case "full":
       return `${labelOf(p.reading.quantity, text)} ${written(p.reading, text)}`;
     case "trouble":
-      return fill(text.server.trouble, { name: p.state.name });
+      return fill(text.server.trouble, { name: nameOf(p.state.name, text) });
     case "unknown":
-      return fill(text.server.unclear, { name: p.state.name });
+      return fill(text.server.unclear, { name: nameOf(p.state.name, text) });
   }
 }
 
@@ -91,7 +91,7 @@ export function HealthBand({ verdict, text }: { verdict: Verdict; text: Catalog 
             key={`${p.machine.id} ${p.is} ${"state" in p ? p.state.id : "reading" in p ? p.reading.id : ""}`}
             className={p.is === "unknown" ? "server-proof" : undefined}
           >
-            {problemText(p, text)} <span className="muted">{p.machine.name}</span>
+            {problemText(p, text)} <span className="muted">{nameOf(p.machine.name, text)}</span>
           </p>
         ))}
       </div>
@@ -153,7 +153,8 @@ function Pie({ m }: { m: Measurement }) {
 function Fact({ m, text }: { m: Measurement; text: Catalog }) {
   return (
     <p>
-      <span className="muted">{m.name}</span> {isShare(m) && m.value !== null && <Pie m={m} />}
+      <span className="muted">{nameOf(m.name, text)}</span>{" "}
+      {isShare(m) && m.value !== null && <Pie m={m} />}
       <span className={temperatureOf(m) !== null ? "server-frame" : undefined}>
         {written(m, text)}
       </span>
@@ -180,13 +181,13 @@ function Details({
         <dl>
           {rest.map((m) => (
             <div key={m.id} className="server-detail">
-              <dt>{m.name === machine.name ? labelOf(m.quantity, text) : m.name}</dt>
+              <dt>{m.name === machine.name ? labelOf(m.quantity, text) : nameOf(m.name, text)}</dt>
               <dd>{written(m, text)}</dd>
             </div>
           ))}
           {machine.states.map((s) => (
             <div key={s.id} className="server-detail">
-              <dt>{s.name}</dt>
+              <dt>{nameOf(s.name, text)}</dt>
               <dd className={isFaulty(s) ? "fault" : undefined}>{stateWord(s, text)}</dd>
             </div>
           ))}
@@ -234,7 +235,7 @@ function Server({ machine, options, open, onOpen, text }: ListProps & { machine:
   const more = rest.length + states.length > 0;
   const shown = more && open === id;
   // At the end of the line, where it takes no room from the name.
-  const opener = more && <Opener name={name} shown={shown} text={text} />;
+  const opener = more && <Opener name={nameOf(name, text)} shown={shown} text={text} />;
   const onClick = more ? () => onOpen(shown ? null : id) : undefined;
   return (
     <tbody className={`server ${health}${more ? " more" : ""}`}>
@@ -242,7 +243,7 @@ function Server({ machine, options, open, onOpen, text }: ListProps & { machine:
         <th scope="row">
           <span className="server-state" />
           <div className="server-name">
-            <SensorName room={null} name={name} />
+            <SensorName room={null} name={name} text={text} />
             {shares.length === 0 && opener}
           </div>
         </th>

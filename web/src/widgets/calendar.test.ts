@@ -1,10 +1,11 @@
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, test } from "vitest";
 import { catalogFor } from "../i18n/catalog";
 import { mondayIndex, weekdayNames } from "../i18n/time";
 import type { Day } from "../kinds/calendar";
-import { badge, lunarName, marked, nextTerm, subLabel, upcomingHolidays } from "./calendar";
+import { calendar, dayOff, marked, nextTerm, upcomingHolidays } from "./calendar";
+import { plainDays } from "./month";
 
-const t = catalogFor("zh-CN").calendar;
 const day = (over: Partial<Day>): Day => ({
   id: "2026-12-13",
   lunar: { year: "丙午", month: 11, day: 5, leap: false },
@@ -14,26 +15,19 @@ const day = (over: Partial<Day>): Day => ({
   ...over,
 });
 
-test("subLabel is the lunar day; festivals and terms are marks", () => {
-  expect(subLabel(day({ festivals: ["腊八"], solar_term: "冬至" }), t)).toBe("初五");
+test("festivals and solar terms are marks", () => {
   expect(marked(day({ solar_term: "冬至" }))).toBe(true);
+  expect(marked(day({ festivals: ["腊八"] }))).toBe(true);
   expect(marked(day({}))).toBe(false);
-  expect(subLabel(day({}), t)).toBe("初五");
-  expect(subLabel(day({ lunar: { year: "丙午", month: 12, day: 1, leap: false } }), t)).toBe(
-    "腊月",
-  );
-  expect(subLabel(day({ lunar: null }), t)).toBe("");
 });
 
-test("lunarName marks leap months", () => {
-  expect(lunarName({ year: "丙午", month: 4, day: 15, leap: true }, t)).toBe("闰四月十五");
-});
-
-test("badge marks days off before make-up working days", () => {
-  const h = (off: boolean) => [{ region: "cn", id: "new-year", name: "元旦", off }];
-  expect(badge(day({}), t)).toBeUndefined();
-  expect(badge(day({ holidays: h(false) }), t)).toBe("班");
-  expect(badge(day({ holidays: h(true) }), t)).toBe("休");
+test("a day off is told from a make-up working day", () => {
+  const h = (...offs: boolean[]) =>
+    offs.map((off, i) => ({ region: `r-${i}`, id: "new-year", name: "元旦", off }));
+  expect(dayOff(day({}))).toBeUndefined();
+  expect(dayOff(day({ holidays: h(false) }))).toBe(false);
+  expect(dayOff(day({ holidays: h(true) }))).toBe(true);
+  expect(dayOff(day({ holidays: h(false, true) }))).toBe(true);
 });
 
 test("weekdays are computed from the date", () => {
@@ -70,4 +64,34 @@ describe("coming days", () => {
   it("finds the next solar term after today", () => {
     expect(nextTerm(items, "2026-12-22")).toEqual({ name: "小寒", date: "2027-01-05", days: 14 });
   });
+});
+
+test("only a day off is drawn as one", () => {
+  const h = (off: boolean) => [{ region: "xx", id: "new-year", name: "New Year", off }];
+  const special: Record<string, boolean> = { "2026-12-14": true, "2026-12-15": false };
+  // The month's data counts only when it has every day.
+  const items = plainDays("2026-12").map((d) => {
+    const off = special[d.id];
+    return off === undefined ? d : { ...d, holidays: h(off) };
+  });
+  const value = { timezone: "Asia/Shanghai", regions: [], items };
+  const drawn = calendar.render(
+    {},
+    { data: { value, hasValue: true, freshness: "fresh" } },
+    {
+      now: Date.parse("2026-12-13T04:00:00Z"),
+      text: catalogFor("en"),
+      size: "large",
+      detail: () => ({ status: "loading" }),
+      detailOf: () => undefined,
+    },
+  );
+  if (!drawn.ok) throw Error(drawn.error);
+  const days = renderToStaticMarkup(drawn.value)
+    .split("<button")
+    .filter((b) => /class="day\b/.test(b));
+  const off = days.filter((b) => /class="day[^"]*\boff\b/.test(b));
+  expect(off).toHaveLength(1);
+  expect(off[0]).toContain('<span class="badge">H</span><span class="num">14</span>');
+  expect(days.join("")).toContain('<span class="badge">W</span><span class="num">15</span>');
 });

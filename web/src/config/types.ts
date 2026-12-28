@@ -4,6 +4,10 @@
 
 import type { WidgetSize } from "../dashboard/page";
 
+// Translations are a deployment's own tables: locale, then text as written, then
+// the text in that language (client.translations of homedash.config).
+export type Translations = Readonly<Record<string, Readonly<Record<string, string>>>>;
+
 export type TransformSpec =
   { type: "number" } | { type: "scale"; factor: number } | { type: "offset"; value: number };
 

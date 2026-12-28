@@ -17,8 +17,11 @@ import (
 // Client holds settings sent to browsers with the snapshot.
 type Client struct {
 	HiddenDisconnect time.Duration `yaml:"hidden_disconnect"` // 0: default
-	Locale           string        `yaml:"locale"`            // BCP 47 tag; empty: English
+	Locale           string        `yaml:"locale"`            // BCP 47 tag; empty: the browser's
 	UpColor          string        `yaml:"up_color"`          // green or red; empty: green
+	// Translations are the deployment's words for names in its data and
+	// titles: by locale, then by the text as it is written there.
+	Translations map[string]map[string]string `yaml:"translations"`
 }
 
 const defaultHiddenDisconnect = 5 * time.Minute
@@ -220,6 +223,8 @@ type PublicClient struct {
 	HiddenDisconnect int    `json:"hidden_disconnect"` // seconds
 	Locale           string `json:"locale,omitempty"`
 	UpColor          string `json:"up_color,omitempty"`
+
+	Translations map[string]map[string]string `json:"translations,omitempty"`
 }
 
 // Public returns the browser-facing configuration with defaults applied.
@@ -238,6 +243,7 @@ func (c Config) Public() Public {
 			HiddenDisconnect: int(c.Client.HiddenDisconnectOrDefault() / time.Second),
 			Locale:           c.Client.Locale,
 			UpColor:          c.Client.UpColor,
+			Translations:     c.Client.Translations,
 		},
 		Sources:   sources,
 		Details:   details,

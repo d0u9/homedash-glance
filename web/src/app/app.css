@@ -303,7 +303,8 @@ pre {
 .cal-grid {
   flex: 1;
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  /* No text widens its column, or the month would be wider than its card. */
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   /* Five or six weeks share the height left; a row never outgrows it. */
   grid-auto-rows: minmax(0, 1fr);
   grid-template-rows: auto;
@@ -899,7 +900,6 @@ main[data-up="red"] {
 }
 .server-list tbody th {
   position: relative;
-  max-width: 0;
   padding: 7px 0 7px 14px;
   vertical-align: top;
 }
@@ -1025,6 +1025,12 @@ main[data-up="red"] {
   display: flex;
   align-items: center;
   transition: color var(--quick);
+}
+/* A name of two words may take two lines, for the columns leave it little room. Its longest
+   word is as narrow as its column gets. */
+.server-list .server-name .sensor-name {
+  line-height: 1.25;
+  white-space: normal;
 }
 .server.more:hover .server-name,
 .server.more:hover .server-more {
@@ -1507,6 +1513,10 @@ main[data-up="red"] {
 .wx-five-icon {
   line-height: 1.4;
 }
+/* "Tomorrow" stands among weekday names, which begin with a capital. */
+.wx-five > div > span:first-child {
+  text-transform: capitalize;
+}
 .wx-day {
   width: 100%;
   height: 40px;
@@ -1607,7 +1617,6 @@ main[data-up="red"] {
 }
 .calendar.wide .cal-grid {
   flex: 1;
-  grid-template-columns: repeat(7, 1fr);
   grid-auto-rows: minmax(0, 1fr);
   min-height: 0;
   grid-gap: 2px 4px;
@@ -1616,7 +1625,7 @@ main[data-up="red"] {
 .calendar.wide .day {
   justify-content: center;
   min-height: 0;
-  padding: 0 3px;
+  padding: 0;
 }
 .cal-month {
   display: flex;

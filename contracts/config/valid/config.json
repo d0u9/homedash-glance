@@ -51,6 +51,11 @@
   },
   "client": {
     "locale": "en",
+    "translations": {
+      "en": {
+        "Living rm": "Living room"
+      }
+    },
     "hidden_disconnect": "5m",
     "up_color": "green"
   },

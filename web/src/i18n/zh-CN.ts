@@ -1,7 +1,5 @@
 import type { Catalog } from "./catalog";
 
-const DIGITS = ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十"];
-
 export const zhCN: Catalog = {
   locale: "zh-CN",
   language: "中文",
@@ -38,7 +36,8 @@ export const zhCN: Catalog = {
   calendar: {
     off: "休",
     workday: "班",
-    leap: "闰",
+    offMark: "休",
+    workdayMark: "班",
     nextTerm: "下一节气",
     coming: "即将到来",
     today: "今天",
@@ -47,14 +46,6 @@ export const zhCN: Catalog = {
     next: "下个月",
     previousMark: "‹",
     nextMark: "›",
-    lunarMonths: ["正月", ...DIGITS.slice(1, 10).map((d) => `${d}月`), "冬月", "腊月"],
-    lunarDays: [
-      ...DIGITS.map((d) => `初${d}`),
-      ...DIGITS.slice(0, 9).map((d) => `十${d}`),
-      "二十",
-      ...DIGITS.slice(0, 9).map((d) => `廿${d}`),
-      "三十",
-    ],
   },
   weather: {
     clear: "晴",

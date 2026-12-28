@@ -175,7 +175,7 @@ export function PastView({ room, m, past, text }: PastViewProps) {
     <section className="past" ref={ref}>
       <header>
         <div>
-          <SensorName room={room} name={m.name} />
+          <SensorName room={room} name={m.name} text={text} />
           <Primary m={m} text={text} />
         </div>
         {span && (

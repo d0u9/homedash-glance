@@ -355,7 +355,10 @@ React and TypeScript, built with Vite.
   a page is open all day.
 - **Text is in catalogs**, `en` and `zh-CN`, chosen by `client.locale`: every
   user-visible text, tables such as weather code names included. Components never
-  hold display strings.
+  hold display strings. A name from data or a title is the deployment's text: it is
+  shown through `nameOf`, which reads `client.translations`; headlines are not. The
+  Chinese calendar (lunar dates, solar terms, festivals) is Chinese in every language;
+  `web/src/i18n/lunar.ts` holds its words.
 
 ### Both
 
@@ -444,6 +447,9 @@ something without a row adds the row and its owner in the same change.
 | Read a deployment file | a `file` source or `/files/` (assets_dir) | reads of deployment paths elsewhere |
 | Type a kind in TypeScript | types generated from `contracts/` | hand-written interfaces |
 | Show text to a user | the locale catalog | string literals in components |
+| Show a name from data or a title from the configuration | `nameOf` with the page's `Catalog` | the name written out, or a second table of names |
+| Write a lunar date | `lunarName`, `lunarLabel` | its months and days in a component or a catalog |
+| Choose the language for a locale | `matchLocale` | a comparison of locale tags |
 | Outbound HTTP | the shared `http.Client` per Connection | a new client or `http.DefaultClient` |
 | Resolve WebSub grant bounds | `contracts.WebSubLease` from the message schema | local min/max copies |
 | Widget sizes and page capacity | `contracts.WidgetSizes` from the common schema | a size table in code |

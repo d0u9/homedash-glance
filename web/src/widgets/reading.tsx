@@ -1,4 +1,4 @@
-import type { Catalog } from "../i18n/catalog";
+import { type Catalog, lookup, nameOf } from "../i18n/catalog";
 import type { Measurement } from "../kinds/sensor";
 
 // readingFormat writes a measurement with one decimal always, 28.0 like 28.1, so that
@@ -8,8 +8,7 @@ export const readingFormat = (locale: string, least = 1, most = least) =>
 
 // shortUnit is a unit as the page's language writes it. A temperature's leaves out the
 // scale's letter, as the weather does: homedash.sensor fixes temperatures to °C.
-export const shortUnit = (unit: string, { units }: Catalog) =>
-  (Object.hasOwn(units, unit) && units[unit]) || unit;
+export const shortUnit = (unit: string, { units }: Catalog) => lookup(units, unit) ?? unit;
 
 // Figure is a value in two tiers: its whole number carries the meaning, so the decimal and
 // the unit stand back.
@@ -39,11 +38,21 @@ export function Primary({ m, text }: { m: Measurement; text: Catalog }) {
 }
 
 // SensorName is a sensor's name, after its room's; one called like its room says so once.
-export function SensorName({ room, name }: { room: string | null; name: string }) {
+export function SensorName({
+  room,
+  name,
+  text,
+}: {
+  room: string | null;
+  name: string;
+  text: Catalog;
+}) {
+  const own = nameOf(name, text);
+  const place = room === null ? own : nameOf(room, text);
   return (
     <p className="sensor-name">
-      {room !== null && room !== name && <span className="muted">{room} </span>}
-      {name}
+      {place !== own && <span className="muted">{place} </span>}
+      {own}
     </p>
   );
 }

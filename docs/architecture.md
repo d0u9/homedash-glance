@@ -315,7 +315,9 @@ server:
 
 client:                               # Sent with the snapshot
   hidden_disconnect: 5m
-  locale: en-US                       # Selects the frontend translation catalog; defaults to English
+  locale: en-US                       # Selects the frontend translation catalog; defaults to the browser's language, then English
+  translations:                       # Words for names in data and titles, by locale, then by the text as written
+    en: {Living rm: Living room}      # A text without an entry is shown as it is
   up_color: green                     # Colour of a rise: green (default) or red, whatever the language
 
 log:                                  # Written to standard error
@@ -613,7 +615,8 @@ Principle: make decisions based on page state, not the operating system; do not 
 
 ### 11.3 Page Model
 
-- A switch picks the language, above the cards on a desktop and below the last page on a phone. The choice is kept in the browser (`homedash.locale`) and wins over `client.locale`.
+- A switch picks the language, above the cards on a desktop and below the last page on a phone. The choice is kept in the browser (`homedash.locale`) and wins over `client.locale`, which wins over the browser's own language. A locale without a catalog takes one of the same language (`zh-Hans` takes `zh-CN`), else English.
+- Text has two owners. The product's own words are in the frontend's catalogs. Names in a source's data (rooms, devices, places, instruments, holidays, publishers) and the titles of cards are the deployment's: `client.translations` gives its words for them in each language, and a name without one is shown as the producer wrote it. Headlines are never translated, and the Chinese calendar (lunar dates, solar terms, festivals) is in Chinese on every page. A name is translated only where it is shown, so ids, matching and options such as a widget's `facts` use the text as written.
 - The Dashboard is the only page. There is no client-side routing; `/<name>` serves another set of screens (Section 6.5).
 - An instrument's own page, with its charts and indicators, belongs to another site. `markets.url` names it: the markets widget links to its list and to an instrument by the id of `homedash.quote`, at the addresses in `contracts/config/vectors.json`. Both open in the same tab, so the browser's back button returns. Without `markets.url` the widget has no links.
 - The daily bars are the detail whose contract is `homedash.bars`. A contract has at most one detail, so no configuration names it again. Without one, the markets widget offers no ranges.

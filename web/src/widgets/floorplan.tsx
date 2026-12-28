@@ -1,6 +1,6 @@
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { fileURL } from "../data/protocol";
-import { type Catalog, fill } from "../i18n/catalog";
+import { type Catalog, fill, nameOf } from "../i18n/catalog";
 import type { BinaryState, HomedashBinary } from "../kinds/binary";
 import type { HomedashLayout, Marker } from "../kinds/layout";
 import type { HomedashSensor, Measurement } from "../kinds/sensor";
@@ -116,9 +116,10 @@ export function PinView({
   text: Catalog;
 }) {
   const { primary, state } = pin;
+  const name = nameOf(pin.name, text);
   const title = pin.missing.length
-    ? `${pin.name} · ${fill(text.floorplan.unmatched, { refs: pin.missing.join(", ") })}`
-    : pin.name;
+    ? `${name} · ${fill(text.floorplan.unmatched, { refs: pin.missing.join(", ") })}`
+    : name;
   return (
     <div
       className={`plan-pin ${state ? "state" : primary ? "" : "offline"}`}

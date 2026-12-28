@@ -181,6 +181,11 @@ func (c Config) Validate() error {
 	if l := c.Client.Locale; l != "" && !localePattern.MatchString(l) {
 		errs = append(errs, fmt.Errorf("client.locale: want a BCP 47 tag such as en or zh-CN, got %q", l))
 	}
+	for _, l := range slices.Sorted(maps.Keys(c.Client.Translations)) {
+		if !localePattern.MatchString(l) {
+			errs = append(errs, fmt.Errorf("client.translations: want a BCP 47 tag such as en or zh-CN, got %q", l))
+		}
+	}
 	errs = append(errs, c.validateLimits()...)
 	errs = append(errs, c.validateConnections()...)
 	errs = append(errs, c.validateSources()...)

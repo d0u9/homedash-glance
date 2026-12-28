@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { type ColorStop, isScale } from "../chart/colors";
 import { LineChart } from "../chart/LineChart";
-import { type Catalog, fill, type WeatherGroup } from "../i18n/catalog";
+import { type Catalog, fill, nameOf, type WeatherGroup } from "../i18n/catalog";
 import { clock, formatDate, hour, inDays, isoDate, localHour, round } from "../i18n/time";
 import type { Place } from "../kinds/weather";
 import { InputStatus, Updated } from "./InputStatus";
@@ -64,7 +64,7 @@ function Main({ p, text, brief = false }: { p: Place; text: Catalog; brief?: boo
   const w = wmo(c.weather_code);
   return (
     <div className="wx-main">
-      <div className="muted">{p.name}</div>
+      <div className="muted">{nameOf(p.name, text)}</div>
       <div className="wx-temp">
         {round(c.temperature)}°
         <span className="wx-icon">
@@ -265,7 +265,7 @@ function City({ p, now, today, open, onToggle, colors, text }: CityProps) {
   return (
     <div className={open ? "wx-city open" : "wx-city"}>
       <button type="button" className="wx-city-row" onClick={onToggle}>
-        <span className="wx-city-name">{p.name}</span>
+        <span className="wx-city-name">{nameOf(p.name, text)}</span>
         <WeatherIcon code={p.current.weather_code} />
         <span className="wx-num wx-high">{`${round(p.current.temperature)}°`}</span>
         <span className="wx-sparks">

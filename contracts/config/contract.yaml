@@ -13,6 +13,7 @@ invalid:
   pull-and-websub.json: /sources/example_quotes
   binding-source.json: /dashboard/pages/0/widgets/0/bindings/value
   plugins.json: /plugins_dir
+  translation-empty.json: /client/translations/en/Living rm
   phone-order.json: /dashboard/pages/0/widgets/0/phone_order
   markets-url.json: /markets/url
   topic-and-topics.json: /sources/example_weather/websub/topic

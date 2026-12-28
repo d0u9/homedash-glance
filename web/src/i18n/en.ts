@@ -36,7 +36,8 @@ export const en: Catalog = {
   calendar: {
     off: "Off",
     workday: "Work",
-    leap: "Leap ",
+    offMark: "H",
+    workdayMark: "W",
     nextTerm: "Next solar term",
     coming: "Coming up",
     today: "Today",
@@ -45,8 +46,6 @@ export const en: Catalog = {
     next: "Next month",
     previousMark: "‹",
     nextMark: "›",
-    lunarMonths: Array.from({ length: 12 }, (_, i) => `Month ${i + 1}`),
-    lunarDays: Array.from({ length: 30 }, (_, i) => `Day ${i + 1}`),
   },
   weather: {
     clear: "Clear",

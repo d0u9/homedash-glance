@@ -22,6 +22,7 @@ func TestSources(t *testing.T) {
 		{"short interval", "sources:\n  w:\n    contract: homedash.weather\n    pull: {connection: producer, path: /w, interval: 10ms}\n", "interval: at least"},
 		{"bad up color", "client:\n  up_color: blue\n", "up_color"},
 		{"bad locale", "client:\n  locale: Chinese\n", "client.locale"},
+		{"bad translation locale", "client:\n  translations: {Chinese: {a: b}}\n", "client.translations"},
 		{"missing contract", "sources:\n  w:\n    pull: {connection: producer, path: /w, interval: 1m}\n", "contract: required"},
 		{"removed ttl", "sources:\n  w:\n    contract: homedash.weather\n    pull: {connection: producer, path: /w, interval: 1m}\n    ttl: 1h\n", "field ttl not found"},
 		{"valid mapping", "mappings_dir: m\nsources:\n  w:\n    contract: homedash.weather\n    pull: {connection: producer, path: /w, interval: 1m}\n    mapping: other-weather.jq\n", ""},

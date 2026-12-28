@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { type ColorStop, isScale } from "../chart/colors";
-import { type Catalog, fill } from "../i18n/catalog";
+import { type Catalog, fill, nameOf } from "../i18n/catalog";
+import { CHINESE, lunarLabel, lunarName } from "../i18n/lunar";
 import { daysUntil, formatDate, inDays, isoDate, mondayIndex, weekdayNames } from "../i18n/time";
 import type { Day, HomedashCalendar } from "../kinds/calendar";
 import type { Place } from "../kinds/weather";
@@ -11,30 +12,16 @@ import { Brief } from "./weather";
 
 type Text = Catalog["calendar"];
 
-// lunarName is the lunar month and day, such as 闰四月初五.
-export function lunarName(lunar: NonNullable<Day["lunar"]>, t: Text): string {
-  return `${lunar.leap ? t.leap : ""}${t.lunarMonths[lunar.month - 1]}${t.lunarDays[lunar.day - 1]}`;
-}
-
-// subLabel is the one line under a day number: the lunar day, or the
-// month name on the first day of a lunar month. Holidays, festivals and
-// solar terms show as marks and, once the day is picked, as tags.
-export function subLabel(d: Day, t: Text): string {
-  if (!d.lunar) return "";
-  if (d.lunar.day === 1) return `${d.lunar.leap ? t.leap : ""}${t.lunarMonths[d.lunar.month - 1]}`;
-  return t.lunarDays[d.lunar.day - 1] ?? "";
-}
-
 // marked tells whether a day has a festival or solar term to show when picked.
 export function marked(d: Day): boolean {
   return d.festivals.length > 0 || d.solar_term !== null;
 }
 
-// badge marks days off before make-up working days.
-export function badge(d: Day, t: Text): string | undefined {
-  if (d.holidays.some((h) => h.off)) return t.off;
-  if (d.holidays.some((h) => !h.off)) return t.workday;
-  return undefined;
+// dayOff tells a day off from a working day in exchange for one; undefined is neither. A day
+// that is both, in two regions, is off.
+export function dayOff(d: Day): boolean | undefined {
+  if (d.holidays.length === 0) return undefined;
+  return d.holidays.some((h) => h.off);
 }
 
 interface CellProps {
@@ -46,20 +33,23 @@ interface CellProps {
 }
 
 function DayCell({ day, today, picked, onPick, t }: CellProps) {
-  const b = badge(day, t);
+  const off = dayOff(day);
   const cls = [
     "day",
     day.id === today && "today",
     picked && "picked",
-    !b && marked(day) && "marked",
+    off === undefined && marked(day) && "marked",
     mondayIndex(day.id) >= 5 && "weekend",
-    b === t.off && "off",
+    off && "off",
   ];
   return (
     <button type="button" className={cls.filter(Boolean).join(" ")} onClick={() => onPick(day.id)}>
-      {b && <span className="badge">{b}</span>}
+      {off !== undefined && <span className="badge">{off ? t.offMark : t.workdayMark}</span>}
       <span className="num">{Number(day.id.slice(8))}</span>
-      <span className="sub">{subLabel(day, t)}</span>
+      {/* Holidays, festivals and solar terms show as marks and, once the day is picked, as tags. */}
+      <span className="sub" lang={CHINESE}>
+        {day.lunar && lunarLabel(day.lunar)}
+      </span>
     </button>
   );
 }
@@ -96,7 +86,6 @@ export function nextTerm(items: readonly Day[], today: string): Coming | undefin
 
 // Detail is the picked day: its date, weekday and lunar date.
 function Detail({ day, today, text }: { day: Day; today: string; text: Catalog }) {
-  const t = text.calendar;
   const days = daysUntil(today, day.id);
   return (
     <div className="cal-detail">
@@ -111,7 +100,10 @@ function Detail({ day, today, text }: { day: Day; today: string; text: Catalog }
           </span>
         </span>
         {day.lunar && (
-          <span className="muted">{`${day.lunar.year} ${lunarName(day.lunar, t)}`}</span>
+          <span
+            className="muted"
+            lang={CHINESE}
+          >{`${day.lunar.year} ${lunarName(day.lunar)}`}</span>
         )}
       </div>
     </div>
@@ -120,32 +112,46 @@ function Detail({ day, today, text }: { day: Day; today: string; text: Catalog }
 
 // Tags are the picked day's solar term, festivals and holidays, under the
 // month in one row of fixed height, so picking a day never moves the layout.
-function Tags({ day, t }: { day: Day; t: Text }) {
+function Tags({ day, text }: { day: Day; text: Catalog }) {
+  const t = text.calendar;
   return (
     <div className="tags">
-      {day.solar_term && <span className="tag term">{day.solar_term}</span>}
+      {day.solar_term && (
+        <span className="tag term" lang={CHINESE}>
+          {day.solar_term}
+        </span>
+      )}
       {day.festivals.map((f) => (
-        <span key={f} className="tag">
+        <span key={f} className="tag" lang={CHINESE}>
           {f}
         </span>
       ))}
       {day.holidays.map((h) => (
         <span key={h.id} className={h.off ? "tag off" : "tag"}>
-          {`${h.name} ${h.off ? t.off : t.workday}`}
+          {`${nameOf(h.name, text)} ${h.off ? t.off : t.workday}`}
         </span>
       ))}
     </div>
   );
 }
 
-// ComingRow is one coming day: a date block, its name and the countdown.
-function ComingRow({ c, kind, text }: { c: Coming; kind: string; text: Catalog }) {
+interface ComingProps {
+  c: Coming;
+  kind: "term" | "off";
+  lang?: string; // the name's, when it is not the page's
+  text: Catalog;
+}
+
+// ComingRow is one coming day: a date block, its name as it is given and the countdown.
+function ComingRow({ c, kind, lang, text }: ComingProps) {
   return (
     <div className={`cal-row ${kind}`}>
       <span className="cal-chip">
         {formatDate(c.date, text.locale, { month: "numeric", day: "numeric" })}
       </span>
-      <span className="cal-name">{c.name}</span>
+      <span className="cal-name" lang={lang}>
+        {c.name}
+      </span>
       <span className="muted">{inDays(c.days, text.locale)}</span>
     </div>
   );
@@ -167,9 +173,14 @@ function Side({ items, today, place, now, colors, text }: SideProps) {
     <div className="cal-side">
       {place && <Brief p={place} now={now} colors={colors} text={text} />}
       <h3 className="muted small">{text.calendar.coming}</h3>
-      {term && <ComingRow c={term} kind="term" text={text} />}
+      {term && <ComingRow c={term} kind="term" lang={CHINESE} text={text} />}
       {upcomingHolidays(items, today, 3).map((c) => (
-        <ComingRow key={c.name + c.date} c={c} kind="off" text={text} />
+        <ComingRow
+          key={c.name + c.date}
+          c={{ ...c, name: nameOf(c.name, text) }}
+          kind="off"
+          text={text}
+        />
       ))}
     </div>
   );
@@ -288,7 +299,7 @@ function Calendar({ inputs, options, now, text, size, detail }: WidgetProps<Opti
   const wide = size === "xlarge";
   return (
     <div className={wide ? "calendar wide" : "calendar"}>
-      {place && <span className="card-corner">{place.name}</span>}
+      {place && <span className="card-corner">{nameOf(place.name, text)}</span>}
       <div className="cal-body">
         <div className="cal-month">
           <MonthNav
@@ -312,7 +323,7 @@ function Calendar({ inputs, options, now, text, size, detail }: WidgetProps<Opti
             onPick={(id) => setPick(id === pick ? undefined : id)}
             text={text}
           />
-          {picked && <Tags day={picked} t={text.calendar} />}
+          {picked && <Tags day={picked} text={text} />}
         </div>
         {wide && data && (
           <Side

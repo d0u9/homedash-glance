@@ -93,6 +93,7 @@ it("merges locales by namespace and selects the client language", async () => {
     async (url) => ({ label: url.endsWith("en.json") ? "Time" : "时间" }),
   );
   expect(plugins.catalog("zh-CN").plugins?.[entry.id]?.label).toBe("时间");
+  expect(plugins.catalog("zh-Hans").plugins?.[entry.id]?.label).toBe("时间");
   expect(plugins.catalog().plugins?.[entry.id]?.label).toBe("Time");
   expect(plugins.widgets.has("example-clock.clock")).toBe(true);
 });
