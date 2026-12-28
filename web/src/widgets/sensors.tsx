@@ -1,8 +1,10 @@
-import { type ColorStop, warmthOf } from "../chart/colors";
-import type { Catalog } from "../i18n/catalog";
+import { type ColorStop, colorAt } from "../chart/colors";
+import { type Catalog, fill } from "../i18n/catalog";
 import type { BinaryState, HomedashBinary } from "../kinds/binary";
 import type { HomedashSensor, Measurement } from "../kinds/sensor";
 import { InputStatus } from "./InputStatus";
+import { type PastOf, Spark } from "./past";
+import { Primary, readingFormat, SensorName, shortUnit, temperatureOf } from "./reading";
 import { ScrollList } from "./ScrollList";
 import { StateIcon } from "./StateIcon";
 import { defineWidget, kindData, type WidgetProps } from "./types";
@@ -40,61 +42,39 @@ export function sensorsOf(items: readonly Measurement[]): Measurement[][] {
   return names.map((name) => items.filter((m) => m.name === name));
 }
 
-// readingFormat writes a measurement with one decimal always, 28.0 like 28.1, so that
-// none seems less exact than the next.
-export const readingFormat = (locale: string) =>
-  new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-
-// shortUnit leaves out the scale's letter, as the weather does: homedash.sensor fixes
-// temperatures to °C.
-export const shortUnit = (unit: string) => (unit === "°C" ? "°" : unit);
-
-// Primary is a sensor's first reading, large: its whole number carries the meaning, so
-// the decimal and the unit stand back.
-function Primary({ m, text }: { m: Measurement; text: Catalog }) {
-  if (m.value === null) return <p className="sensor-primary offline">{"–"}</p>;
-  const parts = readingFormat(text.locale).formatToParts(m.value);
-  const point = parts.findIndex((p) => p.type === "decimal");
-  const join = (list: typeof parts) => list.map((p) => p.value).join("");
-  return (
-    <p className="sensor-primary">
-      {join(parts.slice(0, point))}
-      <small>
-        {join(parts.slice(point))}
-        {shortUnit(m.unit)}
-      </small>
-    </p>
-  );
-}
-
-// SensorName is a row's name, after its room's; one called like its room says so once.
-function SensorName({ room, name }: { room: string | null; name: string }) {
-  return (
-    <p className="sensor-name">
-      {room !== null && room !== name && <span className="muted">{room} </span>}
-      {name}
-    </p>
-  );
-}
-
 // Row is one sensor: its name with the smaller readings under it, and its first reading
-// large at the end.
+// large at the end. A temperature whose past can be had shows the last day between them,
+// and is picked by a press.
 function Row({
   room,
   readings,
+  past,
   text,
 }: {
   room: string | null;
   readings: Measurement[];
+  past: PastOf | undefined;
   text: Catalog;
 }) {
   const [first, ...rest] = readings;
   if (!first) return null;
+  const drawn = first.quantity === "temperature" ? past : undefined;
+  const picked = drawn?.picked === first.id;
   const value = readingFormat(text.locale);
   const offline = readings.every((m) => m.value === null);
   return (
-    <li className="sensor-row">
+    <li className={`sensor-row${drawn ? " with-past" : ""}${picked ? " picked" : ""}`}>
+      {drawn && (
+        <button
+          type="button"
+          className="sensor-pick"
+          aria-label={fill(text.past.show, { name: first.name })}
+          aria-pressed={picked}
+          onClick={() => drawn.onPick(picked ? undefined : first.id)}
+        />
+      )}
       <SensorName room={room} name={first.name} />
+      {drawn && <Spark m={first} past={drawn} />}
       <Primary m={first} text={text} />
       {(offline || rest.length > 0) && (
         <p className="sensor-rest">
@@ -112,10 +92,6 @@ function Row({
   );
 }
 
-// temperatureOf is a reading in °C, null when it is of something else or has no value.
-export const temperatureOf = (m: Measurement | undefined): number | null =>
-  m?.quantity === "temperature" ? m.value : null;
-
 // StateRow is one thing that is on or off: its name, and an icon where a sensor has its
 // number.
 function StateRow({
@@ -128,7 +104,7 @@ function StateRow({
   text: Catalog;
 }) {
   return (
-    <li className="sensor-row">
+    <li className="sensor-row state">
       <SensorName room={room} name={state.name} />
       <StateIcon state={state} text={text} />
     </li>
@@ -143,7 +119,7 @@ export function spineOf(
 ): string {
   const spine = sensorList.map(([m]) => {
     const t = temperatureOf(m);
-    return colors && t !== null ? `rgb(${warmthOf(t, colors).join(", ")})` : "var(--line)";
+    return colors && t !== null ? colorAt(t, colors) : "var(--line)";
   });
   if (spine.length === 0) return "var(--line)";
   return `linear-gradient(${[...spine, ...spine.slice(-1)].join(", ")})`;
@@ -155,11 +131,13 @@ export function spineOf(
 export function SensorList({
   data,
   states,
+  past,
   text,
   colors,
 }: {
   data: HomedashSensor;
   states?: HomedashBinary | undefined;
+  past?: PastOf | undefined;
   text: Catalog;
   colors?: readonly ColorStop[] | undefined;
 }) {
@@ -176,6 +154,7 @@ export function SensorList({
                   key={readings[0]?.id}
                   room={i === 0 ? s.name : null}
                   readings={readings}
+                  past={past}
                   text={text}
                 />
               ))}

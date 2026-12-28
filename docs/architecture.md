@@ -366,6 +366,11 @@ details:
     connection: producer
     mapping: bars.jq                  # Optional, as for a source
     path: /bars?instrument={key}
+  past:
+    contract: homedash.past
+    connection: producer
+    path: /past?sensor={key}
+    refresh: 5m                       # How long an answer is used before it is asked for again
 
 markets:
   url: https://markets.example.test/  # The site that shows an instrument in full; optional
@@ -610,6 +615,7 @@ Principle: make decisions based on page state, not the operating system; do not 
 - The Dashboard is the only page. There is no client-side routing; `/<name>` serves another set of screens (Section 6.5).
 - An instrument's own page, with its charts and indicators, belongs to another site. `markets.url` names it: the markets widget links to its list and to an instrument by the id of `homedash.quote`, at the addresses in `contracts/config/vectors.json`. Both open in the same tab, so the browser's back button returns. Without `markets.url` the widget has no links.
 - The daily bars are the detail whose contract is `homedash.bars`. A contract has at most one detail, so no configuration names it again. Without one, the markets widget offers no ranges.
+- The detail whose contract is `homedash.past` is how one measurement was, by its `homedash.sensor` id: one answer with every length of time the producer has, so that switching between them asks for nothing. With one, the floor plan's list draws the shortest length of each temperature beside its value, and a temperature picked there takes the plan's place with a chart of it. A length is counted back from now, not by days; steps in which nothing was read are a gap; the current value ends the line. `idle_return` brings the plan back. A past in another unit than the reading is not shown.
 - The chart of 1D spans the whole `session`, so its line grows from left to right as the day goes on. Without a session, or with prices of another one, the line fills the chart.
 - A row whose `price` is null is marked in place of its trading dot or swap button. It shows no price, change or chart, and asks for no bars; the other rows are unaffected.
 

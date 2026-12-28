@@ -215,22 +215,40 @@ func TestRecipesPassContracts(t *testing.T) {
 		t.Fatal("no example plugin recipes")
 	}
 	for _, f := range append(recipes, pluginRecipes...) {
-		src, err1 := os.ReadFile(f)
-		in, err2 := os.ReadFile(filepath.Join(filepath.Dir(f), "input.json"))
-		if err := errors.Join(err1, err2); err != nil {
-			t.Fatal(err)
-		}
-		m, err := jq.Compile(f, string(src))
-		if err != nil {
-			t.Fatal(err)
-		}
-		out, err := m.Map(in)
-		if err != nil {
-			t.Errorf("%s: %v", f, err)
-			continue
-		}
-		checkSample(t, r, f, out)
+		checkMapped(t, r, f, filepath.Join(filepath.Dir(f), "input.json"))
 	}
+	// An example's own mapping has the samples of the detail it is named after.
+	mappings, _ := filepath.Glob("../examples/*/mappings/*.jq")
+	for _, f := range mappings {
+		detail := strings.TrimSuffix(filepath.Base(f), ".jq")
+		inputs, _ := filepath.Glob(filepath.Join(filepath.Dir(f), "../samples", detail, "*.json"))
+		if len(inputs) == 0 {
+			t.Errorf("%s: no samples", f)
+		}
+		for _, in := range inputs {
+			checkMapped(t, r, f, in)
+		}
+	}
+}
+
+// checkMapped runs a mapping on an input and checks the result as a native sample.
+func checkMapped(t *testing.T, r Registry, mapping, input string) {
+	t.Helper()
+	src, err1 := os.ReadFile(mapping)
+	in, err2 := os.ReadFile(input)
+	if err := errors.Join(err1, err2); err != nil {
+		t.Fatal(err)
+	}
+	m, err := jq.Compile(mapping, string(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := m.Map(in)
+	if err != nil {
+		t.Errorf("%s: %v", mapping, err)
+		return
+	}
+	checkSample(t, r, mapping, out)
 }
 
 // checkSample validates an envelope and its data against the kind it names.

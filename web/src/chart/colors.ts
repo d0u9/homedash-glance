@@ -31,3 +31,7 @@ export function warmthOf(t: number, colors: readonly ColorStop[]): [number, numb
   const mix = (i: 0 | 1 | 2) => Math.round(from[i] + (to[i] - from[i]) * k);
   return [mix(0), mix(1), mix(2)];
 }
+
+// colorAt is that colour as a style has it.
+export const colorAt = (t: number, colors: readonly ColorStop[]) =>
+  `rgb(${warmthOf(t, colors).join(", ")})`;

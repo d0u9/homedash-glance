@@ -100,6 +100,14 @@ export const zhCN: Catalog = {
   placeholder: { building: "建设中" },
   list: { more: "更多 ↓", start: "回到开头 ↑" },
   state: { on: "开", off: "关", unknown: "未知" },
+  past: {
+    show: "查看{name}的历史",
+    close: "回到平面图",
+    none: "还没有历史",
+    failed: "历史加载失败",
+    highest: "最高 {v}",
+    lowest: "最低 {v}",
+  },
   floorplan: {
     alt: "平面图",
     noReading: "无数据",

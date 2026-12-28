@@ -1,0 +1,13 @@
+id: homedash.past
+version: 1
+kind: message
+owner: homedash-glance
+producer: any producer
+consumer: homedash-glance
+schema: schema.json
+invalid:
+  missing-low.json: /items/0/points/0
+  null-mean.json: /items/0/points/0/mean
+  duplicate-span.json: /items/1/id
+unique:
+  - /items/*/id

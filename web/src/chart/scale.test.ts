@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { at, domain, resample, segments, smoothPath } from "./scale";
+import { at, atLeast, domain, levels, resample, segments, smoothPath } from "./scale";
 
 it("spans known points and extra values", () => {
   expect(
@@ -75,4 +75,18 @@ it("draws a run through its midpoints and ends on its last point", () => {
 it("a given x range is kept, and one point is enough for it", () => {
   expect(domain([[[5, 2]]], [1], [0, 10])).toEqual({ x: [0, 10], y: [1, 2] });
   expect(domain([[[5, null]]], [1], [0, 10])).toBeNull();
+});
+
+it("widens a short range about its middle and leaves a long one", () => {
+  expect(atLeast([20, 21], 2)).toEqual([19.5, 21.5]);
+  expect(atLeast([20, 25], 2)).toEqual([20, 25]);
+});
+
+it("draws a scale at round values inside the range, not too many", () => {
+  expect(levels([26.8, 30.8], 4)).toEqual([27, 28, 29, 30]);
+  expect(levels([26.8, 31.2], 4)).toEqual([28, 30]);
+  expect(levels([20.1, 21.4], 4)).toEqual([20.5, 21]);
+  expect(levels([-12, 14], 4)).toEqual([-10, 0, 10]);
+  expect(levels([21.1, 21.2], 4)).toEqual([]);
+  expect(levels([0, 1e6], 4)).toEqual([]);
 });

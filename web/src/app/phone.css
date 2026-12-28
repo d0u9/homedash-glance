@@ -113,6 +113,25 @@
   padding: 0 8px;
 }
 
+/* The switch has a line of its own: beside the name it fits in few languages. */
+.phone .past header {
+  flex-wrap: wrap;
+}
+.phone .past .segmented {
+  box-sizing: border-box;
+  flex: 1 0 100%;
+  order: 1;
+}
+.phone .past .segmented button {
+  flex: 1;
+}
+/* As large as the switch, for a finger. */
+.phone .past-close {
+  width: 36px;
+  height: 36px;
+  padding: 9px;
+}
+
 /* Only the page scrolls: a finger on a list must move the page, so lists show
    every row, and ScrollList finds that they fit and offers no button. */
 .phone .scroll-list,

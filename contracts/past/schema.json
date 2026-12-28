@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://homedash-glance.contracts/past/schema.json",
+  "title": "homedash.past",
+  "description": "Detail data, not a source kind: how one measurement was, requested on demand by its homedash.sensor id. One item for each length of time there is, all of them counted back from about now.",
+  "type": "object",
+  "required": ["unit", "items"],
+  "properties": {
+    "unit": {
+      "description": "The unit of every value, as homedash.sensor writes the measurement's; null when there are no points.",
+      "type": ["string", "null"]
+    },
+    "items": {
+      "description": "The lengths of time, shortest first. ids are unique.",
+      "type": "array",
+      "maxItems": 10,
+      "items": { "$ref": "#/$defs/PastSpan" }
+    }
+  },
+  "$defs": {
+    "PastSpan": {
+      "type": "object",
+      "required": ["id", "from", "to", "step_seconds", "points"],
+      "properties": {
+        "id": { "$ref": "../common/schema.json#/$defs/Id" },
+        "from": { "$ref": "../common/schema.json#/$defs/Instant", "description": "Where it begins, whether or not there is a point." },
+        "to": { "$ref": "../common/schema.json#/$defs/Instant", "description": "The end of the newest step, not included. The current value is homedash.sensor's." },
+        "step_seconds": { "description": "How long a point lasts.", "type": "integer", "minimum": 1 },
+        "points": {
+          "description": "In time order. A step in which nothing was read is left out: the line has a gap there.",
+          "type": "array",
+          "maxItems": 2000,
+          "items": { "$ref": "#/$defs/PastPoint" }
+        }
+      }
+    },
+    "PastPoint": {
+      "type": "object",
+      "required": ["at", "mean", "low", "high"],
+      "properties": {
+        "at": { "$ref": "../common/schema.json#/$defs/Instant", "description": "The start of its step." },
+        "mean": { "type": "number" },
+        "low": { "type": "number", "description": "The lowest of the step." },
+        "high": { "type": "number", "description": "The highest of the step." }
+      }
+    }
+  }
+}

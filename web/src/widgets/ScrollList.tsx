@@ -1,8 +1,9 @@
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import type { Catalog } from "../i18n/catalog";
+import { scrolling } from "./motion";
 
 // ListReset counts the dashboard's idle returns; every list goes back to its
-// start when it changes.
+// start when it changes, and what was opened from one is closed.
 export const ListReset = createContext(0);
 
 type At = "fits" | "start" | "middle" | "end";
@@ -46,8 +47,8 @@ export function ScrollList({
   const step = () => {
     const el = list.current;
     if (!el) return;
-    if (at === "end") el.scrollTo({ top: 0, behavior: "smooth" });
-    else el.scrollBy({ top: el.clientHeight * 0.8, behavior: "smooth" });
+    if (at === "end") el.scrollTo({ top: 0, behavior: scrolling() });
+    else el.scrollBy({ top: el.clientHeight * 0.8, behavior: scrolling() });
   };
   const below = at === "start" || at === "middle";
   const scrolls = at !== "fits";

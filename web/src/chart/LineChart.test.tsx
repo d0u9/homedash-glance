@@ -49,3 +49,31 @@ it("draws a line in the chart's own colour without a scale", () => {
   expect(html).not.toContain("linearGradient");
   expect(html).not.toContain("url(");
 });
+
+it("draws a band between two lines with the lines' gaps, and marks the last known point", () => {
+  const run = (d: number) =>
+    [
+      [0, 10 + d],
+      [1, 20 + d],
+      [2, null],
+      [3, 20 + d],
+      [4, 30 + d],
+      [5, null],
+    ] as const;
+  const html = renderToStaticMarkup(
+    <LineChart
+      colors={colors}
+      dot
+      lines={[{ points: run(0) }]}
+      band={{ low: run(-10), high: run(10) }}
+      levels={[{ y: 20, text: "20°" }]}
+      values={[{ x: 4, y: 40, text: "top" }]}
+    />,
+  );
+  const band = [...html.matchAll(/class="chart-band"[^>]* d="([^"]*)"/g)].map((m) => m[1]);
+  expect(band).toHaveLength(2);
+  expect(band.every((d) => d?.endsWith("Z") && d.split("M").length === 2)).toBe(true);
+  // The range takes the band in: 0 to 40, whose middle is the level at 20.
+  expect(html).toMatch(/class="chart-level"[^>]*y1="59"/);
+  expect(html).toContain('class="chart-dot" style="left:100%');
+});

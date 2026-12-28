@@ -1,6 +1,10 @@
 // A point is x (milliseconds) and y; a null y is a gap.
 export type Point = readonly [number, number | null];
 
+// knownOf leaves the gaps out.
+export const knownOf = (points: readonly Point[]): (readonly [number, number])[] =>
+  points.filter((p): p is readonly [number, number] => p[1] !== null);
+
 export interface Domain {
   x: readonly [number, number];
   y: readonly [number, number];
@@ -13,7 +17,7 @@ export function domain(
   extraY: readonly number[] = [],
   spanX?: readonly [number, number],
 ): Domain | null {
-  const known = series.flat().filter((p): p is readonly [number, number] => p[1] !== null);
+  const known = knownOf(series.flat());
   if (known.length < (spanX ? 1 : 2)) return null;
   const xs = known.map((p) => p[0]);
   const ys = [...known.map((p) => p[1]), ...extraY];
@@ -75,4 +79,23 @@ export function smoothPath(pts: readonly (readonly [number, number])[]): string 
       : ` L${f(p[0])},${f(p[1])}`;
   });
   return d;
+}
+
+// atLeast widens a range about its middle until it is as long as least, so that a small
+// change does not fill the plot.
+export function atLeast([lo, hi]: readonly [number, number], least: number): [number, number] {
+  const more = Math.max(0, least - (hi - lo)) / 2;
+  return [lo - more, hi + more];
+}
+
+// levels are round values inside a range, at most most of them, to draw a scale at.
+export function levels([lo, hi]: readonly [number, number], most: number): number[] {
+  const steps = [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
+  const inside = (step: number) => Math.floor(hi / step) - Math.ceil(lo / step) + 1;
+  const step = steps.find((s) => inside(s) <= most);
+  if (step === undefined) return [];
+  return Array.from(
+    { length: Math.max(0, inside(step)) },
+    (_, i) => (Math.ceil(lo / step) + i) * step,
+  );
 }

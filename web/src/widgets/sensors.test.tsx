@@ -167,7 +167,13 @@ it("lists what is on or off beside the plan before any reading has come", () => 
       readings: { hasValue: false, freshness: "empty" },
       states: some({ groups: [], items: [state("lamp", null, true)] }),
     },
-    { text: catalogFor("en"), size: "xlarge" } as Parameters<typeof floorplan.render>[2],
+    {
+      now: 0,
+      text: catalogFor("en"),
+      size: "xlarge",
+      detail: () => ({ status: "loading" }),
+      detailOf: () => undefined,
+    },
   );
   if (!drawn.ok) throw new Error(drawn.error);
   expect(renderToStaticMarkup(drawn.value)).toContain("<title>lamp · on</title>");

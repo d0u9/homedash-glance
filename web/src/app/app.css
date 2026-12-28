@@ -832,46 +832,47 @@ main[data-up="red"] {
     opacity: 0.5;
   }
 }
-/* A small label with the first reading. What keeps text this small readable: an opaque plate, no light weights, looser
-   letters, and the stems left at full thickness (antialiased thins them). */
+/* The first reading, on a plate of its own, set in two tiers as in the list beside the
+   plan; how warm it is the plan itself shows. What keeps text this small readable over a drawing:
+   the plate is opaque and has the card's colour, not the reading's; no light weights; and the
+   stems are left at full thickness (antialiased thins them). */
 .plan-pin {
   position: absolute;
   transform: translate(-50%, -50%);
+  padding: 1px 6px;
   white-space: nowrap;
   font-size: var(--fs-l);
   line-height: 1.4;
-  letter-spacing: 0.02em;
   -webkit-font-smoothing: auto;
   color: var(--text);
-  background: var(--raised);
-  border-radius: var(--r-pill);
-  box-shadow: var(--shadow-plate);
-  padding: 1px 6px;
+  background: var(--card);
+  border-radius: var(--r-chip);
+  box-shadow: 0 0 0 1px var(--idle);
   animation: appear var(--slow) backwards;
   animation-delay: 500ms;
   font-variant-numeric: tabular-nums;
 }
-.plan-pin .unit {
-  margin-left: 0;
-  font-size: inherit;
-  color: inherit;
+.plan-reading {
+  font-weight: 600;
 }
-/* A state is its icon alone, on a round plate. */
+.plan-reading small {
+  font-size: var(--fs-s);
+  font-weight: 500;
+  color: var(--muted);
+}
+/* A state is its icon alone: the plate itself is lit when it is on. */
 .plan-pin.state {
-  padding: 1px;
-  border-radius: 50%;
+  padding: 0;
   line-height: 0;
 }
 .plan-pin .state-icon {
-  width: 20px;
-  height: 20px;
-  padding: 4px;
+  width: 19px;
+  height: 19px;
+  padding: 3px;
+  border-radius: inherit;
 }
 .plan-pin.offline {
-  opacity: 0.6;
-}
-.plan-reading {
-  font-weight: 600;
+  color: var(--muted);
 }
 .plan-error {
   position: absolute;
@@ -879,6 +880,140 @@ main[data-up="red"] {
   right: 0;
   bottom: 0;
   text-align: center;
+}
+
+/* A temperature's last day between its name and its value, and the press that shows it. */
+.floorplan .sensor-row.with-past {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr) 54px 62px;
+}
+.sensor-row.with-past .sensor-primary {
+  grid-column: 3;
+  text-align: right;
+}
+.with-past .sensor-rest {
+  grid-column: 1;
+  white-space: nowrap;
+}
+.sensor-spark {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  height: var(--row-chart-h);
+}
+.sensor-row.with-past .sensor-spark:nth-last-child(2) {
+  grid-row: 1;
+}
+.floorplan .sensor-row.state .state-icon {
+  justify-self: end;
+}
+.sensor-pick {
+  position: absolute;
+  top: -4px;
+  right: -8px;
+  bottom: -4px;
+  left: -6px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--r-panel);
+  cursor: pointer;
+  transition: background-color var(--quick);
+}
+.sensor-pick:hover,
+.sensor-row.picked .sensor-pick {
+  background: var(--well);
+}
+
+/* The row's own content stands on the mark and leaves the press to it. */
+.with-past > .sensor-pick ~ * {
+  position: relative;
+  pointer-events: none;
+}
+
+/* Room for the mark of the picked row, which the list would cut. */
+.floorplan .scroll-body {
+  margin: -4px -8px -4px 0;
+  padding: 4px 8px 4px 0;
+}
+
+/* How a temperature was, in the plan's place. */
+.past {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  grid-gap: 10px;
+  gap: 10px;
+  min-width: 0;
+  /* Starts below the title's line, as the list does. */
+  padding: calc(16px + var(--fs-l) * 1.6) 8px 8px 12px;
+  animation: appear var(--quick) var(--ease);
+}
+.past header {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.past header > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.past p {
+  margin: 0;
+}
+.past .sensor-name {
+  white-space: nowrap;
+}
+.past .sensor-primary {
+  font-size: var(--fs-xl);
+  font-weight: 300;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+.past-close {
+  width: 24px;
+  height: 24px;
+  padding: 4px;
+  line-height: 0;
+  color: var(--muted);
+  background: var(--well);
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: color var(--quick);
+}
+.past-close:hover {
+  color: var(--text);
+}
+.past-close path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.past-none {
+  align-self: center;
+  text-align: center;
+  color: var(--muted);
+}
+/* A temperature has its colour from the settings, and else none. */
+.chart.sensor-spark,
+.chart.past-chart {
+  color: var(--muted);
+}
+.past-chart {
+  margin-left: 28px;
+}
+.past-chart path {
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.past-chart .chart-value {
+  font-weight: 600;
+  color: var(--muted);
+  transform: translateX(var(--x));
+}
+.past-chart .chart-ticks span:last-child {
+  transform: translateX(-100%);
 }
 
 /* chart: lines and bars in SVG, labels in HTML over it */
@@ -919,6 +1054,40 @@ main[data-up="red"] {
 .chart-bar {
   fill: var(--rain);
 }
+.chart path.chart-band {
+  fill: currentColor;
+  stroke: none;
+  opacity: 0.22;
+}
+.chart-level {
+  stroke: var(--line);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.chart-level-text {
+  position: absolute;
+  right: 100%;
+  margin-right: 8px;
+  transform: translateY(-50%);
+  font-size: var(--fs-s);
+  line-height: 1;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.chart-dot {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.past-chart .chart-dot {
+  width: 9px;
+  height: 9px;
+  margin: -6.5px;
+  border: 2px solid var(--card);
+}
 .chart-value,
 .chart-ticks span {
   position: absolute;
@@ -930,6 +1099,9 @@ main[data-up="red"] {
 .chart-value {
   margin-top: -16px;
   color: var(--text);
+}
+.chart-value.below {
+  margin-top: 6px;
 }
 .chart-ticks {
   position: relative;
@@ -1309,7 +1481,7 @@ main[data-up="red"] {
   z-index: 1;
 }
 .card[data-widget="floorplan"] .floorplan.wide {
-  grid-template-columns: minmax(0, 1fr) 220px;
+  grid-template-columns: minmax(0, 1fr) 244px;
   gap: 16px;
 }
 .card[data-widget="floorplan"] .plan-legend {

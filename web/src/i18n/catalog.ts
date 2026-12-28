@@ -99,6 +99,14 @@ export interface Catalog {
   placeholder: { building: string };
   list: { more: string; start: string };
   state: { on: string; off: string; unknown: string };
+  past: {
+    show: string;
+    close: string;
+    none: string;
+    failed: string;
+    highest: string;
+    lowest: string;
+  };
   floorplan: {
     alt: string;
     noReading: string;

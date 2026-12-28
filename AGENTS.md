@@ -265,8 +265,8 @@ How it works: architecture, sections 5, 6 and 9.
   (`homedash.weather`, `calendar`, `quote`, `sensor`, `binary`, `news`,
   `layout`), or a plugin's own, named `<plugin>.<kind>`: collection metadata plus
   an `items` array with unique `id`s, in display order. Nothing else enters the
-  summary cache. A detail contract (`homedash.bars`) has the same shape but is not
-  a source kind.
+  summary cache. A detail contract (`homedash.bars`, `homedash.past`) has the same
+  shape but is not a source kind.
 - **The envelope.** Every sample carries `contract`, `contract_version`,
   `data_version`, `observed_at`, `max_silence_seconds` and `data`. It expires at
   `observed_at` plus `max_silence_seconds`, the producer's promise; no deployment
@@ -456,9 +456,13 @@ something without a row adds the row and its owner in the same change.
 | Cut daily bars to a range | `rangeCloses` and `ranges` | a second range list |
 | Format a price or a change | `formatPrice`, `formatChange` | `Intl.NumberFormat` for prices elsewhere |
 | Show something on or off | `StateIcon` | another icon or a word for it |
-| Colour a temperature | `warmthOf`; for a line, `colors` of `LineChart` with the same settings | another scale of colours, or one in code |
+| Colour a temperature | `warmthOf`, or `colorAt` for a style; for a line, `colors` of `LineChart` with the same settings | another scale of colours, or one in code |
 | Check a scale of colours from the settings | `isScale` | a second check of its stops |
-| Format a measurement and its unit | `readingFormat`, `shortUnit` | `Intl.NumberFormat` for readings elsewhere |
+| Format a measurement and its unit | `readingFormat`, `shortUnit`; in two tiers, `Figure` | `Intl.NumberFormat` for readings elsewhere |
+| Name a sensor after its room | `SensorName` | the room and the name written out |
+| Scroll when something is pressed | `scrolling` | `behavior: "smooth"`, which ignores who asks for less motion |
+| Leave the gaps out of a line | `knownOf` | a filter of its own |
+| Draw how a measurement was | `curveOf` with `LineChart` | a second reading of `homedash.past` |
 | Tell whether a reading is a temperature | `temperatureOf` | a check of `quantity` in a widget |
 | Compare secrets and signatures | `hmac.Equal` | `==` on secrets |
 | Logging | the injected `*slog.Logger`, built by `newLogger` | `log`, `fmt` to stderr or slog's global logger |

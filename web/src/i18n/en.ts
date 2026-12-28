@@ -92,6 +92,14 @@ export const en: Catalog = {
   placeholder: { building: "Under construction" },
   list: { more: "More ↓", start: "Back to top ↑" },
   state: { on: "on", off: "off", unknown: "not known" },
+  past: {
+    show: "Show how {name} was",
+    close: "Back to the plan",
+    none: "No past yet",
+    failed: "The past could not be loaded",
+    highest: "High {v}",
+    lowest: "Low {v}",
+  },
   floorplan: {
     alt: "Floor plan",
     noReading: "no data",

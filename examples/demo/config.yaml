@@ -17,6 +17,9 @@ connections:
 details:
   bars: {contract: homedash.bars, connection: demo, path: "/samples/bars/{key}.json"}
   months: {contract: homedash.calendar, connection: demo, path: "/samples/months/{key}.json"}
+  # How a temperature was, by the sensor's id: the floor plan shows it when one is picked.
+  past: {contract: homedash.past, mapping: past.jq, connection: demo, path: "/samples/past/{key}.json", refresh: 5m}
+mappings_dir: mappings
 
 plugins_dir: ../plugins
 sources:

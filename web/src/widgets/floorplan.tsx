@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { fileURL } from "../data/protocol";
 import { type Catalog, fill } from "../i18n/catalog";
 import type { BinaryState, HomedashBinary } from "../kinds/binary";
@@ -13,9 +13,11 @@ import {
   wrongSetting,
 } from "./heat";
 import { InputStatus } from "./InputStatus";
-import { ScrollList } from "./ScrollList";
+import { type PastOf, PastView } from "./past";
+import { Figure, temperatureOf } from "./reading";
+import { ListReset, ScrollList } from "./ScrollList";
 import { StateIcon } from "./StateIcon";
-import { readingFormat, SensorList, shortUnit, temperatureOf } from "./sensors";
+import { SensorList } from "./sensors";
 import { spread } from "./spread";
 import { defineWidget, kindData, type Parsed, type WidgetProps } from "./types";
 
@@ -97,11 +99,9 @@ function useBoxSize() {
 }
 
 function Reading({ m, text }: { m: Measurement; text: Catalog }) {
-  const value = readingFormat(text.locale);
   return (
     <span className="plan-reading">
-      {m.value === null ? "–" : value.format(m.value)}
-      <span className="unit">{shortUnit(m.unit)}</span>
+      {m.value === null ? "–" : <Figure value={m.value} unit={m.unit} text={text} />}
     </span>
   );
 }
@@ -302,8 +302,14 @@ export function parseOptions(
 }
 
 // FloorPlan shows the plan; xlarge, wider than a plan usually is, lists
-// every reading beside it, by group.
-function FloorPlan({ inputs, options, text, size }: WidgetProps<Options>) {
+// every reading beside it, by group. Where a source of the past is configured, a
+// temperature picked there takes the plan's place with how it was.
+function FloorPlan(props: WidgetProps<Options>) {
+  const { inputs, options, now, text, size, detail, detailOf } = props;
+  const [picked, setPicked] = useState<string>();
+  const reset = useContext(ListReset);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reset is the trigger
+  useEffect(() => setPicked(undefined), [reset]);
   const layoutInput = inputs.layout;
   const readingsInput = inputs.readings;
   if (!layoutInput || !readingsInput) return null;
@@ -313,17 +319,29 @@ function FloorPlan({ inputs, options, text, size }: WidgetProps<Options>) {
   const states = statesInput && kindData(statesInput, "homedash.binary");
   const pinList = layout ? pins(layout, readings, states) : [];
   const wide = size === "xlarge";
+  const colors = options.warmth?.colors;
+  const name = detailOf("homedash.past");
+  const past: PastOf | undefined = name
+    ? { read: (id) => detail(name, id), now, colors, picked, onPick: setPicked }
+    : undefined;
+  const shown = readings?.items.find((m) => m.id === picked);
+  const room = readings?.groups.find((g) => g.id === shown?.group)?.name ?? null;
   return (
     <div className={wide ? "floorplan wide" : "floorplan"}>
-      {layout && <Plan layout={layout} pinList={pinList} warmth={options.warmth} text={text} />}
+      {wide && past && shown ? (
+        <PastView key={shown.id} room={room} m={shown} past={past} text={text} />
+      ) : (
+        layout && <Plan layout={layout} pinList={pinList} warmth={options.warmth} text={text} />
+      )}
       {wide && (readings || states) && (
         <div className="plan-legend">
           <ScrollList text={text} className="sensor-groups">
             <SensorList
               data={readings ?? { groups: [], items: [] }}
               states={states}
+              past={past}
               text={text}
-              colors={options.warmth?.colors}
+              colors={colors}
             />
           </ScrollList>
         </div>
