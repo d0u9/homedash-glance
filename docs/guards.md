@@ -63,7 +63,7 @@ Frontend:
 
 | Guard | Rule |
 | --- | --- |
-| `boundaries.test.ts` in `web/src` | React is the only package imported, so no chart library; `market/` keeps to its imports; the owners of `console`, storage and network |
+| `boundaries.test.ts` in `web/src` | React is the only package imported, so no chart library; `market/` keeps to its imports; the owners of `console`, storage and network; an effect has a body in braces, so that React is given no browser's return value to call |
 | `style.test.ts` in `web/src/app` | Colours, the four sizes of type, corners and the length of a movement are named once, in `:root` of `app.css`; no movement goes on for ever |
 | Biome `noExcessiveLinesPerFunction` in `web/biome.json` | 60 lines |
 | Biome `noJsxLiterals`; `text-attributes.test.ts` in `web/src` | No display strings in JSX text (unit symbols allowed), nor in `title`, `alt`, `aria-label` and `placeholder` |

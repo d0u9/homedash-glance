@@ -309,7 +309,9 @@ function FloorPlan(props: WidgetProps<Options>) {
   const [picked, setPicked] = useState<string>();
   const reset = useContext(ListReset);
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset is the trigger
-  useEffect(() => setPicked(undefined), [reset]);
+  useEffect(() => {
+    setPicked(undefined);
+  }, [reset]);
   const layoutInput = inputs.layout;
   const readingsInput = inputs.readings;
   if (!layoutInput || !readingsInput) return null;

@@ -164,7 +164,9 @@ interface PastViewProps {
 export function PastView({ room, m, past, text }: PastViewProps) {
   const [picked, setPicked] = useState<string>();
   const ref = useRef<HTMLElement>(null);
-  useEffect(() => ref.current?.scrollIntoView({ block: "nearest", behavior: scrolling() }), []);
+  useEffect(() => {
+    ref.current?.scrollIntoView({ block: "nearest", behavior: scrolling() });
+  }, []);
   const state = past.read(m.id);
   const spans = spansOf(state, m);
   const span = spans.find((s) => s.id === picked) ?? spans[0];

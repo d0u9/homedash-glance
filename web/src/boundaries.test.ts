@@ -30,6 +30,9 @@ const owners: [string, RegExp, string[]][] = [
   ["console", /\bconsole\./, []],
   ["storage", /\b(localStorage|sessionStorage|indexedDB)\b/, ["app/App.tsx", "data/lifecycle.ts"]],
   ["event streams", /\bEventSource\(/, ["main.tsx"]],
+  // React calls what an effect gives back when it ends. A browser may give something back where
+  // there was nothing, as scrollIntoView does by now: only a body in braces keeps it out.
+  ["an effect without a body", /\buse(Layout)?Effect\(\s*\(\) =>\s*[^{\s]/, []],
   ["requests", /\bfetch\(|\bXMLHttpRequest\b/, ["main.tsx", "plugins/loader.ts"]],
 ];
 
