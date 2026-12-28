@@ -167,6 +167,14 @@
 .phone .mk-row {
   grid-template-columns: minmax(0, 1fr) var(--row-chart-w) minmax(56px, auto) 76px;
 }
+/* On a narrow phone the chart gives way, so that the name is not cut. */
+@media (max-width: 380px) {
+  .phone .mk-row {
+    --row-chart-w: 40px;
+    grid-gap: 8px;
+    gap: 8px;
+  }
+}
 .phone .mk-flip {
   width: 36px;
   height: 36px;
