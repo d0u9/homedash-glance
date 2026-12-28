@@ -2,21 +2,26 @@ import type { ReactNode } from "react";
 import { wmo } from "./weather";
 
 // Line icons for the WMO groups, drawn in the text colour on a 24-unit grid.
-const sun = <circle cx="12" cy="12" r="4" />;
+const sun = <circle className="wx-sun" cx="12" cy="12" r="4" />;
 const rays = (
-  <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" />
+  <path
+    className="wx-sun"
+    d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"
+  />
 );
 const cloud = <path d="M7 19h10a4 4 0 0 0 .4-8 6 6 0 0 0-11.6 1.2A3.4 3.4 0 0 0 7 19z" />;
 const highCloud = <path d="M7 15h10a4 4 0 0 0 .4-8 6 6 0 0 0-11.6 1.2A3.4 3.4 0 0 0 7 15z" />;
 const peek = (
-  <>
+  <g className="wx-sun">
     <path d="M9.5 6.2A3.5 3.5 0 0 0 5.2 9.6" />
     <path d="M6 2.5v1.2M2.5 6h1.2M3.5 3.5l.9.9M10.5 3.5l-.9.9" />
-  </>
+  </g>
 );
-const drops = <path d="M9 18l-.6 1.6M13 18l-.6 1.6M17 18l-.6 1.6" />;
-const rain = <path d="M9 18l-1.2 3M13 18l-1.2 3M17 18l-1.2 3" />;
-const flakes = <path d="M9 19.5h.01M13 19.5h.01M17 19.5h.01M11 21.5h.01M15 21.5h.01" />;
+const drops = <path className="wx-fall" d="M9 18l-.6 1.6M13 18l-.6 1.6M17 18l-.6 1.6" />;
+const rain = <path className="wx-fall" d="M9 18l-1.2 3M13 18l-1.2 3M17 18l-1.2 3" />;
+const flakes = (
+  <path className="wx-fall" d="M9 19.5h.01M13 19.5h.01M17 19.5h.01M11 21.5h.01M15 21.5h.01" />
+);
 
 const SHAPES: Record<string, ReactNode> = {
   clear: (

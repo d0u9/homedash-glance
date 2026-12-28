@@ -227,7 +227,7 @@ function Five({
             <span className="wx-five-icon">
               <WeatherIcon code={d.weather_code} />
             </span>
-            <span>{`${round(d.temperature_max)}°`}</span>
+            <span className="wx-high">{`${round(d.temperature_max)}°`}</span>
             <span className="muted">{`${round(d.temperature_min)}°`}</span>
             <DayChart p={p} date={d.date} colors={colors} />
           </div>
@@ -267,7 +267,7 @@ function City({ p, now, today, open, onToggle, colors, text }: CityProps) {
       <button type="button" className="wx-city-row" onClick={onToggle}>
         <span className="wx-city-name">{p.name}</span>
         <WeatherIcon code={p.current.weather_code} />
-        <span className="wx-num">{`${round(p.current.temperature)}°`}</span>
+        <span className="wx-num wx-high">{`${round(p.current.temperature)}°`}</span>
         <span className="wx-sparks">
           <LineChart
             className="wx-spark"

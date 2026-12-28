@@ -64,6 +64,7 @@ Frontend:
 | Guard | Rule |
 | --- | --- |
 | `boundaries.test.ts` in `web/src` | React is the only package imported, so no chart library; `market/` keeps to its imports; the owners of `console`, storage and network |
+| `style.test.ts` in `web/src/app` | Colours, the four sizes of type, corners and the length of a movement are named once, in `:root` of `app.css`; no movement goes on for ever |
 | Biome `noExcessiveLinesPerFunction` in `web/biome.json` | 60 lines |
 | Biome `noJsxLiterals`; `text-attributes.test.ts` in `web/src` | No display strings in JSX text (unit symbols allowed), nor in `title`, `alt`, `aria-label` and `placeholder` |
 
@@ -71,6 +72,7 @@ Frontend:
 
 - Display strings held in constants or passed through props: the guards see JSX
   text and text attributes only.
+- Colour is never the only sign of something: a matter of what is seen, not of a pattern.
 - What happens while a lock is held, and the order in which locks are taken:
   properties of calls, not source patterns.
 - That `internal/data` imports no HTTP from the standard library.

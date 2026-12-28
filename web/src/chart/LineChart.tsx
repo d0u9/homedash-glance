@@ -10,7 +10,7 @@ export interface LineChartProps {
   lines: readonly Line[];
   bars?: { points: readonly Point[]; max: number }; // drawn from the bottom, max fills barShare
   spanX?: readonly [number, number]; // the x range to show; the points' own without it
-  base?: number; // a dashed reference line, such as the previous close
+  base?: number; // a reference line, such as the previous close
   values?: readonly { x: number; y: number; text: string }[]; // labels on the line
   ticks?: readonly { x: number; text: string }[]; // labels under the plot
   colors?: readonly ColorStop[]; // the lines' colour by value, rising

@@ -1,8 +1,13 @@
-/* Minimal Apple-like theme for desktop browsers. */
+/* Colour is for data, never for the look: surfaces, lines and controls have none, and each
+   colour says one thing. What is as it should be stays quiet; what matters now is large,
+   solid or coloured. The names are here and nowhere else, so that both themes and every
+   card change together. */
 :root {
   color-scheme: light dark;
-  /* Type scale: text in three sizes, big numbers in one. */
-  --fs-s: 9px;
+  /* Four sizes of type and no other: a label or note; lists of one line a row, and
+     controls; names and all else that is read; and the one number a card is looked at for.
+     Weight and colour tell the rest apart. */
+  --fs-s: 10px;
   --fs-m: 11px;
   --fs-l: 12px;
   --fs-xl: 28px;
@@ -10,16 +15,38 @@
   --row-pad: 3px;
   --row-chart-w: 64px;
   --row-chart-h: 20px;
-  --bg: #f5f5f7;
+  /* Surfaces: the page, a card, what is sunk into a card, and what stands out of that. */
+  --bg: #f1f1f4;
   --card: #fff;
-  --text: #1d1d1f;
-  --muted: #86868b;
-  --line: #d2d2d7;
-  --accent: #0071e3;
-  --up: #30a46c;
-  --down: #e5484d;
-  --off: #e5484d;
+  --well: #f1f1f4;
+  --raised: #fff;
+  --text: #1a1a1d;
+  --muted: #6c6c74;
+  --line: rgba(0, 0, 0, 0.09);
+  --idle: #cfcfd6;
+  /* Today, and what a hand can reach. */
+  --accent: #0a6fe8;
+  /* Better and worse, and what is wrong: soon, now. */
+  --up: #1fa565;
+  --down: #e5393f;
+  --off: var(--down);
   --warn: #b26a00;
+  /* The sky: sun and rain. */
+  --sun: #f5a30a;
+  --rain: #4b93f5;
+  /* Depth: a card on the page, and a small plate on a card. */
+  --shadow-card:
+    0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.05), 0 6px 20px rgba(0, 0, 0, 0.05);
+  --shadow-plate: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 1px 4px rgba(0, 0, 0, 0.18);
+  --r-card: 18px;
+  --r-panel: 10px;
+  --r-chip: 6px;
+  --r-bar: 2px;
+  --r-pill: 999px;
+  /* Motion: quick for what a hand does, slow for what the data does. */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --quick: 200ms;
+  --slow: 700ms;
   /* The system font: SF Pro and PingFang SC on Apple. */
   font-family:
     -apple-system, system-ui, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
@@ -30,12 +57,45 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #000;
-    --card: #1c1c1e;
+    --card: #1c1c1c;
+    --well: #0e0e0f;
+    --raised: #3a3a3c;
     --text: #f5f5f7;
-    --muted: #8e8e93;
-    --line: #38383a;
+    --muted: #97979f;
+    --line: rgba(255, 255, 255, 0.11);
+    --idle: #4b4b50;
     --accent: #0a84ff;
+    --up: #30b872;
+    --down: #f2484d;
     --warn: #ffb224;
+    --shadow-card: 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+    --shadow-plate: 0 0 0 0.5px rgba(255, 255, 255, 0.12), 0 1px 4px rgba(0, 0, 0, 0.5);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes unfold {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+/* Whoever asks for less motion gets none. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }
 body {
@@ -50,7 +110,7 @@ body {
   right: 12px;
   z-index: 1;
   font-size: var(--fs-l);
-  color: #c80;
+  color: var(--warn);
 }
 
 /* In the margin above the cards, level with their right edge and scaled with
@@ -65,11 +125,11 @@ body {
 }
 .language.segmented {
   padding: 1px;
-  background: rgba(128, 128, 128, 0.14);
+  background: var(--line);
 }
 .language.segmented button {
   padding: 0 8px;
-  font-size: 10px;
+  font-size: var(--fs-s);
   line-height: 16px;
 }
 .connection:not(:empty) ~ .pages .language {
@@ -90,12 +150,7 @@ body {
   transform: translateY(calc(var(--index) * -100vh));
   /* biome-ignore lint/suspicious/noDuplicateProperties: vh is the fallback for old TV engines. */
   transform: translateY(calc(var(--index) * -100dvh));
-  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-@media (prefers-reduced-motion: reduce) {
-  .track {
-    transition: none;
-  }
+  transition: transform var(--slow) var(--ease);
 }
 .page {
   position: relative;
@@ -125,15 +180,30 @@ body {
   flex-direction: column;
   overflow: hidden;
   background: var(--card);
-  border-radius: 14px;
+  border-radius: var(--r-card);
   padding: 16px 20px;
   min-width: 0;
-  box-shadow:
-    0 1px 3px #0000000d,
-    0 4px 16px #00000008;
+  box-shadow: var(--shadow-card);
+  animation: rise var(--slow) var(--ease) backwards;
+}
+/* The cards of a page arrive one after another. */
+.card:nth-child(2) {
+  animation-delay: 50ms;
+}
+.card:nth-child(3) {
+  animation-delay: 100ms;
+}
+.card:nth-child(4) {
+  animation-delay: 150ms;
+}
+.card:nth-child(5) {
+  animation-delay: 200ms;
+}
+.card:nth-child(n + 6) {
+  animation-delay: 250ms;
 }
 .card h2 {
-  font-size: var(--fs-m);
+  font-size: var(--fs-l);
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -149,7 +219,7 @@ body {
   color: var(--muted);
 }
 .small {
-  font-size: var(--fs-m);
+  font-size: var(--fs-s);
 }
 .num,
 .metric .value,
@@ -160,13 +230,13 @@ body {
   font-size: var(--fs-xl);
 }
 .unit {
-  font-size: 0.55em;
+  font-size: var(--fs-l);
   color: var(--muted);
   margin-left: 0.15em;
 }
 .status {
   display: block;
-  font-size: var(--fs-m);
+  font-size: var(--fs-l);
   color: var(--muted);
   margin-top: 0.5rem;
 }
@@ -174,7 +244,7 @@ body {
 .status.invalid,
 .status.missing,
 .config-error {
-  color: #c33;
+  color: var(--off);
 }
 pre {
   overflow-x: auto;
@@ -218,7 +288,7 @@ pre {
   text-align: center;
 }
 .cal-grid .wd {
-  font-size: var(--fs-m);
+  font-size: var(--fs-s);
   line-height: 1.2;
   color: var(--muted);
   padding-bottom: 0.25rem;
@@ -234,7 +304,11 @@ pre {
   flex-direction: column;
   justify-content: center;
   padding: 3px 0;
-  border-radius: 8px;
+  border-radius: var(--r-panel);
+  transition: background-color var(--quick);
+}
+.day:hover {
+  background-color: var(--well);
 }
 .day .num {
   font-size: var(--fs-l);
@@ -247,19 +321,24 @@ pre {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.day.weekend .num,
+/* A weekend comes every week; a day off is worth seeing. */
+.day.weekend .num {
+  color: var(--muted);
+}
 .day.off .num {
+  font-weight: 700;
   color: var(--off);
 }
 .day.today {
   background: var(--accent);
+  box-shadow: 0 3px 10px -3px var(--accent);
 }
 .day.today .num,
 .day.today .sub {
   color: #fff;
 }
 .day.picked {
-  box-shadow: inset 0 0 0 1px var(--accent);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
 }
 .day .badge {
   position: absolute;
@@ -334,7 +413,7 @@ pre {
   border-top: 1px solid var(--line);
   margin-top: 12px;
   padding-top: 8px;
-  font-size: var(--fs-m);
+  font-size: var(--fs-l);
 }
 .wx-hours > div {
   display: flex;
@@ -351,25 +430,42 @@ pre {
 .mk-head {
   display: flex;
   align-items: center;
-  gap: 4px;
-  margin-bottom: 4px;
+  gap: 8px;
+  margin-bottom: 10px;
 }
 .segmented {
   display: flex;
   gap: 2px;
   padding: 2px;
-  border-radius: 7px;
-  background: var(--bg);
+  border-radius: calc(var(--r-chip) + 2px);
+  background: var(--well);
 }
 .segmented button {
   padding: 1px 8px;
   font: inherit;
   font-size: var(--fs-m);
+  line-height: 1.5;
   color: var(--muted);
   background: none;
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--r-chip);
   cursor: pointer;
+  transition:
+    color var(--quick),
+    background-color var(--quick),
+    box-shadow var(--quick);
+}
+.segmented button:hover {
+  color: var(--text);
+}
+/* Above a list only the choice made has a plate. */
+.mk-head .segmented {
+  padding: 0;
+  background: none;
+}
+.mk-head .segmented button.on {
+  background: var(--well);
+  box-shadow: none;
 }
 /* The ranges share the head's line and scroll sideways when it is narrow. */
 .mk-ranges {
@@ -384,7 +480,7 @@ pre {
   white-space: nowrap;
 }
 .mk-all {
-  padding: 1px 4px;
+  padding: 1px 0 1px 4px;
   font-size: var(--fs-m);
   color: var(--muted);
   text-decoration: none;
@@ -395,8 +491,8 @@ pre {
 }
 .segmented button.on {
   color: var(--text);
-  background: var(--card);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  background: var(--raised);
+  box-shadow: var(--shadow-plate);
 }
 .mk-row {
   position: relative;
@@ -437,10 +533,10 @@ pre {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--line);
+  background: var(--idle);
 }
 .mk-state.open {
-  background: #30a46c;
+  background: var(--up);
 }
 .mk-noprice {
   justify-self: center;
@@ -467,20 +563,20 @@ pre {
   color: var(--muted);
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 5px;
+  border-radius: var(--r-chip);
   cursor: pointer;
 }
 .chg {
   overflow: hidden;
   white-space: nowrap;
   padding: 1px 0;
-  border-radius: 5px;
+  border-radius: var(--r-chip);
   text-align: center;
   font-size: var(--fs-m);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--muted);
-  background: var(--bg);
+  background: var(--well);
 }
 /* A rise and a fall take the colours client.up_color gives them. */
 main {
@@ -518,12 +614,6 @@ main[data-up="red"] {
 .spark.loading {
   opacity: 0.3;
 }
-.spark .chart-base {
-  stroke: var(--muted);
-  stroke-dasharray: 2 2;
-  stroke-width: 1;
-  vector-effect: non-scaling-stroke;
-}
 
 /* sensors: a room is one coloured line, and the reading that matters is set like the
    weather's temperature. All else is small, so that the eye goes from number to number. */
@@ -540,7 +630,7 @@ main[data-up="red"] {
   column-gap: 12px;
 }
 .sensor-spine {
-  border-radius: 2px;
+  border-radius: var(--r-bar);
 }
 .sensor-group ul {
   display: grid;
@@ -580,7 +670,7 @@ main[data-up="red"] {
   grid-row: 1;
 }
 .sensor-primary small {
-  font-size: 0.5em;
+  font-size: var(--fs-l);
   font-weight: 400;
   color: var(--muted);
 }
@@ -599,6 +689,9 @@ main[data-up="red"] {
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
+  transition:
+    stroke var(--quick),
+    background-color var(--quick);
 }
 .state-icon.on {
   stroke: #fff;
@@ -612,7 +705,7 @@ main[data-up="red"] {
 }
 .sensor-rest {
   min-height: 1.4em;
-  font-size: 10px;
+  font-size: var(--fs-s);
   line-height: 1.4;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -664,29 +757,43 @@ main[data-up="red"] {
 }
 .plan-image {
   position: absolute;
+  animation: appear var(--slow);
 }
 /* Over the white of the plan, under its lines. */
 .plan-warmth {
   position: absolute;
   mix-blend-mode: multiply;
   pointer-events: none;
+  animation: appear var(--slow);
 }
-/* A small label with the first reading. Its colours ignore the theme, as the image under
-   it does. What keeps text this small readable: an opaque plate, no light weights, looser
+/* In the dark the drawing turns to light lines on the card itself (white becomes --card),
+   its hues kept, and the warmth glows. */
+@media (prefers-color-scheme: dark) {
+  .plan-image {
+    filter: invert(0.89) hue-rotate(180deg);
+  }
+  .plan-warmth {
+    mix-blend-mode: screen;
+    opacity: 0.5;
+  }
+}
+/* A small label with the first reading. What keeps text this small readable: an opaque plate, no light weights, looser
    letters, and the stems left at full thickness (antialiased thins them). */
 .plan-pin {
   position: absolute;
   transform: translate(-50%, -50%);
   white-space: nowrap;
-  font-size: 11px;
+  font-size: var(--fs-l);
   line-height: 1.4;
   letter-spacing: 0.02em;
   -webkit-font-smoothing: auto;
-  color: #1d1d1f;
-  background: #fff;
-  border-radius: 9px;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.22);
+  color: var(--text);
+  background: var(--raised);
+  border-radius: var(--r-pill);
+  box-shadow: var(--shadow-plate);
   padding: 1px 6px;
+  animation: appear var(--slow) backwards;
+  animation-delay: 500ms;
   font-variant-numeric: tabular-nums;
 }
 .plan-pin .unit {
@@ -704,10 +811,6 @@ main[data-up="red"] {
   width: 20px;
   height: 20px;
   padding: 4px;
-}
-.plan-pin .state-icon.off,
-.plan-pin .state-icon.unknown {
-  stroke: #6e6e73;
 }
 .plan-pin.offline {
   opacity: 0.6;
@@ -751,26 +854,27 @@ main[data-up="red"] {
   stroke-width: 1.5;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
+  transition: d var(--slow) var(--ease);
 }
 .chart-base {
-  stroke: var(--muted);
-  stroke-dasharray: 2 2;
+  stroke: var(--idle);
   stroke-width: 1;
   vector-effect: non-scaling-stroke;
 }
 .chart-bar {
-  fill: #9fb6e8;
+  fill: var(--rain);
 }
 .chart-value,
 .chart-ticks span {
   position: absolute;
   transform: translateX(-50%);
-  font-size: var(--fs-m);
+  font-size: var(--fs-s);
   line-height: 1;
   white-space: nowrap;
 }
 .chart-value {
   margin-top: -16px;
+  color: var(--text);
 }
 .chart-ticks {
   position: relative;
@@ -809,6 +913,21 @@ main[data-up="red"] {
 .chart.wx-spark {
   color: var(--muted);
 }
+.wx-chart path {
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+/* The number one looks for among the others. */
+.wx-high {
+  font-weight: 600;
+}
+/* The sky's own colours. Nothing here moves for ever: the page is open all day. */
+.wx-sun {
+  stroke: var(--sun);
+}
+.wx-fall {
+  stroke: var(--rain);
+}
 .weather {
   display: flex;
   flex-direction: column;
@@ -841,7 +960,8 @@ main[data-up="red"] {
   box-sizing: border-box;
 }
 .wx-cities {
-  padding-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
 }
 /* One column set for city rows and their days: name, icon, now (or rain
    chance), lines, high, slash, low. Numbers sized for "-24°". */
@@ -853,9 +973,6 @@ main[data-up="red"] {
   text-align: right;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-}
-.wx-city {
-  border-top: 1px solid var(--line);
 }
 .wx-city-row {
   display: grid;
@@ -881,6 +998,12 @@ main[data-up="red"] {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+.wx-city-name {
+  transition: color var(--quick);
+}
+.wx-city-row:hover .wx-city-name {
+  color: var(--accent);
+}
 .wx-sparks {
   justify-self: stretch;
   position: relative;
@@ -893,6 +1016,7 @@ main[data-up="red"] {
 .wx-city-days {
   padding: 0 0 6px;
   font-size: var(--fs-m);
+  animation: unfold var(--quick) var(--ease);
 }
 .wx-city-day {
   display: grid;
@@ -973,7 +1097,7 @@ main[data-up="red"] {
 .tag {
   font-size: var(--fs-m);
   padding: 0 8px;
-  border-radius: 10px;
+  border-radius: var(--r-pill);
   color: var(--accent);
   background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
@@ -996,7 +1120,7 @@ main[data-up="red"] {
 .cal-chip {
   font-size: var(--fs-m);
   text-align: center;
-  border-radius: 6px;
+  border-radius: var(--r-chip);
   color: var(--off);
   background: color-mix(in srgb, var(--off) 12%, transparent);
 }
@@ -1004,8 +1128,22 @@ main[data-up="red"] {
   color: var(--up);
   background: color-mix(in srgb, var(--up) 12%, transparent);
 }
+/* As with a change: nearer to the text's colour, to be read on its own plate. */
+@supports (color: color-mix(in srgb, red, blue)) {
+  .tag {
+    color: color-mix(in srgb, var(--accent) 65%, var(--text));
+  }
+  .tag.off,
+  .cal-chip {
+    color: color-mix(in srgb, var(--off) 65%, var(--text));
+  }
+  .tag.term,
+  .cal-row.term .cal-chip {
+    color: color-mix(in srgb, var(--up) 65%, var(--text));
+  }
+}
 .cal-side .wx-head {
-  font-size: var(--fs-m);
+  font-size: var(--fs-l);
   align-items: start;
 }
 .cal-side .wx-main > div {
@@ -1013,6 +1151,7 @@ main[data-up="red"] {
 }
 .cal-side .wx-temp {
   font-size: var(--fs-xl);
+  line-height: 1;
 }
 .cal-side .wx-facts {
   line-height: 1.6;
@@ -1042,7 +1181,7 @@ main[data-up="red"] {
 }
 .cal-side h3 {
   margin: 14px 0 2px;
-  font-size: var(--fs-m);
+  font-size: var(--fs-l);
   font-weight: 500;
 }
 .cal-side .cal-row {
@@ -1074,7 +1213,7 @@ main[data-up="red"] {
   position: absolute;
   top: 16px;
   right: 20px;
-  font-size: var(--fs-m);
+  font-size: var(--fs-s);
   color: var(--muted);
 }
 /* Data older than its producer promised: a frame over everything in the
@@ -1087,8 +1226,9 @@ main[data-up="red"] {
   bottom: 0;
   left: 0;
   z-index: 2;
-  border: 3px solid var(--off);
+  border: 2px solid var(--off);
   border-radius: inherit;
+  animation: appear var(--slow);
   pointer-events: none;
 }
 .card[data-stale] .card-corner,
@@ -1124,7 +1264,7 @@ main[data-up="red"] {
   min-height: 0;
   /* Starts below the title's line, where other cards' content starts:
      the title's top offset and line, less the card's top padding. */
-  padding-top: calc(16px + 11px * 1.6 + 8px - 8px);
+  padding-top: calc(16px + var(--fs-l) * 1.6 + 8px - 8px);
   font-size: var(--fs-l);
 }
 .sensors {
@@ -1149,7 +1289,7 @@ main[data-up="red"] {
 }
 .placeholder-art {
   width: 96px;
-  color: var(--line);
+  color: var(--idle);
 }
 .placeholder-band {
   fill: var(--accent);
@@ -1180,21 +1320,24 @@ main[data-up="red"] {
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 1px;
-  border-radius: 7px;
-  background: var(--bg);
+  padding: 2px;
+  border-radius: calc(var(--r-chip) + 2px);
+  background: var(--well);
 }
 .cal-steps button {
   min-width: 22px;
   padding: 0 6px;
-  border-radius: 5px;
+  border-radius: var(--r-chip);
   font-size: var(--fs-m);
   line-height: 18px;
   color: var(--muted);
+  transition:
+    color var(--quick),
+    background-color var(--quick);
 }
 .cal-steps button:hover {
   color: var(--text);
-  background: var(--card);
+  background: var(--raised);
 }
 /* The date input only lends its picker; it is never seen. */
 .cal-picker {
@@ -1255,7 +1398,9 @@ main[data-up="red"] {
   line-height: 1.6;
   color: var(--muted);
   background: color-mix(in srgb, var(--card) 85%, transparent);
-  border: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
-  border-radius: 999px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
   cursor: pointer;
+  transition: color var(--quick);
+  animation: appear var(--slow);
 }

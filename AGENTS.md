@@ -348,6 +348,11 @@ React and TypeScript, built with Vite.
   written by hand.
 - **Charts are plain SVG**, drawn by `LineChart`. An instrument's own page belongs
   to another site, which `markets.url` names; none is built here.
+- **One style.** Colours, the four sizes of type, corners and the length of a movement
+  are named once, in `:root` of `web/src/app/app.css`, and every rule uses those names.
+  `phone.css` may give a name another size, and adds none.
+  Colour is for data and is never its only sign. No movement goes on for ever, since
+  a page is open all day.
 - **Text is in catalogs**, `en` and `zh-CN`, chosen by `client.locale`: every
   user-visible text, tables such as weather code names included. Components never
   hold display strings.

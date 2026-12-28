@@ -1,0 +1,62 @@
+import { readFileSync } from "node:fs";
+import { expect, it } from "vitest";
+
+const read = (name: string) =>
+  readFileSync(new URL(name, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+
+const named = /:root \{[\s\S]*?\n *\}/g;
+const page = read("./app.css");
+const phone = read("./phone.css");
+const rules = page.replace(named, "") + phone;
+
+// strays are the values, by property, that are not made of the names in :root.
+function strays(css: string): string[] {
+  return [...css.matchAll(/(?<=[{;]\s*)([a-z-]+):\s*([^;{}]*);/g)].flatMap(([, property, value]) =>
+    checks.some(([of, allowed]) => of.test(property ?? "") && !allowed.test(value ?? ""))
+      ? [`${property}: ${value}`]
+      : [],
+  );
+}
+
+// A colour: names, mixes of them, and the words and lengths a shorthand has beside it. White
+// on a colour and the black of a mask are the same in both themes.
+const colour =
+  /^(?:(?:color-mix\(in srgb, (?:var\(--[\w-]+\)|\d+%|transparent|[, ])+\)|var\(--[\w-]+\)|rgba\(255, 255, 255, [\d.]+\)|#fff|#000|none|inherit|transparent|currentColor|solid|inset|-?[\d.]+(?:px)?)[, ]*)+$/;
+const checks: readonly (readonly [RegExp, RegExp])[] = [
+  [/^(color|fill|stroke|background(-color)?|box-shadow|outline(-color)?)$/, colour],
+  [/^border(-(top|right|bottom|left))?(-color)?$/, colour],
+  [/^font-size$/, /^(var\(--fs-(s|m|l|xl)\)|inherit)$/],
+  [/^font$/, /^inherit$/],
+  [/^border-.*radius$/, /^(var\(--r-\w+\)|calc\(var\(--r-\w+\) \+ 2px\)|50%|inherit)$/],
+  // How long something waits is its own matter, not how long it moves.
+  [/^(animation|transition)(-duration)?$/, /^(?!.*(?<![\w-])[\d.]+m?s\b)(?!.*\binfinite\b)/s],
+  [/^animation-iteration-count$/, /^\d+$/],
+];
+
+it("takes colours, sizes of type, corners and lengths of a movement from :root", () => {
+  expect(strays(rules)).toEqual([]);
+});
+
+it("sees a value of a rule's own however it is written", () => {
+  const own = [
+    "color: tomato;",
+    "color: #123456;",
+    "background: rgb(1, 2, 3);",
+    "border-left: 1px solid red;",
+    "box-shadow: 0 1px 2px hsl(0, 0%, 0%);",
+    "font-size: 17px;",
+    "font: 17px serif;",
+    "border-top-left-radius: 7px;",
+    "transition: color 9s;",
+    "transition-duration: 200ms;",
+    "animation: turn var(--slow) infinite;",
+    "animation-iteration-count: infinite;",
+  ];
+  expect(own.filter((v) => strays(`.a { ${v} }`).length === 0)).toEqual([]);
+});
+
+it("lets the phone set other sizes, but no other names", () => {
+  const names = (css: string) => [...css.matchAll(/(--(?:fs|r)-\w+):/g)].map((m) => m[1]);
+  const known = new Set(names(page));
+  expect(names(phone).filter((n) => !known.has(n))).toEqual([]);
+});

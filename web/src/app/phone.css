@@ -3,7 +3,7 @@
 .phone {
   --fs-s: 11px;
   --fs-m: 13px;
-  --fs-l: 15px;
+  --fs-l: 14px;
   --row-pad: 8px;
   font-size: var(--fs-l);
 }
@@ -138,6 +138,10 @@
   box-sizing: border-box;
   flex: 1 0 100%;
   order: 1;
+}
+/* All ten fit on one line. */
+.phone .mk-ranges button {
+  padding: 1px 4px;
 }
 .phone .mk-unit {
   margin-left: 0;
