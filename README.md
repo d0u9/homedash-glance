@@ -5,8 +5,8 @@ any producer that speaks its [contracts](contracts/), keeps it in memory and
 pushes it to browsers over SSE. There is no database, and nothing is fetched
 until a browser is connected.
 
-Widgets: calendar, weather, markets, floor plan, sensors, news and more,
-plus your own as [plugins](docs/plugins.md).
+Widgets: calendar, weather, markets, floor plan, sensors, servers, news and
+more, plus your own as [plugins](docs/plugins.md).
 
 ## Try the demo
 

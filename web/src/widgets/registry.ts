@@ -6,6 +6,7 @@ import { metric } from "./metric";
 import { news } from "./news";
 import { placeholder } from "./placeholder";
 import { sensors } from "./sensors";
+import { servers } from "./servers";
 import type { RegisteredWidget } from "./types";
 import { weather } from "./weather";
 
@@ -20,6 +21,7 @@ export function builtins() {
     markets,
     news,
     sensors,
+    servers,
     floorplan,
     placeholder,
   ]) {

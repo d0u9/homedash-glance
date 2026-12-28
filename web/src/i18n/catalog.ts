@@ -36,6 +36,7 @@ export interface Catalog {
   option: {
     integerRange: string;
     string: string;
+    strings: string;
     boolean: string;
     unknown: string;
     wrong: string;
@@ -96,6 +97,15 @@ export interface Catalog {
   };
   market: { allMarkets: string; all: string };
   sensor: { offline: string };
+  server: {
+    quantities: Readonly<Record<string, string>>; // by quantity of homedash.sensor
+    details: string; // {name}
+    off: string; // it is switched off
+    silent: string; // its system does not answer, though it has power
+    trouble: string; // {name}
+    fine: string; // of a part that could have a trouble
+    fault: string;
+  };
   placeholder: { building: string };
   list: { more: string; start: string };
   state: { on: string; off: string; unknown: string };

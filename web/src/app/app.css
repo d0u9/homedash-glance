@@ -31,6 +31,9 @@
   --down: #e5393f;
   --off: var(--down);
   --warn: #b26a00;
+  --caution: #f59e0b;
+  /* A share of a whole while it is no trouble. */
+  --share: #9a9aa5;
   /* The sky: sun and rain. */
   --sun: #f5a30a;
   --rain: #4b93f5;
@@ -68,6 +71,7 @@
     --up: #30b872;
     --down: #f2484d;
     --warn: #ffb224;
+    --share: #77777f;
     --shadow-card: 0 0 0 0.5px rgba(255, 255, 255, 0.08);
     --shadow-plate: 0 0 0 0.5px rgba(255, 255, 255, 0.12), 0 1px 4px rgba(0, 0, 0, 0.5);
   }
@@ -87,6 +91,15 @@
 @keyframes appear {
   from {
     opacity: 0;
+  }
+}
+@keyframes call {
+  0% {
+    box-shadow: 0 0 0 0 var(--off);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 6px transparent;
   }
 }
 /* Whoever asks for less motion gets none. */
@@ -556,10 +569,15 @@ a.mk-name:hover {
   border: 1px solid var(--muted);
   border-radius: 50%;
 }
-.mk-open {
+.mk-open,
+.server-state {
   width: 6px;
   height: 6px;
   border-radius: 50%;
+  background: var(--idle);
+}
+.mk-open,
+.server.up .server-state {
   background: var(--up);
 }
 .mk-noprice {
@@ -767,6 +785,185 @@ main[data-up="red"] {
 }
 .sensor-rest > span + span::before {
   content: " · ";
+}
+
+/* servers: a line for each machine, so that many fit. What is measured is named once, on
+   top; each share is a number over a bar that fills with it. */
+.server-list table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.server-list th {
+  padding: 0;
+  font-weight: 400;
+  text-align: left;
+}
+.server-list thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  font-size: var(--fs-s);
+  line-height: 1.4;
+  color: var(--muted);
+  background: var(--card);
+}
+.server-list thead th + th,
+.server-list td {
+  width: 48px;
+  padding: 0 0 0 16px;
+}
+.server-list tbody tr + tr {
+  border-top: 1px solid var(--line);
+}
+.server-list tbody th {
+  position: relative;
+  max-width: 0;
+  padding: 7px 0 7px 14px;
+}
+.server-list p {
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.server-state {
+  position: absolute;
+  top: calc(4px + var(--fs-l) * 0.7); /* level with the name */
+  left: 0;
+}
+.server-share {
+  font-size: var(--fs-l);
+  font-weight: 500;
+  line-height: 1.5;
+}
+.server-share small {
+  font-size: var(--fs-s);
+  font-weight: 400;
+  color: var(--muted);
+}
+.server-bar {
+  height: 3px;
+  margin-top: 4px;
+  border-radius: var(--r-bar);
+  background: var(--well);
+}
+/* A full bar, cut off where the share ends. */
+.server-bar > div {
+  height: 100%;
+  background: var(--share);
+  transition: clip-path var(--slow) var(--ease);
+}
+.server-share.high,
+.server-share.full {
+  font-weight: 600;
+}
+.server-share.high {
+  color: var(--warn);
+}
+.server-share.full {
+  color: var(--off);
+}
+.server-share.high + .server-bar > div {
+  background: var(--caution);
+}
+.server-share.full + .server-bar > div {
+  background: var(--off);
+}
+.server.trouble .server-state {
+  background: var(--caution);
+}
+.server.down .server-state {
+  background: var(--off);
+  animation: call var(--slow) ease-out 3;
+}
+.server.trouble .sensor-rest,
+.server.down .sensor-rest {
+  font-weight: 600;
+}
+.server.trouble .sensor-rest {
+  color: var(--warn);
+}
+.server.down .sensor-rest {
+  color: var(--off);
+}
+.server.down .server-share,
+.server.off .sensor-name,
+.server.off .server-share {
+  color: var(--muted);
+}
+.server.more {
+  cursor: pointer;
+}
+.server-name {
+  display: flex;
+  align-items: center;
+  transition: color var(--quick);
+}
+.server.more:hover .server-name,
+.server.more:hover .server-more {
+  color: var(--accent);
+}
+.server-more {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-left: 2px;
+  padding: 0;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.server-more svg {
+  display: block;
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform var(--quick) var(--ease);
+}
+.server-more[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+/* The rest of what is known of one machine, two to a line. */
+.server-list tbody .server-details {
+  border-top: 0;
+}
+.server-list .server-details td {
+  padding: 0 0 10px 14px;
+}
+.server-details dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-gap: 2px 20px;
+  gap: 2px 20px;
+  margin: 0;
+  padding: 8px 12px;
+  font-size: var(--fs-m);
+  background: var(--well);
+  border-radius: var(--r-panel);
+  animation: unfold var(--quick) var(--ease);
+}
+.server-detail {
+  display: flex;
+  justify-content: space-between;
+}
+.server-detail dt {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--muted);
+}
+.server-detail dd {
+  flex: none;
+  margin: 0 0 0 8px;
+  font-variant-numeric: tabular-nums;
+}
+.server-detail .fault {
+  color: var(--warn);
 }
 
 /* news */

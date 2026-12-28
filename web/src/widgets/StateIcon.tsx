@@ -18,6 +18,9 @@ const alarms: ReadonlySet<string> = new Set(
   contract.$defs.BinaryState.properties.what["x-troubles"],
 );
 
+// isTrouble tells whether being on is a trouble for what a thing is.
+export const isTrouble = (what: string) => alarms.has(what);
+
 // StateIcon says on by a filled disc, off by bare lines and not known by a stroke through
 // them, so that the shape alone tells; the words are for who points at it or hears it.
 // name is what they call it, when that is not its own name.
@@ -31,7 +34,7 @@ export function StateIcon({
   text: Catalog;
 }) {
   const { on, what } = state;
-  const tone = on === null ? "unknown" : !on ? "off" : alarms.has(what) ? "on alarm" : "on";
+  const tone = on === null ? "unknown" : !on ? "off" : isTrouble(what) ? "on alarm" : "on";
   const label = on === null ? text.state.unknown : on ? text.state.on : text.state.off;
   return (
     <svg className={`state-icon ${tone}`} viewBox="0 0 24 24" role="img">
