@@ -3,6 +3,8 @@
 // is only an image, so the walls are read from its pixels. Pure arithmetic: the floor
 // plan draws the result.
 
+import { type ColorStop, isScale, warmthOf } from "../chart/colors";
+
 // Cells of a plan, a few pixels each. A line is thin, such as furniture or a door leaf;
 // a wall is thick. Both bound the home, but only walls stop the warmth in it.
 export const open = 0;
@@ -33,11 +35,7 @@ export interface HeatSettings {
   reach: number; // how far colour goes, as a fraction of the plan's width
   wall_shade: number; // a cell darker than this on average is a wall; 0 is black, 255 white
   line_shade: number; // a cell with a pixel darker than this has a line in it
-  colors: readonly Stop[]; // from cold to hot
-}
-export interface Stop {
-  at: number; // °C
-  color: string; // #rrggbb
+  colors: readonly ColorStop[]; // by °C, from cold to hot
 }
 
 const within = (v: unknown, from: number, to: number) =>
@@ -49,16 +47,7 @@ export function wrongSetting(raw: unknown): string | null {
   if (!within(reach, 0.01, 2)) return "reach";
   if (!within(wall_shade, 0, 255)) return "wall_shade";
   if (!within(line_shade, 0, 255)) return "line_shade";
-  const rising =
-    Array.isArray(colors) &&
-    colors.length > 0 &&
-    colors.every(
-      (c, i) =>
-        Number.isFinite(c?.at) &&
-        /^#[0-9a-f]{6}$/i.test(c.color) &&
-        (i === 0 || c.at > colors[i - 1].at),
-    );
-  return rising ? (Object.keys(unknown)[0] ?? null) : "colors";
+  return isScale(colors) ? (Object.keys(unknown)[0] ?? null) : "colors";
 }
 
 const cellsAcross = 256;
@@ -227,22 +216,6 @@ export function heatOf(cells: Cells, points: readonly HeatPoint[], far: number):
   const value = sum.map((s, i) => (weight[i] ? s / (weight[i] ?? 1) : 0));
   const strength = nearest.map((n) => (n >= reach ? 0 : (1 - n / reach) ** fading));
   return { outside, value, strength };
-}
-
-const channels = (color: string) =>
-  [1, 3, 5].map((i) => Number.parseInt(color.slice(i, i + 2), 16)) as [number, number, number];
-
-// warmthOf is a temperature's colour; between two stops it is a blend, beyond the first and
-// the last it is theirs.
-export function warmthOf(t: number, colors: readonly Stop[]): [number, number, number] {
-  const next = colors.findIndex(({ at }) => t < at);
-  const b = colors[next === -1 ? colors.length - 1 : next];
-  const a = next > 0 ? colors[next - 1] : b;
-  if (!a || !b) return [0, 0, 0];
-  const k = a === b ? 0 : (t - a.at) / (b.at - a.at);
-  const [from, to] = [channels(a.color), channels(b.color)];
-  const mix = (i: 0 | 1 | 2) => Math.round(from[i] + (to[i] - from[i]) * k);
-  return [mix(0), mix(1), mix(2)];
 }
 
 const strongest = 180; // the opacity at a thermometer, of 255

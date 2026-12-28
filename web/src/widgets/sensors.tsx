@@ -1,7 +1,7 @@
+import { type ColorStop, warmthOf } from "../chart/colors";
 import type { Catalog } from "../i18n/catalog";
 import type { BinaryState, HomedashBinary } from "../kinds/binary";
 import type { HomedashSensor, Measurement } from "../kinds/sensor";
-import { type Stop, warmthOf } from "./heat";
 import { InputStatus } from "./InputStatus";
 import { ScrollList } from "./ScrollList";
 import { StateIcon } from "./StateIcon";
@@ -139,7 +139,7 @@ function StateRow({
 // colours of the plan. Without a temperature or colours it is plain.
 export function spineOf(
   sensorList: readonly Measurement[][],
-  colors: readonly Stop[] | undefined,
+  colors: readonly ColorStop[] | undefined,
 ): string {
   const spine = sensorList.map(([m]) => {
     const t = temperatureOf(m);
@@ -161,7 +161,7 @@ export function SensorList({
   data: HomedashSensor;
   states?: HomedashBinary | undefined;
   text: Catalog;
-  colors?: readonly Stop[] | undefined;
+  colors?: readonly ColorStop[] | undefined;
 }) {
   return (
     <>

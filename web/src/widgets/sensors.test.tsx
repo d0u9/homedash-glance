@@ -1,10 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
+import { warmthOf } from "../chart/colors";
 import { catalogFor } from "../i18n/catalog";
 import type { BinaryState } from "../kinds/binary";
 import type { Measurement } from "../kinds/sensor";
 import { floorplan, PinView } from "./floorplan";
-import { warmthOf } from "./heat";
 import { StateIcon } from "./StateIcon";
 import { SensorList, spineOf } from "./sensors";
 

@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { type ColorStop, isScale } from "../chart/colors";
 import { type Catalog, fill } from "../i18n/catalog";
 import { daysUntil, formatDate, inDays, isoDate, mondayIndex, weekdayNames } from "../i18n/time";
 import type { Day, HomedashCalendar } from "../kinds/calendar";
@@ -155,15 +156,16 @@ interface SideProps {
   today: string;
   place?: Place;
   now: number;
+  colors: readonly ColorStop[] | undefined;
   text: Catalog;
 }
 
 // Side is the xlarge calendar's right half: the local weather when bound, the next solar term and coming holidays.
-function Side({ items, today, place, now, text }: SideProps) {
+function Side({ items, today, place, now, colors, text }: SideProps) {
   const term = nextTerm(items, today);
   return (
     <div className="cal-side">
-      {place && <Brief p={place} now={now} text={text} />}
+      {place && <Brief p={place} now={now} colors={colors} text={text} />}
       <h3 className="muted small">{text.calendar.coming}</h3>
       {term && <ComingRow c={term} kind="term" text={text} />}
       {upcomingHolidays(items, today, 3).map((c) => (
@@ -175,13 +177,16 @@ function Side({ items, today, place, now, text }: SideProps) {
 
 interface Options {
   months?: string; // the detail that serves other months; plain days without it
+  colors?: readonly ColorStop[]; // the weather's line by temperature; one colour without it
 }
 
 function parseOptions(raw: Readonly<Record<string, unknown>>, text: Catalog): Parsed<Options> {
-  const { months } = raw;
+  const { months, colors } = raw;
   if (months !== undefined && typeof months !== "string")
     return { ok: false, error: fill(text.option.string, { name: "months" }) };
-  return { ok: true, value: { months } };
+  if (colors !== undefined && !isScale(colors))
+    return { ok: false, error: fill(text.option.wrong, { name: "colors" }) };
+  return { ok: true, value: { months, ...(colors && { colors }) } };
 }
 
 interface NavProps {
@@ -310,7 +315,14 @@ function Calendar({ inputs, options, now, text, size, detail }: WidgetProps<Opti
           {picked && <Tags day={picked} t={text.calendar} />}
         </div>
         {wide && data && (
-          <Side items={data.items} today={today} place={place} now={now} text={text} />
+          <Side
+            items={data.items}
+            today={today}
+            place={place}
+            now={now}
+            colors={options.colors}
+            text={text}
+          />
         )}
       </div>
       <InputStatus input={input} text={text} />

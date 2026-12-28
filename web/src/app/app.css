@@ -741,9 +741,13 @@ main[data-up="red"] {
   height: 100%;
   overflow: visible;
 }
+/* A line takes the chart's colour, unless the chart has a scale of them. */
+.chart {
+  color: var(--accent);
+}
 .chart path {
   fill: none;
-  stroke: var(--accent);
+  stroke: currentColor;
   stroke-width: 1.5;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
@@ -799,8 +803,11 @@ main[data-up="red"] {
 .wx-chart {
   height: 110px;
 }
-.chart path.temp {
-  stroke: #e8a33d;
+/* A temperature has its colour from the settings, and else none. */
+.chart.wx-chart,
+.chart.wx-day,
+.chart.wx-spark {
+  color: var(--muted);
 }
 .weather {
   display: flex;

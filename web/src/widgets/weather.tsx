@@ -1,12 +1,26 @@
 import { useState } from "react";
+import { type ColorStop, isScale } from "../chart/colors";
 import { LineChart } from "../chart/LineChart";
 import { type Catalog, fill, type WeatherGroup } from "../i18n/catalog";
 import { clock, formatDate, hour, inDays, isoDate, localHour, round } from "../i18n/time";
 import type { Place } from "../kinds/weather";
 import { InputStatus, Updated } from "./InputStatus";
 import { ScrollList } from "./ScrollList";
-import { defineWidget, kindData, type WidgetProps } from "./types";
+import { defineWidget, kindData, type Parsed, type WidgetProps } from "./types";
 import { WeatherIcon } from "./WeatherIcon";
+
+interface Options {
+  colors?: readonly ColorStop[]; // colours the lines by temperature; without it they have one colour
+}
+
+function parseOptions(raw: Readonly<Record<string, unknown>>, text: Catalog): Parsed<Options> {
+  const { colors, ...unknown } = raw;
+  const name = Object.keys(unknown)[0];
+  if (name) return { ok: false, error: fill(text.option.unknown, { name }) };
+  if (colors === undefined) return { ok: true, value: {} };
+  if (!isScale(colors)) return { ok: false, error: fill(text.option.wrong, { name: "colors" }) };
+  return { ok: true, value: { colors } };
+}
 
 // WMO weather codes, one flat table: [upper bound of the code range, group].
 const WMO: readonly [number, WeatherGroup][] = [
@@ -105,16 +119,24 @@ function Facts({ p, text }: { p: Place; text: Catalog }) {
   );
 }
 
+interface BriefProps {
+  p: Place;
+  now: number;
+  colors: readonly ColorStop[] | undefined;
+  text: Catalog;
+}
+
 // Next24 charts the coming day: temperature as a line with a value every
 // three hours, and the chance of rain as bars.
-function Next24({ p, now, text }: { p: Place; now: number; text: Catalog }) {
+function Next24({ p, now, colors, text }: BriefProps) {
   const hours = upcomingHours(p, now, 24);
   const pts = hours.map((h) => [Date.parse(h.time), h.temperature] as const);
   const every3 = hours.filter((_, i) => i % 3 === 0);
   return (
     <LineChart
       className="wx-chart"
-      lines={[{ points: pts, className: "temp" }]}
+      colors={colors}
+      lines={[{ points: pts }]}
       bars={{
         points: hours.map((h) => [Date.parse(h.time), h.precipitation_probability] as const),
         max: 100,
@@ -152,15 +174,23 @@ export function daysFrom(p: Place, date: string, n: number): Place["days"] {
 
 // DayChart is one local day: the hourly temperature as a line over its
 // rain chance in four-hour blocks. x is the local hour.
-function DayChart({ p, date }: { p: Place; date: string }) {
+function DayChart({
+  p,
+  date,
+  colors,
+}: {
+  p: Place;
+  date: string;
+  colors: readonly ColorStop[] | undefined;
+}) {
   const hours = p.hours.filter((h) => isoDate(Date.parse(h.time), p.timezone) === date);
   return (
     <LineChart
       className="wx-day"
+      colors={colors}
       lines={[
         {
           points: hours.map((h) => [localHour(h.time, p.timezone), h.temperature] as const),
-          className: "temp",
         },
       ]}
       bars={{
@@ -174,7 +204,17 @@ function DayChart({ p, date }: { p: Place; date: string }) {
 // Five shows the local place's five days after today (today is the
 // calendar's) as columns, the first named tomorrow, each with its
 // temperature over its rain chance.
-function Five({ p, today, locale }: { p: Place; today: string; locale: string }) {
+function Five({
+  p,
+  today,
+  colors,
+  locale,
+}: {
+  p: Place;
+  today: string;
+  colors: readonly ColorStop[] | undefined;
+  locale: string;
+}) {
   return (
     <div className="wx-five">
       {daysFrom(p, today, 6)
@@ -189,7 +229,7 @@ function Five({ p, today, locale }: { p: Place; today: string; locale: string })
             </span>
             <span>{`${round(d.temperature_max)}°`}</span>
             <span className="muted">{`${round(d.temperature_min)}°`}</span>
-            <DayChart p={p} date={d.date} />
+            <DayChart p={p} date={d.date} colors={colors} />
           </div>
         ))}
     </div>
@@ -213,12 +253,13 @@ interface CityProps {
   today: string;
   open: boolean;
   onToggle: () => void;
+  colors: readonly ColorStop[] | undefined;
   text: Catalog;
 }
 
 // City is one followed place: now, the next 24 hours' temperature as a line
 // over their rain chance as bars, and today's range; opened, its next three days.
-function City({ p, now, today, open, onToggle, text }: CityProps) {
+function City({ p, now, today, open, onToggle, colors, text }: CityProps) {
   const d = p.days.find((x) => x.date === today);
   const hours = upcomingHours(p, now, 24);
   return (
@@ -230,10 +271,10 @@ function City({ p, now, today, open, onToggle, text }: CityProps) {
         <span className="wx-sparks">
           <LineChart
             className="wx-spark"
+            colors={colors}
             lines={[
               {
                 points: hours.map((h) => [Date.parse(h.time), h.temperature] as const),
-                className: "temp",
               },
             ]}
             bars={{
@@ -289,19 +330,19 @@ function Week({ p, locale }: { p: Place; locale: string }) {
 // has today and the coming hours above the week in columns.
 // Brief is the local weather at a glance: now, facts and the next 24
 // hours. The calendar shows it too.
-export function Brief({ p, now, text }: { p: Place; now: number; text: Catalog }) {
+export function Brief({ p, now, colors, text }: BriefProps) {
   return (
     <>
       <div className="wx-head">
         <Main p={p} text={text} brief />
         <Facts p={p} text={text} />
       </div>
-      <Next24 p={p} now={now} text={text} />
+      <Next24 p={p} now={now} colors={colors} text={text} />
     </>
   );
 }
 
-function Weather({ inputs, now, text, size }: WidgetProps<Record<string, never>>) {
+function Weather({ inputs, options, now, text, size }: WidgetProps<Options>) {
   const [open, setOpen] = useState<string>();
   const input = inputs.data;
   if (!input) return null;
@@ -320,7 +361,12 @@ function Weather({ inputs, now, text, size }: WidgetProps<Record<string, never>>
       )}
       {first && !wide && (
         <>
-          <Five p={first} today={isoDate(now, first.timezone)} locale={text.locale} />
+          <Five
+            p={first}
+            today={isoDate(now, first.timezone)}
+            colors={options.colors}
+            locale={text.locale}
+          />
           <ScrollList text={text} className="wx-cities">
             {rest.map((p) => (
               <City
@@ -330,6 +376,7 @@ function Weather({ inputs, now, text, size }: WidgetProps<Record<string, never>>
                 today={isoDate(now, p.timezone)}
                 open={open === p.id}
                 onToggle={() => setOpen(open === p.id ? undefined : p.id)}
+                colors={options.colors}
                 text={text}
               />
             ))}
@@ -346,6 +393,6 @@ export const weather = defineWidget({
   type: "weather",
   sizes: ["large", "xlarge"],
   inputs: { data: "homedash.weather" },
-  parseOptions: () => ({ ok: true, value: {} }),
+  parseOptions,
   Component: Weather,
 });

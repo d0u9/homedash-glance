@@ -1,6 +1,12 @@
+import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
+import days from "../../../contracts/calendar/valid/two-months.json";
+import places from "../../../contracts/weather/valid/places.json";
+import { fill } from "../i18n/catalog";
+import { en } from "../i18n/en";
 import type { Place } from "../kinds/weather";
-import { daysFrom, rainBlocks } from "./weather";
+import { calendar } from "./calendar";
+import { daysFrom, rainBlocks, weather } from "./weather";
 
 const hour = (time: string, p: number | null) => ({
   time,
@@ -34,4 +40,39 @@ test("rainBlocks keeps each block's highest chance within the local day", () => 
 
 test("daysFrom starts at the date", () => {
   expect(daysFrom(place, "2030-01-02", 5).map((d) => d.date)).toEqual(["2030-01-02", "2030-01-03"]);
+});
+
+const context = {
+  now: Date.parse("2026-12-13T05:00:00Z"),
+  text: en,
+  detail: () => ({ status: "loading" as const }),
+  detailOf: () => undefined,
+};
+const fresh = (value: unknown) => ({ hasValue: true, value, freshness: "fresh" }) as never;
+const inputs = {
+  weather: { data: fresh(places) },
+  calendar: { data: fresh(days), weather: fresh(places) },
+};
+const stops = [
+  { at: 0, color: "#0000ff" },
+  { at: 30, color: "#ff0000" },
+];
+
+test.each([
+  ["weather", "large", weather.render],
+  ["calendar", "xlarge", calendar.render],
+] as const)("the %s in %s colours its lines by the setting", (type, size, render) => {
+  const html = (options: Record<string, unknown>) => {
+    const made = render(options, inputs[type], { ...context, size });
+    return made.ok ? renderToStaticMarkup(made.value) : made.error;
+  };
+  const charts = (markup: string) => markup.match(/class="chart-plot"/g)?.length ?? 0;
+  const plain = html({});
+  expect(plain).not.toContain("linearGradient");
+  expect(charts(plain)).toBeGreaterThan(0);
+  const coloured = html({ colors: stops });
+  expect(charts(coloured)).toBe(charts(plain));
+  expect(coloured.match(/<linearGradient/g)?.length ?? 0).toBe(charts(plain));
+  expect(coloured.match(/stop-color:#0000ff/g)?.length ?? 0).toBe(charts(plain));
+  expect(html({ colors: [] })).toBe(fill(en.option.wrong, { name: "colors" }));
 });

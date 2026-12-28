@@ -1,15 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  cellsOf,
-  heatOf,
-  line,
-  open,
-  outsideOf,
-  paint,
-  wall,
-  warmthOf,
-  wrongSetting,
-} from "./heat";
+import { warmthOf } from "../chart/colors";
+import { cellsOf, heatOf, line, open, outsideOf, paint, wall, wrongSetting } from "./heat";
 
 const settings = {
   reach: 0.3,
@@ -114,19 +105,6 @@ describe("heat", () => {
     expect(alpha(7, 3)).toBeGreaterThan(0);
     expect([...image.slice(at(3, 3) * 4, at(3, 3) * 4 + 3)]).toEqual(warmthOf(25, settings.colors));
   });
-});
-
-it("blends between two colours, and keeps the first and last beyond them", () => {
-  const of = (t: number) => warmthOf(t, settings.colors);
-  expect([of(-5), of(0), of(5), of(20), of(30), of(99)]).toEqual([
-    [0, 0, 255],
-    [0, 0, 255],
-    [0, 128, 128],
-    [128, 128, 0],
-    [255, 0, 0],
-    [255, 0, 0],
-  ]);
-  expect(warmthOf(5, [{ at: 9, color: "#102030" }])).toEqual([16, 32, 48]);
 });
 
 it("reaches as far as it is told", () => {

@@ -1,8 +1,9 @@
+import { useId } from "react";
+import type { ColorStop } from "./colors";
 import { at, type Domain, domain, type Point, resample, segments, smoothPath } from "./scale";
 
 export interface Line {
   points: readonly Point[];
-  className?: string;
 }
 
 export interface LineChartProps {
@@ -12,6 +13,7 @@ export interface LineChartProps {
   base?: number; // a dashed reference line, such as the previous close
   values?: readonly { x: number; y: number; text: string }[]; // labels on the line
   ticks?: readonly { x: number; text: string }[]; // labels under the plot
+  colors?: readonly ColorStop[]; // the lines' colour by value, rising
   className?: string;
 }
 
@@ -30,8 +32,10 @@ export function LineChart({
   base,
   values = [],
   ticks = [],
+  colors,
   className,
 }: LineChartProps) {
+  const id = `scale${useId().replace(/\W/g, "")}`;
   const d: Domain | null = domain(
     lines.map((l) => l.points),
     base === undefined ? [] : [base],
@@ -47,17 +51,19 @@ export function LineChart({
   const bottom = bars ? barShare : 4;
   const y = (v: number) => top + (100 - top - bottom) * (1 - at(v, d.y) / 100);
   const x = (v: number) => at(v, d.x);
+  const paint = colors && `url(#${id})`;
   return (
     <div className={`chart ${className ?? ""}`} aria-hidden="true">
       <div className="chart-plot">
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          {colors && <Scale id={id} colors={colors} y={y} />}
           {bars && <Bars bars={bars} d={d} />}
           {base !== undefined && (
             <line className="chart-base" x1="0" x2="100" y1={y(base)} y2={y(base)} />
           )}
           {lines.map((l, i) =>
             segments(l.points).map((run) => (
-              <path key={`${i}-${run[0]?.[0]}`} className={l.className} d={path(run)} />
+              <path key={`${i}-${run[0]?.[0]}`} style={{ stroke: paint }} d={path(run)} />
             )),
           )}
         </svg>
@@ -77,6 +83,34 @@ export function LineChart({
         </div>
       )}
     </div>
+  );
+}
+
+// Scale is the colours as a gradient that stands where their values are on the plot, so that
+// a value has the same colour in every chart.
+function Scale({
+  id,
+  colors,
+  y,
+}: {
+  id: string;
+  colors: readonly ColorStop[];
+  y: (v: number) => number;
+}) {
+  const range = [colors[0]?.at ?? 0, colors.at(-1)?.at ?? 1] as const;
+  return (
+    <linearGradient
+      id={id}
+      gradientUnits="userSpaceOnUse"
+      x1="0"
+      x2="0"
+      y1={y(range[0])}
+      y2={y(range[1])}
+    >
+      {colors.map((c) => (
+        <stop key={c.at} offset={at(c.at, range) / 100} style={{ stopColor: c.color }} />
+      ))}
+    </linearGradient>
   );
 }
 

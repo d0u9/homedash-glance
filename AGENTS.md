@@ -451,7 +451,8 @@ something without a row adds the row and its owner in the same change.
 | Cut daily bars to a range | `rangeCloses` and `ranges` | a second range list |
 | Format a price or a change | `formatPrice`, `formatChange` | `Intl.NumberFormat` for prices elsewhere |
 | Show something on or off | `StateIcon` | another icon or a word for it |
-| Colour a temperature | `warmthOf` | another scale of colours |
+| Colour a temperature | `warmthOf`; for a line, `colors` of `LineChart` with the same settings | another scale of colours, or one in code |
+| Check a scale of colours from the settings | `isScale` | a second check of its stops |
 | Format a measurement and its unit | `readingFormat`, `shortUnit` | `Intl.NumberFormat` for readings elsewhere |
 | Tell whether a reading is a temperature | `temperatureOf` | a check of `quantity` in a widget |
 | Compare secrets and signatures | `hmac.Equal` | `==` on secrets |
