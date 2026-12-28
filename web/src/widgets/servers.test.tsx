@@ -55,7 +55,7 @@ function shown(items: Measurement[], states: BinaryState[] = [], open: string | 
     .map((row) =>
       [
         ...row.matchAll(
-          /<p(?: [^>]*)?>(.*?)<\/p>|<(?:th scope="col"|dt|dd[^>]*)>(.*?)<\/(?:th|dt|dd)>|inset\(0 ([^ ]*)|<td><\/td>/g,
+          /<p(?: [^>]*)?>(.*?)<\/p>|<(?:th scope="col"|dt|dd[^>]*)>(.*?)<\/(?:th|dt|dd)>|inset\(0 ([^ ]*)|<td><\/td>|<div><\/div>/g,
         ),
       ].map(
         ([, p, word, left]) =>
@@ -72,11 +72,11 @@ const running = [
   reading("host-a", "Fan 1", "fan", "%", 18),
 ];
 
-it("puts what the options name into columns, a fact always in the same, and nothing else", () => {
+it("puts what the options name into columns, facts in a line, each always in the same place, and nothing else", () => {
   expect(shown(running)).toEqual([
     ["CPU", "Memory"],
-    ["host-b", "", "140%", "0%", "", "Case 51.3°", ""],
-    ["Attic", "7%", "92.54%", "", "", "Fan 1 18%"],
+    ["host-b", "", "140%", "0%", "Case 51.3°", ""],
+    ["Attic", "7%", "92.54%", "", "Fan 1 18%"],
   ]);
 });
 
@@ -256,7 +256,7 @@ it("draws a fact by its unit: a temperature in a frame, a share as a pie", () =>
   expect(facts(null)).not.toContain("server-pie");
 });
 
-it("leaves a fact without a column to the details", () => {
+it("leaves facts beyond the number of columns to the details", () => {
   const html = renderToStaticMarkup(
     <ServerList
       machines={machinesOf({ groups, items: running })}

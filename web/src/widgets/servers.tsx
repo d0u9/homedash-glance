@@ -20,8 +20,8 @@ import { isFaulty, stateWord } from "./StateIcon";
 import { defineWidget, kindData, type Parsed, type WidgetProps } from "./types";
 
 // columns are the quantities of homedash.sensor that have a column each. facts are the names
-// of a machine's parts, such as a fan: the first reading of each stands in the same columns
-// under them, one in each. Whatever neither names is still among the machine's details, so
+// of a machine's parts, such as a fan: the first reading of each stands in a line of its own
+// under them, no more than there are columns. Whatever neither names is still among the machine's details, so
 // that a new reading never changes the card by itself.
 interface ServersOptions extends Judged {
   facts: readonly string[];
@@ -148,7 +148,7 @@ function Pie({ m }: { m: Measurement }) {
   );
 }
 
-// Fact is a part's reading under the columns. Its unit says how it is drawn: a temperature in a
+// Fact is a part's reading in the line under the columns. Its unit says how it is drawn: a temperature in a
 // frame, and a part of a whole as a pie.
 function Fact({ m, text }: { m: Measurement; text: Catalog }) {
   return (
@@ -255,10 +255,13 @@ function Server({ machine, options, open, onOpen, text }: ListProps & { machine:
       </tr>
       {facts.some(Boolean) && (
         <tr className="server-facts" onClick={onClick}>
-          <td />
-          {facts.map((m, i) => (
-            <td key={options.facts[i]}>{m && <Fact m={m} text={text} />}</td>
-          ))}
+          <td colSpan={shares.length + 1}>
+            <div className="server-line">
+              {facts.map((m, i) => (
+                <div key={options.facts[i]}>{m && <Fact m={m} text={text} />}</div>
+              ))}
+            </div>
+          </td>
         </tr>
       )}
       {health === "off" && (

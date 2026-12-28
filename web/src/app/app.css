@@ -909,16 +909,20 @@ main[data-up="red"] {
   padding-bottom: 7px;
   vertical-align: top;
 }
-/* Each in a column, as the numbers above. */
+/* Over the whole line, for the columns are too narrow for as many. It never widens them. */
 .server-list .server-facts td {
+  max-width: 0;
   padding-top: 0;
+  padding-left: 14px;
   font-size: var(--fs-s);
   line-height: 1.4;
   font-variant-numeric: tabular-nums;
 }
-/* The last one has free room after it, and takes none from the names. */
-.server-facts td:last-child {
-  max-width: 0;
+/* All as wide, so that each stands in the same place at every machine; a longer one takes more. */
+.server-line {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(max-content, 1fr);
 }
 .server-list .server-facts p {
   display: flex;
