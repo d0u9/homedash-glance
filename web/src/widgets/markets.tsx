@@ -1,6 +1,7 @@
 import { createContext, useContext, useState } from "react";
 import { LineChart } from "../chart/LineChart";
 import type { Point } from "../chart/scale";
+import { ChangeMark } from "../components/ChangeMark";
 import { NoPriceMark } from "../components/NoPriceMark";
 import { OpenMark } from "../components/OpenMark";
 import { RangeSwitch } from "../components/RangeSwitch";
@@ -10,7 +11,7 @@ import type { DetailState } from "../data/details";
 import { type Catalog, fill } from "../i18n/catalog";
 import type { HomedashBars } from "../kinds/bars";
 import type { Instrument } from "../kinds/quote";
-import { formatChange, formatPrice } from "../market/format";
+import { directionOf, formatChange, formatPrice } from "../market/format";
 import {
   changePct,
   delta,
@@ -117,35 +118,37 @@ interface RowProps {
 function Row({ ins: raw, range, detail, canFlip, flipped, onFlip, asAmount, now, text }: RowProps) {
   const ins = flipped ? invert(raw) : raw;
   const s = series(ins, range, detail, flipped);
-  const up = (s.pct ?? 0) >= 0;
+  const change = asAmount ? s.change : s.pct;
+  const way = directionOf(change, asAmount);
   const priced = raw.price !== null; // a flip loses a rate of 0, and must stay possible
   const site = useContext(MarketsSite);
   const name = canFlip && ins.pair ? pairLabel(ins.pair) : ins.name;
   return (
     <div className={priced ? "mk-row" : "mk-row unpriced"}>
-      {!priced ? (
-        <NoPriceMark text={text} />
-      ) : canFlip ? (
-        <SwapButton className="mk-flip" onSwap={onFlip} text={text} />
-      ) : (
-        <OpenMark open={trading(ins, now)} text={text} />
-      )}
-      {site ? (
-        <a className="mk-name" href={siteHref(site, ins.id)}>
-          {name}
-        </a>
-      ) : (
-        <span className="mk-name">{name}</span>
-      )}
+      <span className="mk-title">
+        <span className="mk-lead">
+          {!priced && <NoPriceMark text={text} />}
+          {priced && canFlip && <SwapButton className="mk-flip" onSwap={onFlip} text={text} />}
+          {priced && !canFlip && <OpenMark open={trading(ins, now)} text={text} />}
+        </span>
+        {site ? (
+          <a className="mk-name" href={siteHref(site, ins.id)}>
+            {name}
+          </a>
+        ) : (
+          <span className="mk-name">{name}</span>
+        )}
+      </span>
       <LineChart
-        className={`spark ${up ? "up" : "down"}${s.loading ? " loading" : ""}`}
+        className={`spark ${way ?? ""}${s.loading ? " loading" : ""}`}
         lines={[{ points: priced ? s.points : [] }]}
         spanX={s.spanX}
         base={priced ? (s.base ?? undefined) : undefined}
       />
       <span className="num">{formatPrice(ins.price, text.locale)}</span>
-      <span className={`chg ${s.pct === null ? "" : up ? "up" : "down"}`}>
-        {formatChange(asAmount ? s.change : s.pct, asAmount, text.locale)}
+      <span className={way ? `chg ${way}` : "chg"}>
+        {way && <ChangeMark way={way} text={text} />}
+        {formatChange(change, asAmount, text.locale)}
       </span>
     </div>
   );
@@ -170,7 +173,7 @@ function Markets({ inputs, options, now, text, detail, detailOf }: WidgetProps<O
   const items = kindData(input, "homedash.quote")?.items ?? [];
   const history = detailOf("homedash.bars");
   return (
-    <div className="markets">
+    <div className={options.pairs ? "markets pairs" : "markets"}>
       <Updated input={input} now={now} text={text} />
       <div className="mk-head">
         {history && (

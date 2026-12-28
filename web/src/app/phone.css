@@ -165,9 +165,11 @@
   padding: 1px 8px;
 }
 .phone .mk-row {
-  grid-template-columns: 24px minmax(0, 1fr) var(--row-chart-w) auto 64px;
+  grid-template-columns: minmax(0, 1fr) var(--row-chart-w) minmax(56px, auto) 76px;
 }
 .phone .mk-flip {
-  width: 24px;
-  height: 24px;
+  width: 36px;
+  height: 36px;
+  margin: -9px -6px;
+  line-height: 34px;
 }

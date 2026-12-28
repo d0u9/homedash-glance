@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import { en } from "../i18n/en";
 import type { Instrument } from "../kinds/quote";
-import { formatChange, formatPrice } from "../market/format";
+import { directionOf, formatChange, formatPrice } from "../market/format";
 import { invert, pairLabel, sessionSpan } from "../market/quote";
 import { rangeCloses, rangeStart } from "../market/range";
 import { MarketsSite, markets, series, siteHref } from "./markets";
@@ -94,21 +94,28 @@ test("a week comes from the quote's own intraday series, flipped with it", () =>
   expect(series(invert(aud), "1W", null, true).base).toBe(0.5);
 });
 
-test("changes keep precision and signs", () => {
-  expect(formatChange(1.234, false, "en")).toBe("+1.23%");
-  expect(formatChange(-11.54, false, "en")).toBe("-11.5%");
-  expect(formatChange(197.49, false, "en")).toBe("+197%");
-  expect(formatChange(3800.08, false, "en")).toBe("+3.8K%");
-  expect(formatChange(327326.4, false, "zh-CN")).toBe("+327K%");
-  expect(formatChange(6885, true, "en")).toBe("+6.89K");
-  expect(formatChange(0.012345, true, "en")).toBe("+0.0123");
+test("a change is written by its size", () => {
+  expect(formatChange(1.234, false, "en")).toBe("1.23%");
+  expect(formatChange(-11.54, false, "en")).toBe("11.5%");
+  expect(formatChange(197.49, false, "en")).toBe("197%");
+  expect(formatChange(3800.08, false, "en")).toBe("3.8K%");
+  expect(formatChange(327326.4, false, "zh-CN")).toBe("327K%");
+  expect(formatChange(6885, true, "en")).toBe("6.89K");
+  expect(formatChange(0.012345, true, "en")).toBe("0.0123");
   expect(formatChange(null, true, "en")).toBe("–");
 });
 
 test.each(["en", "zh-CN"])("changes use uppercase compact suffixes in %s", (locale) => {
-  expect(formatChange(1000, true, locale)).toBe("+1K");
-  expect(formatChange(-1250000, false, locale)).toBe("-1.25M%");
-  expect(formatChange(2500000000, true, locale)).toBe("+2.5B");
+  expect(formatChange(1000, true, locale)).toBe("1K");
+  expect(formatChange(-1250000, false, locale)).toBe("1.25M%");
+  expect(formatChange(2500000000, true, locale)).toBe("2.5B");
+});
+
+test("a change written as zero goes no way", () => {
+  const ways = (asAmount: boolean) =>
+    [0.005, -0.005, 0.0049, -0.0049, 0, null].map((v) => directionOf(v, asAmount));
+  expect(ways(false)).toEqual(["up", "down", undefined, undefined, undefined, undefined]);
+  expect(ways(true)).toEqual(["up", "down", "up", "down", undefined, undefined]);
 });
 
 test("an option the widget does not have is refused", () => {

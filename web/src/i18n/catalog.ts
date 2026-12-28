@@ -32,7 +32,14 @@ export interface Catalog {
   wrongSize: string; // {type} {size} {sizes}
   missingBinding: string; // {name}
   configError: string; // {message}
-  option: { integerRange: string; string: string; boolean: string; unknown: string; wrong: string }; // {name} {min} {max}
+  // {name} {min} {max}
+  option: {
+    integerRange: string;
+    string: string;
+    boolean: string;
+    unknown: string;
+    wrong: string;
+  };
   widgetFailed: string;
   pluginVersion: string;
   pluginsFailed: string;
@@ -78,6 +85,7 @@ export interface Catalog {
   quote: {
     trading: string;
     closed: string;
+    ways: { up: string; down: string }; // the mark of a change
     noPrice: string; // the mark on a row whose price is unknown
     flip: string;
     flipMark: string;
