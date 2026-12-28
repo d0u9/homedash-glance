@@ -83,7 +83,7 @@ function Row({
             : rest.map((m) => (
                 <span key={m.id}>
                   {m.value === null ? "–" : value.format(m.value)}
-                  {shortUnit(m.unit)}
+                  {shortUnit(m.unit, text)}
                 </span>
               ))}
         </p>

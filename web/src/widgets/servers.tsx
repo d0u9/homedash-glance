@@ -1,61 +1,30 @@
-import { Fragment, useContext, useEffect, useState } from "react";
+import { type ReactNode, useContext, useEffect, useState } from "react";
 import { type Catalog, fill } from "../i18n/catalog";
-import type { BinaryState, HomedashBinary } from "../kinds/binary";
-import type { HomedashSensor, Measurement } from "../kinds/sensor";
+import type { Measurement } from "../kinds/sensor";
 import { InputStatus } from "./InputStatus";
-import { SensorName, shortUnit } from "./reading";
+import {
+  healthOf,
+  isShare,
+  type Judged,
+  type Limits,
+  type Machine,
+  machinesOf,
+  markOf,
+  type Problem,
+  type Verdict,
+  verdictOf,
+} from "./machines";
+import { readingFormat, SensorName, shortUnit, temperatureOf } from "./reading";
 import { ListReset, ScrollList } from "./ScrollList";
-import { isTrouble } from "./StateIcon";
-import { sections, sensorsOf } from "./sensors";
+import { isFaulty, stateWord } from "./StateIcon";
 import { defineWidget, kindData, type Parsed, type WidgetProps } from "./types";
 
-// Both are quantities of homedash.sensor. columns are shares of a whole in percent, facts
-// what stands under a machine's name while all is well. Whatever neither names is still
-// among the machine's details, so that a new reading never changes the card by itself.
-interface ServersOptions {
-  columns: readonly string[];
+// columns are the quantities of homedash.sensor that have a column each. facts are the names
+// of a machine's parts, such as a fan: the first reading of each stands in the same columns
+// under them, one in each. Whatever neither names is still among the machine's details, so
+// that a new reading never changes the card by itself.
+interface ServersOptions extends Judged {
   facts: readonly string[];
-  limits?: Limits; // without them no share is marked
-}
-
-// Limits are the shares, in percent, from which one is high and from which it is as good
-// as full.
-interface Limits {
-  high: number;
-  full: number;
-}
-
-// Machine is a group with all that is known of it, whoever tells it: its system, or the
-// controller that runs beside it.
-interface Machine {
-  id: string;
-  name: string;
-  readings: Measurement[];
-  states: BinaryState[];
-}
-
-export function machinesOf(data: HomedashSensor, states?: HomedashBinary): Machine[] {
-  return sections(data, states).flatMap(({ id, name, items, states }) => {
-    if (name !== null) return [{ id, name, readings: items, states }];
-    return sensorsOf(items).map((readings) => ({
-      id: readings[0]?.id ?? "",
-      name: readings[0]?.name ?? "",
-      readings,
-      states: [],
-    }));
-  });
-}
-
-type Health = "up" | "trouble" | "down" | "off";
-
-// healthOf goes by the shares, which only a running system tells: a controller goes on
-// telling its own when the system is down.
-export function healthOf({ readings, states }: Machine, columns: readonly string[]): Health {
-  if (states.some((s) => s.what === "power" && s.on === false)) return "off";
-  const shares = readings.filter((m) => columns.includes(m.quantity));
-  const told = shares.length > 0 ? shares : readings;
-  if (told.length > 0 && told.every((m) => m.value === null)) return "down";
-  return states.some((s) => s.on && isTrouble(s.what)) ? "trouble" : "up";
 }
 
 // labelOf names what is measured. A quantity the catalog does not know keeps its own word.
@@ -64,66 +33,132 @@ const labelOf = (quantity: string, { server: { quantities } }: Catalog) =>
 
 function written(m: Measurement, text: Catalog): string {
   if (m.value === null) return "–";
-  const format = new Intl.NumberFormat(text.locale, { maximumFractionDigits: 1 });
-  return format.format(m.value) + shortUnit(m.unit);
+  return readingFormat(text.locale, 0, 1).format(m.value) + shortUnit(m.unit, text);
 }
 
-const factsOf = ({ readings }: Machine, facts: readonly string[]): Measurement[] =>
-  facts.flatMap((q) => readings.find((m) => m.quantity === q) ?? []);
+function problemText(p: Problem, text: Catalog): string {
+  switch (p.is) {
+    case "down":
+      return p.powered ? text.server.silent : text.sensor.offline;
+    case "full":
+      return `${labelOf(p.reading.quantity, text)} ${written(p.reading, text)}`;
+    case "trouble":
+      return fill(text.server.trouble, { name: p.state.name });
+    case "unknown":
+      return fill(text.server.unclear, { name: p.state.name });
+  }
+}
 
-// summaryOf is the line under a machine's name: what is wrong, or else its facts.
-function summaryOf(machine: Machine, health: Health, facts: readonly string[], text: Catalog) {
-  const { states } = machine;
-  if (health === "off") return [text.server.off];
-  if (health === "down") {
-    const powered = states.some((s) => s.what === "power" && s.on);
-    return [powered ? text.server.silent : text.sensor.offline];
-  }
-  if (health === "trouble") {
-    const troubles = states.filter((s) => s.on && isTrouble(s.what));
-    return troubles.map(({ name }) => fill(text.server.trouble, { name }));
-  }
-  // A temperature is known by its unit.
-  return factsOf(machine, facts).map((m) =>
-    m.quantity === "temperature"
-      ? written(m, text)
-      : `${labelOf(m.quantity, text)} ${written(m, text)}`,
+// Its mark tells a shield from the others without the colour.
+const marks: Readonly<Record<Verdict["is"], string>> = {
+  well: "M11 18l3.6 3.6L21.2 14.5",
+  wrong: "M16 12v7.5M16 23.5v.2",
+  unknown: "M13 14.2a3 3 0 1 1 4.6 2.5c-1 .65-1.600 1.2-1.6 2.6M16 23.5v.2",
+};
+
+function Shield({ is }: { is: Verdict["is"] }) {
+  return (
+    <svg className="server-shield" viewBox="0 0 32 36" aria-hidden="true">
+      <path
+        className="guard"
+        d="M16 1.5l14 5v10.5c0 8.5-5.8 14.6-14 17.5-8.2-2.9-14-9-14-17.5V6.5z"
+      />
+      <path
+        className="body"
+        d="M16 5l10.5 3.8v8.2c0 6.6-4.3 11.3-10.5 13.7-6.2-2.4-10.5-7.1-10.5-13.7V8.8z"
+      />
+      <path className="mark" pathLength="1" d={marks[is]} />
+    </svg>
   );
 }
 
-// Share is a part of a whole, such as memory in use: its number over a bar that fills
-// with it. A glance needs no decimals.
-function Share({
+// HealthBand says before all else what is wrong and with which machine, that nothing is, or
+// that nobody can tell.
+export function HealthBand({ verdict, text }: { verdict: Verdict; text: Catalog }) {
+  const { is, problems, running, passed } = verdict;
+  const proof = [
+    fill(text.server.online, { n: String(running) }),
+    ...(passed > 0 ? [fill(text.server.passed, { n: String(passed) })] : []),
+  ];
+  return (
+    <div className={`server-health ${is}`}>
+      <Shield key={is} is={is} />
+      <div className="server-verdict">
+        {is !== "wrong" && <p>{is === "well" ? text.server.well : text.server.unknown}</p>}
+        {is === "well" && <p className="server-proof">{proof.join(" · ")}</p>}
+        {problems.map((p) => (
+          <p
+            key={`${p.machine.id} ${p.is} ${"state" in p ? p.state.id : "reading" in p ? p.reading.id : ""}`}
+            className={p.is === "unknown" ? "server-proof" : undefined}
+          >
+            {problemText(p, text)} <span className="muted">{p.machine.name}</span>
+          </p>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// partOf is a share as it can be drawn: no less than nothing and no more than all.
+const partOf = (m: Measurement) => Math.min(Math.max(m.value ?? 0, 0), 100);
+
+// Cell is what a machine has in a column. A part of a whole in percent, such as memory in
+// use, stands over a bar that fills with it. A glance needs no decimals.
+function Cell({
   m,
   limits,
   text,
+  children,
 }: {
   m: Measurement | undefined;
-  limits: Limits | undefined;
+  limits: Judged["limits"];
   text: Catalog;
+  children: ReactNode;
 }) {
-  if (!m) return <td />;
-  const whole = new Intl.NumberFormat(text.locale, { maximumFractionDigits: 0 });
-  const left = 100 - Math.min(Math.max(m.value ?? 0, 0), 100);
-  const v = m.value ?? 0;
-  const mark = !limits || v < limits.high ? "" : v < limits.full ? " high" : " full";
+  if (!m) return <td>{children}</td>;
+  const whole = readingFormat(text.locale, 0);
+  const share = isShare(m);
+  const mark = markOf(m, limits);
   return (
     <td>
-      <p className={`server-share${mark}`}>
+      <p className={`server-share${mark ? ` ${mark}` : ""}`}>
         {m.value === null ? "–" : whole.format(m.value)}
-        {m.value !== null && <small>%</small>}
+        {m.value !== null && <small>{shortUnit(m.unit, text)}</small>}
       </p>
-      <div className="server-bar">
-        <div style={{ clipPath: `inset(0 ${left}% 0 0 round 2px)` }} />
+      <div className={`server-bar${share ? "" : " none"}`}>
+        {share && (
+          <div style={{ clipPath: `inset(0 ${100 - partOf(m)}% 0 0 round var(--r-bar))` }} />
+        )}
       </div>
+      {children}
     </td>
   );
 }
 
-function stateWord({ what, on }: BinaryState, text: Catalog): string {
-  if (on === null) return "–";
-  if (isTrouble(what)) return on ? text.server.fault : text.server.fine;
-  return on ? text.state.on : text.state.off;
+// Pie is a part of a whole in the size of a letter: a ring, and in it a piece as large as
+// the part. A circle's line as wide as its radius fills it.
+function Pie({ m }: { m: Measurement }) {
+  const whole = 2 * Math.PI * 2;
+  const part = (partOf(m) / 100) * whole;
+  return (
+    <svg className="server-pie" viewBox="0 0 14 14" aria-hidden="true">
+      <circle cx="7" cy="7" r="6.5" />
+      <circle cx="7" cy="7" r="2" strokeDasharray={`${part} ${whole}`} />
+    </svg>
+  );
+}
+
+// Fact is a part's reading under the columns. Its unit says how it is drawn: a temperature in a
+// frame, and a part of a whole as a pie.
+function Fact({ m, text }: { m: Measurement; text: Catalog }) {
+  return (
+    <p>
+      <span className="muted">{m.name}</span> {isShare(m) && m.value !== null && <Pie m={m} />}
+      <span className={temperatureOf(m) !== null ? "server-frame" : undefined}>
+        {written(m, text)}
+      </span>
+    </p>
+  );
 }
 
 // Details is what the row does not say. A reading of the machine itself goes by what it
@@ -152,14 +187,28 @@ function Details({
           {machine.states.map((s) => (
             <div key={s.id} className="server-detail">
               <dt>{s.name}</dt>
-              <dd className={s.on && isTrouble(s.what) ? "fault" : undefined}>
-                {stateWord(s, text)}
-              </dd>
+              <dd className={isFaulty(s) ? "fault" : undefined}>{stateWord(s, text)}</dd>
             </div>
           ))}
         </dl>
       </td>
     </tr>
+  );
+}
+
+// Opener takes the keyboard. Its press reaches the line it is in, which opens by itself.
+function Opener({ name, shown, text }: { name: string; shown: boolean; text: Catalog }) {
+  return (
+    <button
+      type="button"
+      className="server-more"
+      aria-expanded={shown}
+      aria-label={fill(text.server.details, { name })}
+    >
+      <svg viewBox="0 0 14 14" aria-hidden="true">
+        <path d="M5.5 4l3 3-3 3" />
+      </svg>
+    </button>
   );
 }
 
@@ -171,51 +220,55 @@ interface ListProps {
   text: Catalog;
 }
 
-// Server is one machine: how it is, its name, and its share of each column.
+// Server is one machine: how it is, its name, and what it has in each column.
 function Server({ machine, options, open, onOpen, text }: ListProps & { machine: Machine }) {
   const { id, name, readings, states } = machine;
-  const health = healthOf(machine, options.columns);
+  const health = healthOf(machine, options);
   const shares = options.columns.map((q) => readings.find((m) => m.quantity === q));
-  const told = health === "up" ? factsOf(machine, options.facts) : [];
-  const rest = readings.filter((m) => !shares.includes(m) && !told.includes(m));
+  const facts = options.facts
+    .slice(0, options.columns.length)
+    .map((part) =>
+      health === "up" || health === "trouble" ? readings.find((m) => m.name === part) : undefined,
+    );
+  const rest = readings.filter((m) => !shares.includes(m) && !facts.includes(m));
   const more = rest.length + states.length > 0;
   const shown = more && open === id;
+  // At the end of the line, where it takes no room from the name.
+  const opener = more && <Opener name={name} shown={shown} text={text} />;
+  const onClick = more ? () => onOpen(shown ? null : id) : undefined;
   return (
-    <Fragment>
-      {/* The button in it takes the keyboard. */}
-      <tr
-        className={`server ${health}${more ? " more" : ""}`}
-        onClick={more ? () => onOpen(shown ? null : id) : undefined}
-      >
+    <tbody className={`server ${health}${more ? " more" : ""}`}>
+      <tr onClick={onClick}>
         <th scope="row">
           <span className="server-state" />
           <div className="server-name">
             <SensorName room={null} name={name} />
-            {more && (
-              <button
-                type="button"
-                className="server-more"
-                aria-expanded={shown}
-                aria-label={fill(text.server.details, { name })}
-              >
-                <svg viewBox="0 0 14 14" aria-hidden="true">
-                  <path d="M5.5 4l3 3-3 3" />
-                </svg>
-              </button>
-            )}
+            {shares.length === 0 && opener}
           </div>
-          <p className="sensor-rest">
-            {summaryOf(machine, health, options.facts, text).map((part) => (
-              <span key={part}>{part}</span>
-            ))}
-          </p>
         </th>
         {shares.map((m, i) => (
-          <Share key={options.columns[i]} m={m} limits={options.limits} text={text} />
+          <Cell key={options.columns[i]} m={m} limits={options.limits} text={text}>
+            {i === shares.length - 1 && opener}
+          </Cell>
         ))}
       </tr>
+      {facts.some(Boolean) && (
+        <tr className="server-facts" onClick={onClick}>
+          <td />
+          {facts.map((m, i) => (
+            <td key={options.facts[i]}>{m && <Fact m={m} text={text} />}</td>
+          ))}
+        </tr>
+      )}
+      {health === "off" && (
+        <tr className="server-off" onClick={onClick}>
+          <td colSpan={shares.length + 1}>
+            <p className="sensor-rest">{text.server.off}</p>
+          </td>
+        </tr>
+      )}
       {shown && <Details machine={machine} rest={rest} span={shares.length + 1} text={text} />}
-    </Fragment>
+    </tbody>
   );
 }
 
@@ -233,11 +286,9 @@ export function ServerList(props: ListProps) {
           ))}
         </tr>
       </thead>
-      <tbody>
-        {props.machines.map((machine) => (
-          <Server key={machine.id} machine={machine} {...props} />
-        ))}
-      </tbody>
+      {props.machines.map((machine) => (
+        <Server key={machine.id} machine={machine} {...props} />
+      ))}
     </table>
   );
 }
@@ -246,17 +297,26 @@ function Servers({ inputs, options, text }: WidgetProps<ServersOptions>) {
   const [open, setOpen] = useState<string | null>(null);
   const reset = useContext(ListReset);
   // An idle return closes it. reset is the trigger.
-  useEffect(() => setOpen(null), [reset]);
+  useEffect(() => {
+    setOpen(null);
+  }, [reset]);
   const input = inputs.data;
   if (!input) return null;
   const data = kindData(input, "homedash.sensor");
   const states = inputs.states && kindData(inputs.states, "homedash.binary");
+  // Without readings the troubles are still told.
+  const machines = machinesOf(data ?? { groups: [], items: [] }, states);
+  const sure = [input, inputs.states ?? input].every(
+    ({ hasValue, freshness, issue }) => hasValue && freshness !== "stale" && !issue,
+  );
+  const verdict = verdictOf(machines, options, sure);
   return (
     <div className="sensors">
       <ScrollList text={text} className="server-list">
+        {verdict && <HealthBand verdict={verdict} text={text} />}
         {data && (
           <ServerList
-            machines={machinesOf(data, states)}
+            machines={machines}
             options={options}
             open={open}
             onOpen={setOpen}
@@ -270,8 +330,17 @@ function Servers({ inputs, options, text }: WidgetProps<ServersOptions>) {
   );
 }
 
+// isLimits tells whether v gives quantities the shares from which each is high and full.
+function isLimits(v: unknown): v is Judged["limits"] {
+  if (typeof v !== "object" || v === null || Array.isArray(v)) return false;
+  return Object.values(v).every(
+    (l: Partial<Limits> | null) =>
+      typeof l?.high === "number" && typeof l.full === "number" && l.high <= l.full,
+  );
+}
+
 function parseOptions(
-  { columns = [], facts = [], limits }: Readonly<Record<string, unknown>>,
+  { columns = [], facts = [], limits = {} }: Readonly<Record<string, unknown>>,
   text: Catalog,
 ): Parsed<ServersOptions> {
   const isList = (v: unknown): v is string[] =>
@@ -282,17 +351,12 @@ function parseOptions(
   if (!isList(facts)) {
     return { ok: false, error: fill(text.option.strings, { name: "facts" }) };
   }
-  const { high, full } = (limits ?? { high: 0, full: 0 }) as Partial<Limits>;
-  if (typeof high !== "number" || typeof full !== "number" || high > full) {
+  if (!isLimits(limits)) {
     return { ok: false, error: fill(text.option.wrong, { name: "limits" }) };
   }
   return {
     ok: true,
-    value: {
-      columns: [...new Set(columns)],
-      facts: [...new Set(facts)],
-      ...(limits !== undefined && { limits: { high, full } }),
-    },
+    value: { columns: [...new Set(columns)], facts: [...new Set(facts)], limits },
   };
 }
 

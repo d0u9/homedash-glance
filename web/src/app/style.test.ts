@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 
 const read = (name: string) =>
@@ -53,6 +53,32 @@ it("sees a value of a rule's own however it is written", () => {
     "animation-iteration-count: infinite;",
   ];
   expect(own.filter((v) => strays(`.a { ${v} }`).length === 0)).toEqual([]);
+});
+
+// inline is what a component's own style writes out in place of a name.
+const inline = (tsx: string) =>
+  [...tsx.matchAll(/style=\{\{[\s\S]*?\}\}/g)]
+    .map(([style]) => style)
+    .filter((style) =>
+      /#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(|\bround [\d.]|(Radius|fontSize): *["`\d]|[\d.]m?s\b/i.test(
+        style,
+      ),
+    );
+
+it("takes them from :root in the components too", () => {
+  const src = new URL("..", import.meta.url);
+  const files = readdirSync(src, { recursive: true, encoding: "utf8" }).filter(
+    (f) => f.endsWith(".tsx") && !f.includes(".test."),
+  );
+  expect(files.length).toBeGreaterThan(10);
+  expect(files.flatMap((f) => inline(readFileSync(new URL(f, src), "utf8")))).toEqual([]);
+  const own = [
+    "round 2px)` }}",
+    'color: "#123456" }}',
+    "borderRadius: 4 }}",
+    'transition: "top 1s" }}',
+  ];
+  expect(own.filter((v) => inline(`<i style={{ ${v} />`).length === 0)).toEqual([]);
 });
 
 it("lets the phone set other sizes, but no other names", () => {

@@ -89,6 +89,7 @@ export const en: Catalog = {
     allMarkets: "All →",
     all: "All",
   },
+  units: { "°C": "°", d: "d" },
   sensor: { offline: "offline" },
   server: {
     quantities: {
@@ -102,13 +103,16 @@ export const en: Catalog = {
     details: "Details of {name}",
     off: "switched off",
     silent: "no answer, has power",
-    trouble: "{name}: fault",
-    fine: "OK",
-    fault: "fault",
+    trouble: "{name}: trouble",
+    well: "All is well",
+    unknown: "Not all is known",
+    unclear: "{name}: not known",
+    online: "Online: {n}",
+    passed: "Checks passed: {n}",
   },
   placeholder: { building: "Under construction" },
   list: { more: "More ↓", start: "Back to top ↑" },
-  state: { on: "on", off: "off", unknown: "not known" },
+  state: { on: "on", off: "off", unknown: "not known", trouble: "trouble", fine: "OK" },
   past: {
     show: "Show how {name} was",
     close: "Back to the plan",

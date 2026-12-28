@@ -1,12 +1,16 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
+import type { BindingIssue, BindingResult } from "../binding/resolve";
+import type { Freshness } from "../data/freshness";
 import { catalogFor } from "../i18n/catalog";
 import type { BinaryState } from "../kinds/binary";
 import type { Measurement } from "../kinds/sensor";
-import { healthOf, machinesOf, ServerList, servers } from "./servers";
+import { healthOf, type Judged, machinesOf, verdictOf } from "./machines";
+import { HealthBand, ServerList, servers } from "./servers";
 
 const text = catalogFor("en");
-const options = { columns: ["cpu", "memory"], facts: ["temperature", "uptime"] };
+const options = { columns: ["cpu", "memory"], facts: ["Case", "Fan 1"], limits: {} };
+const limits = { memory: { high: 80, full: 90 } };
 const groups = [
   { id: "host-b", name: "host-b" },
   { id: "host-a", name: "Attic" },
@@ -39,19 +43,19 @@ const state = (group: string, name: string, what: string, on: boolean | null): B
   ref: null,
 });
 
-// shown is the table as plain text, by row: a machine's name, what stands under it, and its
-// share of each column with how much of its bar is cut off; or its details, by name.
+// shown is the table as plain text, by machine: its name, its share of each column
+// with how much of its bar is cut off, and what stands under them; or its details, by name.
 function shown(items: Measurement[], states: BinaryState[] = [], open: string | null = null) {
   const machines = machinesOf({ groups, items }, { groups, items: states });
   return renderToStaticMarkup(
     <ServerList machines={machines} options={options} open={open} onOpen={() => {}} text={text} />,
   )
-    .split("<tr")
+    .split(/<thead|<tbody|<tr class="server-details"/)
     .slice(1)
     .map((row) =>
       [
         ...row.matchAll(
-          /<p[^>]*>(.*?)<\/p>|<(?:th scope="col"|dt|dd[^>]*)>(.*?)<\/(?:th|dt|dd)>|inset\(0 ([^ ]*)|<td><\/td>/g,
+          /<p(?: [^>]*)?>(.*?)<\/p>|<(?:th scope="col"|dt|dd[^>]*)>(.*?)<\/(?:th|dt|dd)>|inset\(0 ([^ ]*)|<td><\/td>/g,
         ),
       ].map(
         ([, p, word, left]) =>
@@ -62,17 +66,17 @@ function shown(items: Measurement[], states: BinaryState[] = [], open: string | 
 
 const running = [
   reading("host-a", "Attic", "cpu", "%", 7.46),
-  reading("host-b", "host-b", "temperature", "°C", 51.25),
+  reading("host-b", "Case", "temperature", "°C", 51.25),
   reading("host-b", "host-b", "memory", "%", 140),
   reading("host-a", "Attic", "uptime", "d", 9),
   reading("host-a", "Fan 1", "fan", "%", 18),
 ];
 
-it("gives a column to what the options name, and to nothing else", () => {
+it("puts what the options name into columns, a fact always in the same, and nothing else", () => {
   expect(shown(running)).toEqual([
     ["CPU", "Memory"],
-    ["host-b", "51.3°", "", "140%", "0%"],
-    ["Attic", "Uptime 9d", "7%", "92.54%", ""],
+    ["host-b", "", "140%", "0%", "", "Case 51.3°", ""],
+    ["Attic", "7%", "92.54%", "", "", "Fan 1 18%"],
   ]);
 });
 
@@ -83,22 +87,56 @@ it("keeps every other reading and state in the details", () => {
     state("host-a", "Power", "power", true),
   ];
   expect(shown(running, states, "host-a")[3]).toEqual([
-    "Fan 1",
-    "18%",
+    "Uptime",
+    "9d",
     "Supply 1",
     "OK",
     "Supply 2",
-    "–",
+    "not known",
     "Power",
     "on",
   ]);
 });
 
-it("says what is wrong in place of the facts, which the details then have", () => {
-  const fault = [state("host-a", "Fan 2", "problem", true)];
-  const rows = shown(running, fault, "host-a");
-  expect(rows[2]?.slice(0, 2)).toEqual(["Attic", "Fan 2: fault"]);
-  expect(rows[3]).toEqual(["Uptime", "9d", "Fan 1", "18%", "Fan 2", "fault"]);
+// told is what the band above the machines say.
+const told = (
+  items: Measurement[],
+  states: BinaryState[],
+  limits: Judged["limits"] = {},
+  sure = true,
+) => {
+  const machines = machinesOf({ groups, items }, { groups, items: states });
+  const verdict = verdictOf(machines, { ...options, limits }, sure);
+  return renderToStaticMarkup(verdict ? <HealthBand verdict={verdict} text={text} /> : null)
+    .split(/<p(?=[ >])/)
+    .slice(1)
+    .map((line) => `<p${line}`.replace(/<[^>]+>/g, ""));
+};
+
+it("says what is wrong and with which machine, or that all is well", () => {
+  const states = [
+    state("host-a", "Fan 2", "problem", true),
+    state("host-a", "Clock", "problem", false),
+    state("host-b", "Door", "door", true),
+  ];
+  expect(told(running, states)).toEqual(["Fan 2: trouble Attic"]);
+  expect(told(running, states, limits)).toEqual(["Memory 140% host-b", "Fan 2: trouble Attic"]);
+  expect(told(running, states.slice(1))).toEqual(["All is well", "Online: 2 · Checks passed: 1"]);
+  // What nobody knows is said, and what still can be told, but no good news.
+  const unknown = state("host-a", "Supply 1", "problem", null);
+  expect(told(running, [...states.slice(1), unknown])).toEqual([
+    "Not all is known",
+    "Supply 1: not known Attic",
+  ]);
+  expect(told(running, [...states, unknown])).toEqual([
+    "Fan 2: trouble Attic",
+    "Supply 1: not known Attic",
+  ]);
+  expect(told([], [])).toEqual([]);
+  expect(told(running, states.slice(1), {}, false)).toEqual(["Not all is known"]);
+  expect(told(running, states, {}, false)).toEqual(["Fan 2: trouble Attic"]);
+  // The facts stay.
+  expect(shown(running, states)[2]).toContain("Fan 1 18%");
 });
 
 it("tells a system that is down from a machine without power", () => {
@@ -107,15 +145,14 @@ it("tells a system that is down from a machine without power", () => {
     reading("host-a", "Attic", "memory", "%", null),
     reading("host-a", "Inlet", "temperature", "°C", 24),
   ];
-  const line = (states: BinaryState[]) => shown(silent, states)[1]?.[1];
-  expect(line([])).toBe("offline");
-  expect(line([state("host-a", "Power", "power", true)])).toBe("no answer, has power");
-  expect(line([state("host-a", "Power", "power", false)])).toBe("switched off");
+  const power = (on: boolean) => [state("host-a", "Power", "power", on)];
+  expect(told(silent, [])).toEqual(["offline Attic"]);
+  expect(told(silent, power(true))).toEqual(["no answer, has power Attic"]);
+  expect(told(silent, power(false))).toEqual([]);
+  expect(shown(silent, power(false))[1]).toContain("switched off");
 
   const health = (items: Measurement[], states: BinaryState[] = []) =>
-    machinesOf({ groups, items }, { groups, items: states }).map((m) =>
-      healthOf(m, options.columns),
-    );
+    machinesOf({ groups, items }, { groups, items: states }).map((m) => healthOf(m, options));
   expect(health(running)).toEqual(["up", "up"]);
   expect(health(silent)).toEqual(["down"]);
   // One missing share is no outage.
@@ -123,37 +160,155 @@ it("tells a system that is down from a machine without power", () => {
   expect(health(running, [state("host-a", "Door", "door", true)])).toEqual(["up", "up"]);
 });
 
-it("refuses options that are no lists of words", () => {
-  const context = {
-    now: 0,
-    text,
-    size: "large" as const,
-    detail: () => ({ status: "loading" as const }),
-    detailOf: () => undefined,
+it("takes what has no group for a machine of its own, and loses no trouble", () => {
+  const leak = { ...state("host-a", "Leak", "moisture", true), group: null };
+  const alone = [...running, reading(null, "Leak", "cpu", "%", 5)];
+  expect(told(running, [leak])).toEqual(["Leak: trouble Leak"]);
+  expect(machinesOf({ groups, items: alone }, { groups, items: [leak] })).toHaveLength(3);
+});
+
+it("marks a machine as the band does when a share is as good as full", () => {
+  const [machine] = machinesOf({ groups, items: running });
+  expect(machine && healthOf(machine, { ...options, limits })).toBe("trouble");
+});
+
+const context = {
+  now: 0,
+  text,
+  size: "large" as const,
+  detail: () => ({ status: "loading" as const }),
+  detailOf: () => undefined,
+};
+
+it("says that all is well only from data that is there and new", () => {
+  const input = (value: unknown, freshness: Freshness = "fresh", issue?: BindingIssue) => ({
+    hasValue: true,
+    value,
+    freshness,
+    ...(issue && { issue }),
+  });
+  const data = input({ groups, items: running });
+  const checks = { groups, items: [state("host-a", "Clock", "problem", false)] };
+  const card = (states: BindingResult) => {
+    const made = servers.render(options, { data, states }, context);
+    return made.ok ? renderToStaticMarkup(made.value) : "";
   };
+  expect(card(input(checks))).toContain("All is well");
+  const unsure = [
+    input(checks, "stale"),
+    input(checks, "fresh", "acquisition"),
+    { hasValue: false, freshness: "empty" as const },
+  ];
+  for (const states of unsure) {
+    expect(card(states)).not.toContain("All is well");
+    expect(card(states)).toContain("Not all is known");
+  }
+});
+
+it("tells a trouble, and that not all is known, without any reading", () => {
+  const missing = { hasValue: false, freshness: "empty" as const };
+  const card = (items?: BinaryState[]) => {
+    const states = items
+      ? { hasValue: true, value: { groups, items }, freshness: "fresh" as const }
+      : missing;
+    const made = servers.render(options, { data: missing, states }, context);
+    return made.ok ? renderToStaticMarkup(made.value) : "";
+  };
+  expect(card([state("host-a", "Fan 2", "problem", true)])).toContain("Fan 2: trouble");
+  expect(card([state("host-a", "Fan 2", "problem", false)])).toContain("Not all is known");
+  expect(card()).toContain("Not all is known");
+});
+
+it("refuses options that are no lists of words", () => {
   const ok = (raw: Record<string, unknown>) => servers.render(raw, {}, context).ok;
   expect(ok(options)).toBe(true);
   expect(ok({ columns: "cpu" })).toBe(false);
   expect(ok({ facts: [1] })).toBe(false);
-  expect(ok({ limits: { high: 80, full: 90 } })).toBe(true);
-  expect(ok({ limits: { high: 90, full: 80 } })).toBe(false);
+  expect(ok({ limits })).toBe(true);
+  expect(ok({ limits: { memory: { high: 90, full: 80 } } })).toBe(false);
+  expect(ok({ limits: { memory: null } })).toBe(false);
+  expect(ok({ limits: { high: 80, full: 90 } })).toBe(false);
   expect(ok({ limits: 80 })).toBe(false);
+  expect(ok({ limits: null })).toBe(false);
+});
+
+it("draws a fact by its unit: a temperature in a frame, a share as a pie", () => {
+  const facts = (value: number | null) =>
+    renderToStaticMarkup(
+      <ServerList
+        machines={machinesOf({
+          groups,
+          items: [
+            reading("host-a", "Attic", "cpu", "%", 7),
+            reading("host-a", "Case", "temperature", "°C", 45),
+            reading("host-a", "Fan 1", "fan", "%", value),
+          ],
+        })}
+        options={options}
+        open={null}
+        onOpen={() => {}}
+        text={text}
+      />,
+    );
+  expect(facts(25)).toContain('<span class="server-frame">45°</span>');
+  const [, part, whole] = facts(25).match(/stroke-dasharray="([\d.]+) ([\d.]+)"/) ?? [];
+  expect(Number(part) / Number(whole)).toBeCloseTo(0.25);
+  expect(facts(null)).not.toContain("server-pie");
+});
+
+it("leaves a fact without a column to the details", () => {
+  const html = renderToStaticMarkup(
+    <ServerList
+      machines={machinesOf({ groups, items: running })}
+      options={{ ...options, columns: ["cpu"] }}
+      open="host-a"
+      onOpen={() => {}}
+      text={text}
+    />,
+  );
+  expect(html).toContain("<dt>Fan 1</dt><dd>18%</dd>");
+});
+
+it("draws a bar for a share only, and no limit marks anything else", () => {
+  const items = [
+    reading("host-a", "Attic", "cpu", "%", 10),
+    reading("host-a", "Attic", "uptime", "d", 95),
+  ];
+  const html = renderToStaticMarkup(
+    <ServerList
+      machines={machinesOf({ groups, items })}
+      options={{
+        columns: ["cpu", "uptime"],
+        facts: [],
+        limits: { uptime: { high: 80, full: 90 } },
+      }}
+      open={null}
+      onOpen={() => {}}
+      text={text}
+    />,
+  );
+  expect(html.match(/inset/g)).toHaveLength(1);
+  expect(html).toContain('<p class="server-share">95<small>d</small></p>');
 });
 
 it("marks a share only from the limits it is given", () => {
   const items = [70, 80, 90].map((v, i) => reading(null, `host-${i}`, "cpu", "%", v));
-  const marks = (limits?: { high: number; full: number }) =>
+  const marks = (limits: Judged["limits"]) =>
     renderToStaticMarkup(
       <ServerList
         machines={machinesOf({ groups, items })}
-        options={{ ...options, ...(limits && { limits }) }}
+        options={{ ...options, limits }}
         open={null}
         onOpen={() => {}}
         text={text}
       />,
     ).match(/server-share[^"]*/g);
-  expect(marks()).toEqual(["server-share", "server-share", "server-share"]);
-  expect(marks({ high: 80, full: 90 })).toEqual([
+  expect(marks({ memory: { high: 1, full: 2 } })).toEqual([
+    "server-share",
+    "server-share",
+    "server-share",
+  ]);
+  expect(marks({ cpu: { high: 80, full: 90 } })).toEqual([
     "server-share",
     "server-share high",
     "server-share full",

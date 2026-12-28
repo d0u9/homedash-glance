@@ -2,13 +2,14 @@ import type { Catalog } from "../i18n/catalog";
 import type { Measurement } from "../kinds/sensor";
 
 // readingFormat writes a measurement with one decimal always, 28.0 like 28.1, so that
-// none seems less exact than the next.
-export const readingFormat = (locale: string) =>
-  new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+// none seems less exact than the next. Where whole numbers do, least and most say otherwise.
+export const readingFormat = (locale: string, least = 1, most = least) =>
+  new Intl.NumberFormat(locale, { minimumFractionDigits: least, maximumFractionDigits: most });
 
-// shortUnit leaves out the scale's letter, as the weather does: homedash.sensor fixes
-// temperatures to °C.
-export const shortUnit = (unit: string) => (unit === "°C" ? "°" : unit);
+// shortUnit is a unit as the page's language writes it. A temperature's leaves out the
+// scale's letter, as the weather does: homedash.sensor fixes temperatures to °C.
+export const shortUnit = (unit: string, { units }: Catalog) =>
+  (Object.hasOwn(units, unit) && units[unit]) || unit;
 
 // Figure is a value in two tiers: its whole number carries the meaning, so the decimal and
 // the unit stand back.
@@ -21,7 +22,7 @@ export function Figure({ value, unit, text }: { value: number; unit: string; tex
       {join(parts.slice(0, point))}
       <small>
         {join(parts.slice(point))}
-        {shortUnit(unit)}
+        {shortUnit(unit, text)}
       </small>
     </>
   );

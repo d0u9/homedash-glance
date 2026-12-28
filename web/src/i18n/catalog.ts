@@ -96,6 +96,7 @@ export interface Catalog {
     amountMark: string;
   };
   market: { allMarkets: string; all: string };
+  units: Readonly<Record<string, string>>; // by unit of homedash.sensor, where it is not written as it is
   sensor: { offline: string };
   server: {
     quantities: Readonly<Record<string, string>>; // by quantity of homedash.sensor
@@ -103,12 +104,16 @@ export interface Catalog {
     off: string; // it is switched off
     silent: string; // its system does not answer, though it has power
     trouble: string; // {name}
-    fine: string; // of a part that could have a trouble
-    fault: string;
+    well: string; // nothing is wrong with any
+    unknown: string; // whether anything is
+    unclear: string; // {name}
+    online: string; // {n} machines
+    passed: string; // {n} checks
   };
   placeholder: { building: string };
   list: { more: string; start: string };
-  state: { on: string; off: string; unknown: string };
+  // trouble and fine are of what is a trouble when it is on.
+  state: { on: string; off: string; unknown: string; trouble: string; fine: string };
   past: {
     show: string;
     close: string;

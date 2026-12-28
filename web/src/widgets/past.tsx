@@ -116,7 +116,8 @@ function extremes(curve: Curve, text: Catalog, unit: string) {
   const format = readingFormat(text.locale);
   const top = knownOf(curve.high).reduce((a, b) => (b[1] > a[1] ? b : a));
   const bottom = knownOf(curve.low).reduce((a, b) => (b[1] < a[1] ? b : a));
-  const say = (words: string, v: number) => fill(words, { v: format.format(v) + shortUnit(unit) });
+  const say = (words: string, v: number) =>
+    fill(words, { v: format.format(v) + shortUnit(unit, text) });
   return [
     { x: top[0], y: top[1], text: say(text.past.highest, top[1]) },
     // A curve of one height has its two labels at one place: both are kept apart by below.
@@ -142,7 +143,7 @@ function PastChart({ span, m, past, text }: { span: PastSpan } & Omit<PastViewPr
       band={{ low: curve.low, high: curve.high }}
       spanX={curve.x}
       leastY={leastSpan}
-      levels={scale.map((y) => ({ y, text: `${y}${shortUnit(m.unit)}` }))}
+      levels={scale.map((y) => ({ y, text: `${y}${shortUnit(m.unit, text)}` }))}
       values={extremes(curve, text, m.unit)}
       ticks={ticksOf(curve.x, text)}
       colors={past.colors}

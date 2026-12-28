@@ -455,10 +455,13 @@ something without a row adds the row and its owner in the same change.
 | Pick one of a few options | `Segmented`, `RangeSwitch` | another button group |
 | Cut daily bars to a range | `rangeCloses` and `ranges` | a second range list |
 | Format a price or a change | `formatPrice`, `formatChange` | `Intl.NumberFormat` for prices elsewhere |
-| Show something on or off | `StateIcon` | another icon or a word for it |
+| Tell whether a state is a trouble when on, or is one now | `isTrouble`, `isFaulty` | a list of troubles outside the contract |
+| Gather readings and states by room or machine | `sections` | grouping in a widget |
+| Judge a machine and its shares | `verdictOf`, `healthOf`, `markOf`, `isShare` | a limit or a unit compared in a component |
+| Show something on or off | `StateIcon`; in a word, `stateWord` | another icon or a word for it |
 | Colour a temperature | `warmthOf`, or `colorAt` for a style; for a line, `colors` of `LineChart` with the same settings | another scale of colours, or one in code |
 | Check a scale of colours from the settings | `isScale` | a second check of its stops |
-| Format a measurement and its unit | `readingFormat`, `shortUnit`; in two tiers, `Figure` | `Intl.NumberFormat` for readings elsewhere |
+| Format a measurement and its unit | `readingFormat`, with its number of decimals, `shortUnit`; in two tiers, `Figure` | `Intl.NumberFormat` for readings elsewhere |
 | Name a sensor after its room | `SensorName` | the room and the name written out |
 | Scroll when something is pressed | `scrolling` | `behavior: "smooth"`, which ignores who asks for less motion |
 | Leave the gaps out of a line | `knownOf` | a filter of its own |

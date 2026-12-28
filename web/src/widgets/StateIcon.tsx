@@ -21,6 +21,16 @@ const alarms: ReadonlySet<string> = new Set(
 // isTrouble tells whether being on is a trouble for what a thing is.
 export const isTrouble = (what: string) => alarms.has(what);
 
+// isFaulty tells whether a thing is in trouble now.
+export const isFaulty = ({ what, on }: BinaryState) => on === true && isTrouble(what);
+
+// stateWord says it in a word, where there is room for one.
+export function stateWord({ what, on }: BinaryState, { state }: Catalog): string {
+  if (on === null) return state.unknown;
+  if (isTrouble(what)) return on ? state.trouble : state.fine;
+  return on ? state.on : state.off;
+}
+
 // StateIcon says on by a filled disc, off by bare lines and not known by a stroke through
 // them, so that the shape alone tells; the words are for who points at it or hears it.
 // name is what they call it, when that is not its own name.
@@ -34,11 +44,10 @@ export function StateIcon({
   text: Catalog;
 }) {
   const { on, what } = state;
-  const tone = on === null ? "unknown" : !on ? "off" : isTrouble(what) ? "on alarm" : "on";
-  const label = on === null ? text.state.unknown : on ? text.state.on : text.state.off;
+  const tone = on === null ? "unknown" : !on ? "off" : isFaulty(state) ? "on alarm" : "on";
   return (
     <svg className={`state-icon ${tone}`} viewBox="0 0 24 24" role="img">
-      <title>{`${name} · ${label}`}</title>
+      <title>{`${name} · ${stateWord(state, text)}`}</title>
       <path d={Object.hasOwn(icons, what) ? icons[what] : dot} />
       {on === null && <path d="M4.5 4.5l15 15" />}
     </svg>

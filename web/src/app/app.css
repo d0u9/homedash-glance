@@ -93,6 +93,17 @@
     opacity: 0;
   }
 }
+@keyframes guard {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+@keyframes tick {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
 @keyframes call {
   0% {
     box-shadow: 0 0 0 0 var(--off);
@@ -788,10 +799,81 @@ main[data-up="red"] {
 }
 
 /* servers: a line for each machine, so that many fit. What is measured is named once, on
-   top; each share is a number over a bar that fills with it. */
+   top; a share is a number over a bar that fills with it. */
 .server-list table {
   width: 100%;
   border-collapse: collapse;
+}
+/* What is wrong, before all else: a shield over all machines, on a tint of its colour. */
+.server-health {
+  --tone: var(--up);
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+  padding: 8px 12px;
+  border-radius: var(--r-panel);
+  background: var(--well);
+}
+.server-health.wrong {
+  --tone: var(--off);
+}
+.server-health.unknown {
+  --tone: var(--muted);
+}
+.server-health.well,
+.server-health.wrong {
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+}
+.server-shield {
+  flex: none;
+  width: 32px;
+  height: 36px;
+  margin-right: 12px;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.server-shield .guard {
+  stroke: var(--tone);
+  stroke-opacity: 0.4;
+  transform-origin: 50% 50%;
+  animation: guard var(--slow) var(--ease);
+}
+.server-shield .body {
+  fill: var(--tone);
+}
+.server-shield .mark {
+  stroke: var(--card);
+  stroke-width: 2.6;
+}
+/* Ticked off once, when all is well. */
+.server-health.well .mark {
+  stroke-dasharray: 1;
+  animation: tick var(--slow) var(--ease);
+}
+.server-verdict {
+  min-width: 0;
+}
+.server-list .server-verdict p {
+  font-size: var(--fs-l);
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--tone);
+}
+.server-list .server-verdict .server-proof {
+  font-size: var(--fs-s);
+  font-weight: 400;
+  color: var(--muted);
+}
+.server-verdict .muted {
+  margin-left: 2px;
+  font-weight: 400;
+}
+/* Nearer to the text's colour, to be read on the tint. An old browser has neither. */
+@supports (color: color-mix(in srgb, red, blue)) {
+  .server-list .server-verdict p:not(.server-proof) {
+    color: color-mix(in srgb, var(--tone) 65%, var(--text));
+  }
 }
 .server-list th {
   padding: 0;
@@ -809,16 +891,67 @@ main[data-up="red"] {
 }
 .server-list thead th + th,
 .server-list td {
-  width: 48px;
-  padding: 0 0 0 16px;
+  width: 44px;
+  padding: 0 0 0 12px;
 }
-.server-list tbody tr + tr {
+.server-list tbody + tbody {
   border-top: 1px solid var(--line);
 }
 .server-list tbody th {
   position: relative;
   max-width: 0;
   padding: 7px 0 7px 14px;
+  vertical-align: top;
+}
+.server-list tbody td {
+  position: relative;
+  padding-top: 7px;
+  padding-bottom: 7px;
+  vertical-align: top;
+}
+/* Each in a column, as the numbers above. */
+.server-list .server-facts td {
+  padding-top: 0;
+  font-size: var(--fs-s);
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+/* The last one has free room after it, and takes none from the names. */
+.server-facts td:last-child {
+  max-width: 0;
+}
+.server-list .server-facts p {
+  display: flex;
+  align-items: center;
+  overflow: visible;
+}
+.server-facts .muted {
+  margin-right: 4px;
+}
+/* Flat, in the same line as the ring of a pie. */
+.server-frame {
+  padding: 0 4px;
+  line-height: 12px;
+  border: 1px solid var(--share);
+  border-radius: var(--r-chip);
+}
+.server-pie {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-right: 3px;
+  fill: none;
+  stroke: var(--share);
+  stroke-width: 1;
+  transform: rotate(-90deg); /* a piece begins at the top */
+}
+.server-pie > circle + circle {
+  stroke-width: 4;
+  transition: stroke-dasharray var(--slow) var(--ease);
+}
+/* Under the whole line, for a name leaves it little room. */
+.server-list .server-off td {
+  padding: 0 0 7px 14px;
 }
 .server-list p {
   margin: 0;
@@ -846,6 +979,10 @@ main[data-up="red"] {
   margin-top: 4px;
   border-radius: var(--r-bar);
   background: var(--well);
+}
+/* Keeps the number level with those over a bar. */
+.server-bar.none {
+  background: none;
 }
 /* A full bar, cut off where the share ends. */
 .server-bar > div {
@@ -876,16 +1013,6 @@ main[data-up="red"] {
   background: var(--off);
   animation: call var(--slow) ease-out 3;
 }
-.server.trouble .sensor-rest,
-.server.down .sensor-rest {
-  font-weight: 600;
-}
-.server.trouble .sensor-rest {
-  color: var(--warn);
-}
-.server.down .sensor-rest {
-  color: var(--off);
-}
 .server.down .server-share,
 .server.off .sensor-name,
 .server.off .server-share {
@@ -907,12 +1034,16 @@ main[data-up="red"] {
   flex: none;
   width: 12px;
   height: 12px;
-  margin-left: 2px;
   padding: 0;
   color: var(--muted);
   background: none;
   border: 0;
   cursor: pointer;
+}
+.server-list td > .server-more {
+  position: absolute;
+  top: calc(7px + var(--fs-l) * 0.75 - 6px); /* level with the number */
+  right: 0;
 }
 .server-more svg {
   display: block;
@@ -929,8 +1060,8 @@ main[data-up="red"] {
   transform: rotate(90deg);
 }
 /* The rest of what is known of one machine, two to a line. */
-.server-list tbody .server-details {
-  border-top: 0;
+.server-details {
+  cursor: auto;
 }
 .server-list .server-details td {
   padding: 0 0 10px 14px;
