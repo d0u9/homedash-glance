@@ -9,7 +9,13 @@ import { healthOf, type Judged, machinesOf, verdictOf } from "./machines";
 import { HealthBand, ServerList, servers } from "./servers";
 
 const text = catalogFor("en");
-const options = { columns: ["cpu", "memory"], facts: ["Case", "Fan 1"], limits: {} };
+const options = {
+  columns: ["cpu", "memory"],
+  facts: ["Case", "Fan 1"],
+  limits: {},
+  tags: {},
+  notes: {},
+};
 const limits = { memory: { high: 80, full: 90 } };
 const groups = [
   { id: "host-b", name: "host-b" },
@@ -230,6 +236,28 @@ it("refuses options that are no lists of words", () => {
   expect(ok({ limits: { high: 80, full: 90 } })).toBe(false);
   expect(ok({ limits: 80 })).toBe(false);
   expect(ok({ limits: null })).toBe(false);
+  expect(ok({ tags: { "host-a": "AU" } })).toBe(true);
+  expect(ok({ tags: { "host-a": 1 } })).toBe(false);
+  expect(ok({ tags: ["AU"] })).toBe(false);
+  expect(ok({ notes: { "host-a": "Example Cloud" } })).toBe(true);
+  expect(ok({ notes: { "host-a": null } })).toBe(false);
+});
+
+it("puts a tag before the name and a note under it, of the machine they are given to and of no other", () => {
+  const html = renderToStaticMarkup(
+    <ServerList
+      machines={machinesOf({ groups, items: running })}
+      options={{ ...options, tags: { "host-a": "AU" }, notes: { "host-a": "Cloud" } }}
+      open={null}
+      onOpen={() => {}}
+      text={catalogFor("en", { en: { Cloud: "Example Cloud" } })}
+    />,
+  );
+  expect(html.match(/server-tag/g)).toHaveLength(1);
+  expect(html.match(/server-note/g)).toHaveLength(1);
+  expect(html).toContain(
+    '<span class="server-tag">AU</span><div class="server-title"><p class="sensor-name">Attic</p><p class="server-note">Example Cloud</p></div>',
+  );
 });
 
 it("draws a fact by its unit: a temperature in a frame, a share as a pie", () => {
@@ -281,6 +309,8 @@ it("draws a bar for a share only, and no limit marks anything else", () => {
         columns: ["cpu", "uptime"],
         facts: [],
         limits: { uptime: { high: 80, full: 90 } },
+        tags: {},
+        notes: {},
       }}
       open={null}
       onOpen={() => {}}
@@ -325,7 +355,7 @@ it("shows machines, parts, checks and what the catalog does not know by the depl
     state("host-a", "Clk", "problem", null),
   ];
   const words = { Attic: "Loft", Case: "Housing", noise: "Loudness", Raid: "Array", Clk: "Time" };
-  const own = { columns: ["noise"], facts: ["Case"], limits: {} };
+  const own = { columns: ["noise"], facts: ["Case"], limits: {}, tags: {}, notes: {} };
   const named = catalogFor("en", { en: words });
   const machines = machinesOf({ groups, items }, { groups, items: states });
   const verdict = verdictOf(machines, own, true);

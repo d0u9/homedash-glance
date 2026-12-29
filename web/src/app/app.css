@@ -4,13 +4,17 @@
    card change together. */
 :root {
   color-scheme: light dark;
-  /* Four sizes of type and no other: a label or note; lists of one line a row, and
+  /* Four sizes of type for everything: a label or note; lists of one line a row, and
      controls; names and all else that is read; and the one number a card is looked at for.
      Weight and colour tell the rest apart. */
   --fs-s: 10px;
   --fs-m: 11px;
   --fs-l: 12px;
   --fs-xl: 28px;
+  /* Two more, only for the rules that style.test.ts exempts by name: a name that leads two
+     lines, and the small print under it. Nothing else may use them. */
+  --fs-lead: 13px;
+  --fs-fine: 9px;
   /* List rows (markets, followed cities): name, line, numbers. */
   --row-pad: 3px;
   --row-chart-w: 64px;
@@ -892,7 +896,7 @@ main[data-up="red"] {
 }
 .server-list thead th + th,
 .server-list td {
-  width: 44px;
+  width: 40px;
   padding: 0 0 0 12px;
 }
 .server-list tbody + tbody {
@@ -1030,9 +1034,35 @@ main[data-up="red"] {
   align-items: center;
   transition: color var(--quick);
 }
+/* All as wide, so that the names begin in one line. Level with the name, whatever is under it. */
+.server-tag {
+  flex: none;
+  align-self: flex-start;
+  width: 22px;
+  margin-top: calc((var(--fs-lead) * 1.25 - 14px) / 2);
+  margin-right: 6px;
+  font-size: var(--fs-s);
+  font-weight: 500;
+  line-height: 14px;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: var(--well);
+  border-radius: var(--r-chip);
+}
+.server-title {
+  min-width: 0;
+}
+.server-note {
+  font-size: var(--fs-fine);
+  line-height: 1.4;
+  color: var(--muted);
+}
 /* A name of two words may take two lines, for the columns leave it little room. Its longest
    word is as narrow as its column gets. */
 .server-list .server-name .sensor-name {
+  font-size: var(--fs-lead);
+  font-weight: 500;
   line-height: 1.25;
   white-space: normal;
 }

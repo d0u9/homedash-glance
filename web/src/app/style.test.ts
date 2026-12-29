@@ -25,7 +25,7 @@ const colour =
 const checks: readonly (readonly [RegExp, RegExp])[] = [
   [/^(color|fill|stroke|background(-color)?|box-shadow|outline(-color)?)$/, colour],
   [/^border(-(top|right|bottom|left))?(-color)?$/, colour],
-  [/^font-size$/, /^(var\(--fs-(s|m|l|xl)\)|inherit)$/],
+  [/^font-size$/, /^(var\(--fs-(s|m|l|xl|lead|fine)\)|inherit)$/],
   [/^font$/, /^inherit$/],
   [/^border-.*radius$/, /^(var\(--r-\w+\)|calc\(var\(--r-\w+\) \+ 2px\)|50%|inherit)$/],
   // How long something waits is its own matter, not how long it moves.
@@ -35,6 +35,43 @@ const checks: readonly (readonly [RegExp, RegExp])[] = [
 
 it("takes colours, sizes of type, corners and lengths of a movement from :root", () => {
   expect(strays(rules)).toEqual([]);
+});
+
+// The two sizes that only these rules may use, for whatever property. The user grants an
+// exemption; no other rule gets one because its text would look better.
+const exempt = [
+  "--fs-fine .server-note",
+  "--fs-lead .server-list .server-name .sensor-name",
+  "--fs-lead .server-tag", // level with the name beside it
+];
+
+// rareUses are the rules that take one of the two sizes, in any way.
+const rareUses = (css: string) =>
+  [...css.matchAll(/([^{};]+)\{([^{}]*)\}/g)]
+    .flatMap(([, selector = "", body = ""]) =>
+      [...new Set(body.match(/--fs-(?:lead|fine)\b/g))].map(
+        (size) => `${size} ${selector.trim().replace(/\s+/g, " ")}`,
+      ),
+    )
+    .sort();
+
+it("keeps the two rare sizes of type to the rules that are exempt", () => {
+  // The phone's own sizes are the one place outside :root that sets them.
+  const used = rareUses(rules).filter((use) => !/^--fs-\w+ \.phone$/.test(use));
+  expect(used).toEqual(exempt);
+  expect(
+    rareUses(".a, .b { --mine: var(--fs-fine); } @media print { .c { top: var(--fs-lead); } }"),
+  ).toEqual(["--fs-fine .a, .b", "--fs-lead .c"]);
+});
+
+it("keeps them out of the components", () => {
+  const src = new URL("..", import.meta.url);
+  const files = readdirSync(src, { recursive: true, encoding: "utf8" }).filter(
+    (f) => /\.tsx?$/.test(f) && !f.includes(".test."),
+  );
+  expect(
+    files.filter((f) => /--fs-(?:lead|fine)\b/.test(readFileSync(new URL(f, src), "utf8"))),
+  ).toEqual([]);
 });
 
 it("sees a value of a rule's own however it is written", () => {

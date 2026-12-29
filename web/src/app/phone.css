@@ -4,6 +4,8 @@
   --fs-s: 11px;
   --fs-m: 13px;
   --fs-l: 14px;
+  --fs-lead: 15px;
+  --fs-fine: 10px;
   --row-pad: 8px;
   font-size: var(--fs-l);
 }

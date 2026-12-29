@@ -19,12 +19,19 @@ import { ListReset, ScrollList } from "./ScrollList";
 import { isFaulty, stateWord } from "./StateIcon";
 import { defineWidget, kindData, type Parsed, type WidgetProps } from "./types";
 
+// Words are what the deployment says of machines, by their ids.
+type Words = Readonly<Record<string, string>>;
+
 // columns are the quantities of homedash.sensor that have a column each. facts are the names
 // of a machine's parts, such as a fan: the first reading of each stands in a line of its own
 // under them, no more than there are columns. Whatever neither names is still among the machine's details, so
-// that a new reading never changes the card by itself.
+// that a new reading never changes the card by itself. tags gives a machine, by its id, a
+// short mark before its name, such as the code of its country, and notes a line under the
+// name, such as who hosts it.
 interface ServersOptions extends Judged {
   facts: readonly string[];
+  tags: Words;
+  notes: Words;
 }
 
 // labelOf names what is measured. A quantity the catalog does not know goes by the deployment's word or its own.
@@ -221,6 +228,8 @@ interface ListProps {
   text: Catalog;
 }
 
+const wordOf = (words: Words, id: string) => (Object.hasOwn(words, id) ? words[id] : undefined);
+
 // Server is one machine: how it is, its name, and what it has in each column.
 function Server({ machine, options, open, onOpen, text }: ListProps & { machine: Machine }) {
   const { id, name, readings, states } = machine;
@@ -234,6 +243,8 @@ function Server({ machine, options, open, onOpen, text }: ListProps & { machine:
   const rest = readings.filter((m) => !shares.includes(m) && !facts.includes(m));
   const more = rest.length + states.length > 0;
   const shown = more && open === id;
+  const tag = wordOf(options.tags, id);
+  const note = wordOf(options.notes, id);
   // At the end of the line, where it takes no room from the name.
   const opener = more && <Opener name={nameOf(name, text)} shown={shown} text={text} />;
   const onClick = more ? () => onOpen(shown ? null : id) : undefined;
@@ -243,7 +254,11 @@ function Server({ machine, options, open, onOpen, text }: ListProps & { machine:
         <th scope="row">
           <span className="server-state" />
           <div className="server-name">
-            <SensorName room={null} name={name} text={text} />
+            {tag && <span className="server-tag">{tag}</span>}
+            <div className="server-title">
+              <SensorName room={null} name={name} text={text} />
+              {note && <p className="server-note">{nameOf(note, text)}</p>}
+            </div>
             {shares.length === 0 && opener}
           </div>
         </th>
@@ -343,8 +358,21 @@ function isLimits(v: unknown): v is Judged["limits"] {
   );
 }
 
+// isWords tells whether v gives machines a word each.
+const isWords = (v: unknown): v is Words =>
+  typeof v === "object" &&
+  v !== null &&
+  !Array.isArray(v) &&
+  Object.values(v).every((word) => typeof word === "string");
+
 function parseOptions(
-  { columns = [], facts = [], limits = {} }: Readonly<Record<string, unknown>>,
+  {
+    columns = [],
+    facts = [],
+    limits = {},
+    tags = {},
+    notes = {},
+  }: Readonly<Record<string, unknown>>,
   text: Catalog,
 ): Parsed<ServersOptions> {
   const isList = (v: unknown): v is string[] =>
@@ -358,9 +386,15 @@ function parseOptions(
   if (!isLimits(limits)) {
     return { ok: false, error: fill(text.option.wrong, { name: "limits" }) };
   }
+  if (!isWords(tags)) {
+    return { ok: false, error: fill(text.option.wrong, { name: "tags" }) };
+  }
+  if (!isWords(notes)) {
+    return { ok: false, error: fill(text.option.wrong, { name: "notes" }) };
+  }
   return {
     ok: true,
-    value: { columns: [...new Set(columns)], facts: [...new Set(facts)], limits },
+    value: { columns: [...new Set(columns)], facts: [...new Set(facts)], limits, tags, notes },
   };
 }
 

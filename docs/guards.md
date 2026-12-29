@@ -66,7 +66,7 @@ Frontend:
 | `boundaries.test.ts` in `web/src` | React is the only package imported, so no chart library; `market/` keeps to its imports; the owners of `console`, storage and network; an effect has a body in braces, so that React is given no browser's return value to call |
 | `names.test.tsx`, `servers.test.tsx` in `web/src/widgets` | Names in data and cards' titles are shown through the deployment's table, in each view these tests render; solar terms and festivals never are |
 | `page.test.tsx` in `web/src/app` | The language and the table reach the page from the configuration, this browser's choice and the browser |
-| `style.test.ts` in `web/src/app` | Colours, the four sizes of type, corners and the length of a movement are named once, in `:root` of `app.css`, for the inline styles of components too; no movement goes on for ever |
+| `style.test.ts` in `web/src/app` | Colours, the six sizes of type, corners and the length of a movement are named once, in `:root` of `app.css`, for the inline styles of components too; `--fs-lead` and `--fs-fine` are used only by the rules its `exempt` list names; no movement goes on for ever |
 | Biome `noExcessiveLinesPerFunction` in `web/biome.json` | 60 lines |
 | Biome `noJsxLiterals`; `text-attributes.test.ts` in `web/src` | No display strings in JSX text (unit symbols allowed), nor in `title`, `alt`, `aria-label` and `placeholder` |
 

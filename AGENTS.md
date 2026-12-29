@@ -348,9 +348,12 @@ React and TypeScript, built with Vite.
   written by hand.
 - **Charts are plain SVG**, drawn by `LineChart`. An instrument's own page belongs
   to another site, which `markets.url` names; none is built here.
-- **One style.** Colours, the four sizes of type, corners and the length of a movement
+- **One style.** Colours, the six sizes of type, corners and the length of a movement
   are named once, in `:root` of `web/src/app/app.css`, and every rule uses those names.
   `phone.css` may give a name another size, and adds none.
+  Four sizes are for everything: `--fs-s`, `--fs-m`, `--fs-l` and `--fs-xl`. `--fs-lead` and
+  `--fs-fine` are only for the rules named in `exempt` of `web/src/app/style.test.ts`; adding
+  one there needs the user's approval.
   Colour is for data and is never its only sign. No movement goes on for ever, since
   a page is open all day.
 - **Text is in catalogs**, `en` and `zh-CN`, chosen by `client.locale`: every

@@ -118,7 +118,7 @@ it("a machine's details show the names of parts and states through the table", (
   const html = renderToStaticMarkup(
     <ServerList
       machines={[machine]}
-      options={{ columns: [], facts: [], limits: {} }}
+      options={{ columns: [], facts: [], limits: {}, tags: {}, notes: {} }}
       open={group.id}
       onOpen={() => undefined}
       text={text}
