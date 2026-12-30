@@ -119,18 +119,14 @@
 .phone .server-top {
   height: auto;
 }
-.phone .server-list thead th + th,
-.phone .server-list tbody tr:first-child td {
-  width: 53px;
+.phone .server-list {
+  --server-past: 58px;
+  --server-share: 37px;
+  --server-rate: 62px;
+  --server-plate: 4px;
 }
-.phone .server-list thead th:last-child {
-  width: 57px;
-}
-.phone .server-tag {
-  margin-right: 4px;
-}
-.phone .server-list .server-facts td {
-  padding-left: 26px;
+.phone .server-more {
+  right: -1px;
 }
 .phone .server-note + * {
   margin-left: 3px;

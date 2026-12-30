@@ -41,8 +41,9 @@ it("takes colours, sizes of type, corners and lengths of a movement from :root",
 // exemption; no other rule gets one because its text would look better.
 const exempt = [
   "--fs-fine .server-note",
+  "--fs-fine .server-share small", // the unit of a number
+  "--fs-fine .server-tag",
   "--fs-lead .server-list .server-name .sensor-name",
-  "--fs-lead .server-tag", // level with the name beside it
 ];
 
 // rareUses are the rules that take one of the two sizes, in any way.

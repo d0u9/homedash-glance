@@ -93,7 +93,7 @@ export const en: Catalog = {
   server: {
     quantities: {
       cpu: "CPU",
-      memory: "Memory",
+      memory: "RAM",
       disk: "Disk",
       network: "Network",
       temperature: "Temperature",
@@ -110,8 +110,6 @@ export const en: Catalog = {
     troubled: "In trouble: {n}",
     online: "{n} online",
     passed: "{n} checks",
-    past: "Past",
-    now: "Now",
   },
   placeholder: { building: "Under construction" },
   list: { more: "More ↓", start: "Back to top ↑" },

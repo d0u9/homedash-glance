@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from "react";
+import { type CSSProperties, useContext, useEffect, useState } from "react";
 import { Segmented } from "../components/Segmented";
 import { type Catalog, fill, lookup, nameOf } from "../i18n/catalog";
 import type { Measurement } from "../kinds/sensor";
@@ -15,7 +15,7 @@ import {
   type Verdict,
   verdictOf,
 } from "./machines";
-import { type PastRead, Spark } from "./past";
+import { type PastRead, Spark, spanName, spanOf } from "./past";
 import { readingFormat, SensorName, scaled, shortUnit, temperatureOf } from "./reading";
 import { ListReset, ScrollList } from "./ScrollList";
 import { isFaulty, stateWord } from "./StateIcon";
@@ -29,7 +29,7 @@ type Words = Readonly<Record<string, string>>;
 // under them, no more than there are columns. A temperature that is a machine's only one is beside
 // the note, where it takes no line. Whatever neither names is still among the machine's
 // details, so that a new reading never changes the card by itself. tags gives a machine, by
-// its id, a short mark before its name, such as the code of its country, and notes a line
+// its id, a short mark beside its name, such as the code of its country, and notes a line
 // under the name, such as who hosts it.
 interface ServersOptions extends Judged {
   facts: readonly string[];
@@ -104,9 +104,10 @@ const partOf = (m: Measurement) => Math.min(Math.max(m.value ?? 0, 0), 100);
 // and a fifth of anything else, so that what hardly changes looks as if it does not.
 const leastOf = (m: Measurement) => (isShare(m) ? 10 : (m.value ?? 0) / 5);
 
-// Bar is a part of a whole, such as memory in use: a line that fills with it.
+// Bar is a part of a whole, such as memory in use: a line that fills with it. Anything else has
+// none.
 function Bar({ m }: { m: Measurement }) {
-  if (!isShare(m)) return <div className="server-bar none" />;
+  if (!isShare(m)) return null;
   return (
     <div className="server-bar">
       <div style={{ clipPath: `inset(0 ${100 - partOf(m)}% 0 0 round var(--r-bar))` }} />
@@ -114,33 +115,47 @@ function Bar({ m }: { m: Measurement }) {
   );
 }
 
-// Cell is what a machine has in a column: the number, and under it how it was, or without a
-// past how full it is. A glance needs no decimals.
+// Cell is what a machine has in a column now. A glance needs no decimals.
 function Cell({
   m,
   limits,
-  past,
+  on,
   text,
 }: {
   m: Measurement | undefined;
   limits: Judged["limits"];
-  past: PastRead | undefined;
+  on: boolean; // whether it is the column whose past shows
   text: Catalog;
 }) {
   if (!m) return <td />;
-  const mark = markOf(m, limits);
   const { value, unit, most } = scaled(m.value ?? 0, m.unit);
+  const classes = ["server-share", on && "on", markOf(m, limits)].filter(Boolean);
   return (
-    <td className={mark}>
-      <p className="server-share">
-        {m.value === null ? "–" : readingFormat(text.locale, 0, most).format(value)}
-        {m.value !== null && (
-          <small>
-            {unit !== m.unit && " "}
-            {shortUnit(unit, text)}
-          </small>
-        )}
-      </p>
+    <td className={classes.join(" ")}>
+      {m.value === null ? "–" : readingFormat(text.locale, 0, most).format(value)}
+      {m.value !== null && (
+        <small>
+          {unit !== m.unit && " "}
+          {shortUnit(unit, text)}
+        </small>
+      )}
+    </td>
+  );
+}
+
+// Course is how the picked column was, or without a past how full it is.
+function Course({
+  m,
+  limits,
+  past,
+}: {
+  m: Measurement | undefined;
+  limits: Judged["limits"];
+  past: PastRead | undefined;
+}) {
+  if (!m) return <td />;
+  return (
+    <td className={markOf(m, limits)}>
       {past ? (
         <Spark m={m} past={past} least={leastOf(m)} filled className="server-spark" />
       ) : (
@@ -231,7 +246,9 @@ interface ListProps {
   machines: Machine[];
   options: ServersOptions;
   problems: readonly Problem[]; // of all machines
-  past: PastRead | undefined; // where to read how the columns were, when that is shown
+  past: PastRead | undefined; // where to read how a column was
+  picked: string | undefined; // the column whose past shows
+  onPick: (quantity: string) => void;
   open: string | null; // the machine whose details show
   onOpen: (id: string | null) => void;
   text: Catalog;
@@ -267,47 +284,52 @@ function Server(props: ListProps & { machine: Machine }) {
   const rest = readings.filter((m) => !told.includes(m));
   const more = rest.length + states.length > 0;
   const shown = more && open === id;
-  const bad = health === "trouble" || health === "down";
-  const tag = wordOf(options.tags, id) ?? (bad ? "!" : undefined);
+  const tag = wordOf(options.tags, id);
   const note = health === "off" ? text.server.off : nameOf(wordOf(options.notes, id) ?? "", text);
   const onClick = more ? () => onOpen(shown ? null : id) : undefined;
   return (
-    <tbody className={`server ${health}${more ? " more" : ""}`}>
+    <tbody className={`server ${health}${more ? " more" : ""}${line ? " parts" : ""}`}>
       <tr onClick={onClick}>
         <th scope="row">
           <div className="server-name">
+            <SensorName room={null} name={name} text={text} />
             {tag && <span className="server-tag">{tag}</span>}
-            <div className="server-title">
-              <SensorName room={null} name={name} text={text} />
-              <Reason problems={problems} text={text} />
-              {problems.length === 0 && (note || beside) && (
-                <div className="server-under">
-                  {note && <p className="server-note">{note}</p>}
-                  {beside && (
-                    <span title={nameOf(beside.name, text)}>
-                      <Framed m={beside} text={text} />
-                    </span>
-                  )}
-                </div>
+          </div>
+          <Reason problems={problems} text={text} />
+          {problems.length === 0 && (note || beside) && (
+            <div className="server-under">
+              {note && <p className="server-note">{note}</p>}
+              {beside && (
+                <span title={nameOf(beside.name, text)}>
+                  <Framed m={beside} text={text} />
+                </span>
               )}
             </div>
-          </div>
+          )}
           {more && <Opener name={nameOf(name, text)} shown={shown} text={text} />}
         </th>
+        <Course
+          m={readings.find((m) => m.quantity === props.picked)}
+          limits={options.limits}
+          past={props.past}
+        />
         {shares.map((m, i) => (
           <Cell
             key={options.columns[i]}
             m={m}
             limits={options.limits}
-            past={props.past}
+            on={options.columns[i] === props.picked}
             text={text}
           />
         ))}
       </tr>
       {line && (
         <tr className="server-facts" onClick={onClick}>
-          <td colSpan={shares.length + 1}>
-            <div className="server-line">
+          <td colSpan={shares.length + 2}>
+            <div
+              className="server-line"
+              style={{ "--server-columns": shares.length } as CSSProperties}
+            >
               {facts.map((m, i) => (
                 <div key={options.facts[i]}>
                   {m && (
@@ -322,43 +344,53 @@ function Server(props: ListProps & { machine: Machine }) {
           </td>
         </tr>
       )}
-      {shown && <Details machine={machine} rest={rest} span={shares.length + 1} text={text} />}
+      {shown && <Details machine={machine} rest={rest} span={shares.length + 2} text={text} />}
     </tbody>
   );
 }
 
-// ServerList is a line for each machine, in the order of their groups.
+// ServerList is a line for each machine, in the order of their groups. The name of a column
+// picks it as the one whose past shows, and over the past stands how long it is.
 export function ServerList(props: ListProps) {
+  const { machines, options, past, picked, onPick, text } = props;
+  const spans = machines.flatMap(({ readings }) => {
+    const m = readings.find((r) => r.quantity === picked);
+    return (past && m && spanOf(past, m)) ?? [];
+  });
   return (
     <table>
       <thead>
         <tr>
           <th />
-          {props.options.columns.map((q) => (
+          <th>{spans[0] && spanName(spans[0], text.locale)}</th>
+          {options.columns.map((q) => (
             <th key={q} scope="col">
-              {labelOf(q, props.text)}
+              <Segmented
+                options={[q]}
+                value={picked ?? ""}
+                onPick={onPick}
+                label={(column) => labelOf(column, text)}
+              />
             </th>
           ))}
         </tr>
       </thead>
-      {props.machines.map((machine) => (
+      {machines.map((machine) => (
         <Server key={machine.id} machine={machine} {...props} />
       ))}
     </table>
   );
 }
 
-const views = ["past", "now"] as const;
-
 function Servers(props: WidgetProps<ServersOptions>) {
   const { inputs, options, now, text, detail, detailOf } = props;
   const [open, setOpen] = useState<string | null>(null);
-  const [view, setView] = useState<(typeof views)[number]>("past");
+  const [picked, setPicked] = useState<string | null>(null);
   const reset = useContext(ListReset);
-  // An idle return closes it and shows the past again. reset is the trigger.
+  // An idle return closes it and goes back to the first column. reset is the trigger.
   useEffect(() => {
     setOpen(null);
-    setView("past");
+    setPicked(null);
   }, [reset]);
   const input = inputs.data;
   if (!input) return null;
@@ -374,19 +406,16 @@ function Servers(props: WidgetProps<ServersOptions>) {
   const past = name ? { read: (id: string) => detail(name, id), now } : undefined;
   return (
     <div className="servers">
-      <div className="server-top">
-        {verdict && <HealthLine verdict={verdict} text={text} />}
-        {past && (
-          <Segmented options={views} value={view} onPick={setView} label={(v) => text.server[v]} />
-        )}
-      </div>
+      <div className="server-top">{verdict && <HealthLine verdict={verdict} text={text} />}</div>
       <ScrollList text={text} className="server-list">
         {machines.length > 0 && (
           <ServerList
             machines={machines}
             options={options}
             problems={verdict?.problems ?? []}
-            past={view === "past" ? past : undefined}
+            past={past}
+            picked={options.columns.find((q) => q === picked) ?? options.columns[0]}
+            onPick={setPicked}
             open={open}
             onOpen={setOpen}
             text={text}

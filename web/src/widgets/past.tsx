@@ -39,6 +39,11 @@ function spansOf(state: DetailState, m: Measurement): readonly PastSpan[] {
   const { unit, items } = state.sample.data as HomedashPast;
   return unit === null || unit === m.unit ? items : [];
 }
+
+// spanOf is the shortest span of a measurement, the one a Spark draws.
+export const spanOf = (past: PastRead, m: Measurement): PastSpan | undefined =>
+  spansOf(past.read(m.id), m)[0];
+
 const lengthOf = (s: PastSpan) => Date.parse(s.to) - Date.parse(s.from);
 
 export interface Curve {
@@ -91,7 +96,7 @@ export function Spark({
   filled?: boolean;
   className?: string;
 }) {
-  const span = spansOf(past.read(m.id), m)[0];
+  const span = spanOf(past, m);
   const curve = span && curveOf(span, past.now, m.value);
   return (
     <LineChart
@@ -145,7 +150,7 @@ function extremes(curve: Curve, text: Catalog, unit: string) {
   ];
 }
 
-const spanName = (s: PastSpan, locale: string) => {
+export const spanName = (s: PastSpan, locale: string) => {
   const hours = Math.round(lengthOf(s) / hourMs);
   const [value, unit] = hours <= 48 ? [hours, "hour"] : [Math.round(hours / 24), "day"];
   return new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay: "long" }).format(value);

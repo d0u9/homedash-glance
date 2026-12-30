@@ -54,7 +54,8 @@ const state = (group: string, name: string, what: string, on: boolean | null): B
   ref: null,
 });
 
-// list is the table as HTML, of machines without a past unless one is given.
+// list is the table as HTML, of machines without a past unless one is given. The first column
+// is picked unless another one is.
 type List = Partial<ComponentProps<typeof ServerList>> & { machines: Machine[] };
 const list = ({ machines, ...rest }: List) =>
   renderToStaticMarkup(
@@ -63,6 +64,8 @@ const list = ({ machines, ...rest }: List) =>
       options={options}
       problems={verdictOf(machines, rest.options ?? options, true)?.problems ?? []}
       past={undefined}
+      picked={(rest.options ?? options).columns[0]}
+      onPick={() => {}}
       open={null}
       onOpen={() => {}}
       text={text}
@@ -70,8 +73,9 @@ const list = ({ machines, ...rest }: List) =>
     />,
   );
 
-// shown is the table as plain text, by machine: its name, what is under it, its share of each
-// column with how much of its bar is cut off, and its facts; or its details, by name.
+// shown is the table as plain text, by machine: its name, what is under it, how much of the
+// bar of the picked column is cut off, its share of each column, and its facts; or its
+// details, by name.
 const shown = (items: Measurement[], states: BinaryState[] = [], open: string | null = null) =>
   list({ machines: machinesOf({ groups, items }, { groups, items: states }), open })
     .split(/<thead|<tbody|<tr class="server-details"/)
@@ -79,9 +83,9 @@ const shown = (items: Measurement[], states: BinaryState[] = [], open: string | 
     .map((row) =>
       [
         ...row.matchAll(
-          /<p(?: [^>]*)?>(.*?)<\/p>|<(?:th scope="col"|dt|dd[^>]*|span class="server-frame")>(.*?)<\/(?:th|dt|dd|span)>|inset\(0 ([^ ]*)|<td><\/td>|<div><\/div>/g,
+          /<p(?: [^>]*)?>(.*?)<\/p>|<(?:th scope="col"|dt|dd[^>]*|span class="server-frame"|td class="server-share[^"]*")>(.*?)<\/(?:th|dt|dd|span|td)>|inset\(0 ([^ ]*)|<td><\/td>|<div><\/div>/g,
         ),
-      ].map(([, p, word, left]) => left ?? word ?? (p ?? "").replace(/<[^>]+>/g, "")),
+      ].map(([, p, word, left]) => left ?? (word ?? p ?? "").replace(/<[^>]+>/g, "")),
     );
 
 const running = [
@@ -94,13 +98,13 @@ const running = [
 
 it("puts what the options name into columns, facts in a line, each always in the same place, and nothing else", () => {
   expect(shown(running)).toEqual([
-    ["CPU", "Memory"],
+    ["CPU", "RAM"],
     // One fact alone stands under the name.
-    ["host-b", "51.3°", "", "140%", "0%"],
-    ["Attic", "7%", "92.54%", "", "", "Fan 1 18%"],
+    ["host-b", "51.3°", "", "", "140%"],
+    ["Attic", "92.54%", "7%", "", "", "Fan 1 18%"],
   ]);
   const both = [...running, reading("host-b", "Fan 1", "fan", "%", 30)];
-  expect(shown(both)[1]).toEqual(["host-b", "", "140%", "0%", "Case 51.3°", "Fan 1 30%"]);
+  expect(shown(both)[1]).toEqual(["host-b", "", "", "140%", "Case 51.3°", "Fan 1 30%"]);
 });
 
 it("says under a machine's name what is wrong with it, first of all", () => {
@@ -158,9 +162,9 @@ const told = (
     machines,
     options: { ...options, limits },
     problems: verdict?.problems ?? [],
-  }).match(/<p class="sensor-name">[^<]*<\/p><p class="server-reason.*?<\/p>/g);
+  }).match(/<p class="sensor-name">[^<]*<\/p><\/div><p class="server-reason.*?<\/p>/g);
   return [line, ...(reasons ?? [])]
-    .map((html) => html.replace(/<\/p><p/g, "</p>: <p").replace(/<[^>]+>/g, ""))
+    .map((html) => html.replace(/<\/p><\/div><p/g, "</p>: <p").replace(/<[^>]+>/g, ""))
     .filter(Boolean);
 };
 
@@ -173,7 +177,7 @@ it("says what is wrong and with which machine, or that all is well", () => {
   expect(told(running, states)).toEqual(["In trouble: 1", "Attic: Fan 2: trouble"]);
   expect(told(running, states, limits)).toEqual([
     "In trouble: 2",
-    "host-b: Memory 140%",
+    "host-b: RAM 140%",
     "Attic: Fan 2: trouble",
   ]);
   expect(told(running, states.slice(1))).toEqual(["All is well 2 online · 1 checks"]);
@@ -309,7 +313,7 @@ it("refuses options that are no lists of words", () => {
   expect(ok({ notes: { "host-a": null } })).toBe(false);
 });
 
-it("puts a tag before the name and a note under it, of the machine they are given to and of no other", () => {
+it("puts a tag beside the name and a note under it, of the machine they are given to and of no other", () => {
   const html = list({
     machines: machinesOf({ groups, items: running }),
     options: { ...options, tags: { "host-a": "AU" }, notes: { "host-a": "Cloud" } },
@@ -319,8 +323,20 @@ it("puts a tag before the name and a note under it, of the machine they are give
   expect(html.match(/server-tag/g)).toHaveLength(1);
   expect(html.match(/server-note/g)).toHaveLength(1);
   expect(html).toContain(
-    '<span class="server-tag">AU</span><div class="server-title"><p class="sensor-name">Attic</p><div class="server-under"><p class="server-note">Example Cloud</p></div></div>',
+    '<p class="sensor-name">Attic</p><span class="server-tag">AU</span></div><div class="server-under"><p class="server-note">Example Cloud</p></div>',
   );
+});
+
+it("keeps a machine's tag when what is wrong takes the place of its note", () => {
+  const html = list({
+    machines: machinesOf(
+      { groups, items: running },
+      { groups, items: [state("host-a", "Raid", "problem", true)] },
+    ),
+    options: { ...options, tags: { "host-a": "AU" }, notes: { "host-a": "Example Cloud" } },
+  });
+  expect(html).toContain('<span class="server-tag">AU</span></div><p class="server-reason">');
+  expect(html).not.toContain("Example Cloud");
 });
 
 it("draws a fact by its unit: a temperature in a frame, a share as a pie", () => {
@@ -354,25 +370,22 @@ it("leaves facts beyond the number of columns to the details", () => {
   expect(html).toContain("<dt>Fan 1</dt><dd>18%</dd>");
 });
 
-it("draws a bar for a share only, and no limit marks anything else", () => {
+it("draws a bar for the picked column if it is a share, and no limit marks anything else", () => {
   const items = [
     reading("host-a", "Attic", "cpu", "%", 10),
     reading("host-a", "Attic", "uptime", "d", 95),
   ];
-  const html = list({
+  const of = {
     machines: machinesOf({ groups, items }),
     options: {
+      ...options,
       columns: ["cpu", "uptime"],
-      facts: [],
       limits: { uptime: { high: 80, full: 90 } },
-      tags: {},
-      notes: {},
     },
-    open: null,
-    text: text,
-  });
-  expect(html.match(/inset/g)).toHaveLength(1);
-  expect(html).toContain('<p class="server-share">95<small>d</small></p>');
+  };
+  expect(list(of).match(/inset/g)).toHaveLength(1);
+  expect(list(of)).toContain('<td class="server-share">95<small>d</small></td>');
+  expect(list({ ...of, picked: "uptime" })).not.toContain("inset");
 });
 
 it("marks a share only from the limits it is given", () => {
@@ -382,7 +395,7 @@ it("marks a share only from the limits it is given", () => {
       ...list({
         machines: machinesOf({ groups, items }),
         options: { ...options, columns: ["cpu"], limits },
-      }).matchAll(/<td(?: class="([^"]*)")?><p class="server-share"/g),
+      }).matchAll(/<td(?: class="([^"]*)")?><div class="server-bar"/g),
     ].map(([, mark]) => mark);
   expect(marks({ memory: { high: 1, full: 2 } })).toEqual([undefined, undefined, undefined]);
   expect(marks({ cpu: { high: 80, full: 90 } })).toEqual([undefined, "high", "full"]);
@@ -415,23 +428,31 @@ const ago = (unit: string, means: number[]): DetailState => ({
   } as unknown as SampleDTO,
 });
 
-it("draws how every column was in place of its bar, also one that is no share", () => {
+it("draws how the picked column was in place of its bar, also one that is no share", () => {
   const items = [
     reading("host-a", "Attic", "cpu", "%", 10),
     reading("host-a", "Attic", "network", "B/s", 1_240_000),
   ];
+  const asked = new Set<string>();
   const past: PastRead = {
-    read: (id) => (id.endsWith("cpu") ? ago("%", [5, 8, 9]) : ago("B/s", [1e5, 2e6, 1e6])),
+    read: (id) => {
+      asked.add(id);
+      return id.endsWith("cpu") ? ago("%", [5, 8, 9]) : ago("B/s", [1e5, 2e6, 1e6]);
+    },
     now: 0,
   };
   const of = {
     machines: machinesOf({ groups, items }),
     options: { ...options, columns: ["cpu", "network"] },
   };
-  const drawn = list({ ...of, past });
-  // Each has its line, and what is under it.
-  expect(drawn.match(/<path/g)).toHaveLength(4 + (drawn.match(/server-more/g)?.length ?? 0));
+  const drawn = list({ ...of, past, picked: "network" });
+  // There is the line, and what is under it. No other column's past is asked for.
+  expect(drawn.match(/<path/g)).toHaveLength(2 + (drawn.match(/server-more/g)?.length ?? 0));
+  expect([...asked]).toEqual(["host-a-Attic-network"]);
   expect(drawn).not.toContain("server-bar");
+  // How long it is stands over it.
+  expect(drawn).toContain("<th>24 hours</th>");
+  expect(list(of)).not.toContain("24 hours");
   expect(drawn).toContain("1.2<small> MB/s</small>");
   expect(list(of)).toContain("server-bar");
   // Without an answer the number still stands.
@@ -440,7 +461,33 @@ it("draws how every column was in place of its bar, also one that is no share", 
   ).toContain("10<small>%");
 });
 
-it("offers the choice between past and now only where there is a past, and begins with the past", () => {
+it("picks a column by its name, begins with the first, and has its number stand out", () => {
+  const items = [
+    reading("host-a", "Attic", "cpu", "%", 7),
+    reading("host-a", "Attic", "memory", "%", 60),
+  ];
+  const of = { machines: machinesOf({ groups, items }) };
+  const pressed = (html: string) =>
+    [...html.matchAll(/aria-pressed="(\w+)"[^>]*>(\w+)</g)].map(([, on, name]) => [name, on]);
+  const leads = (html: string) =>
+    [...html.matchAll(/class="server-share on">(\d+)/g)].map(([, value]) => value);
+  const first = list(of);
+  expect(pressed(first)).toEqual([
+    ["CPU", "true"],
+    ["RAM", "false"],
+  ]);
+  expect(leads(first)).toEqual(["7"]);
+  expect(first).toContain("inset(0 93%");
+  const second = list({ ...of, picked: "memory" });
+  expect(pressed(second)).toEqual([
+    ["CPU", "false"],
+    ["RAM", "true"],
+  ]);
+  expect(leads(second)).toEqual(["60"]);
+  expect(second).toContain("inset(0 40%");
+});
+
+it("reads the past of its own input, and shows bars where there is none", () => {
   const data = { hasValue: true, value: { groups, items: running }, freshness: "fresh" as const };
   const asked: (string | undefined)[] = [];
   const card = (name?: string) => {
@@ -451,12 +498,8 @@ it("offers the choice between past and now only where there is a past, and begin
     const made = servers.render(options, { data }, { ...context, detailOf });
     return made.ok ? renderToStaticMarkup(made.value) : "";
   };
-  expect(card()).not.toContain("segmented");
   expect(card()).toContain("server-bar");
   expect(asked.slice(0, 2)).toEqual(["homedash.past", "data"]);
-  expect(card("machines")).toMatch(
-    /class="on" aria-pressed="true"[^>]*>Past<.*aria-pressed="false"[^>]*>Now</,
-  );
   expect(card("machines")).not.toContain("server-bar");
 });
 

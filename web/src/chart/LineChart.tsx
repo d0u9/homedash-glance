@@ -28,7 +28,7 @@ export interface LineChartProps {
   ticks?: readonly { x: number; text: string }[]; // labels under the plot
   colors?: readonly ColorStop[]; // the lines' colour by value, rising
   dot?: boolean; // marks where the first line ends
-  filled?: boolean; // tints what is under the first line
+  filled?: boolean; // tints what is under the first line, less and less further down
   most?: number; // how many points a line may have
   className?: string;
 }
@@ -76,7 +76,7 @@ export function LineChart(props: LineChartProps) {
             <line className="chart-base" x1="0" x2="100" y1={y(base)} y2={y(base)} />
           )}
           {band && <Band band={band} path={path} paint={paint} />}
-          {filled && <Under points={lines[0]?.points ?? []} path={path} x={x} paint={paint} />}
+          {filled && <Under id={`${id}-under`} points={lines[0]?.points ?? []} path={path} x={x} />}
           {lines.map((l, i) =>
             segments(l.points).map((run) => (
               <path key={`${i}-${run[0]?.[0]}`} style={{ stroke: paint }} d={path(run)} />
@@ -178,28 +178,33 @@ function Band({
   );
 }
 
-// Under fills from a line to the bottom of the plot, a gap left out.
+// Under fills from a line to the bottom of the plot, a gap left out. It has the chart's one
+// colour and fades away, so that the line stays what is seen.
 function Under({
+  id,
   points,
   path,
   x,
-  paint,
 }: {
+  id: string;
   points: readonly Point[];
   path: (run: Run) => string;
   x: Place;
-  paint: string | undefined;
 }) {
   return (
     <>
+      <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0" stopColor="currentColor" stopOpacity="0.28" />
+        <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+      </linearGradient>
       {segments(points).map((run) => {
         const from = run[0]?.[0] ?? 0;
         const to = run.at(-1)?.[0] ?? from;
         return (
           <path
             key={from}
-            className="chart-band"
-            style={{ fill: paint }}
+            className="chart-under"
+            style={{ fill: `url(#${id})` }}
             d={`${path(run)} L${x(to)} 100 L${x(from)} 100 Z`}
           />
         );

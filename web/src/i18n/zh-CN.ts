@@ -110,8 +110,6 @@ export const zhCN: Catalog = {
     troubled: "{n} 台有问题",
     online: "{n} 台",
     passed: "{n} 项",
-    past: "历史",
-    now: "当前",
   },
   placeholder: { building: "建设中" },
   list: { more: "更多 ↓", start: "回到开头 ↑" },
