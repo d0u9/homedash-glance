@@ -13,6 +13,7 @@ import (
 // instrument's daily bars. Path holds {key}, the name the browser asks for.
 type Detail struct {
 	Contract   string        `yaml:"contract"`
+	Source     string        `yaml:"source"` // optional: the one source whose items the keys are
 	Connection string        `yaml:"connection"`
 	Mapping    Mapping       `yaml:"mapping"` // optional
 	Path       string        `yaml:"path"`
@@ -54,13 +55,14 @@ func (d Detail) CacheBytes() int {
 
 func (c Config) validateDetails() []error {
 	var errs []error
-	byContract := map[string]string{} // browsers find a detail by its contract
+	type use struct{ contract, source string } // what browsers find a detail by
+	byUse := map[use]string{}
 	for _, name := range slices.Sorted(maps.Keys(c.Details)) {
-		contract := c.Details[name].Contract
-		if other, ok := byContract[contract]; ok {
-			errs = append(errs, fmt.Errorf("details.%s.contract: details.%s already serves %s", name, other, contract))
+		u := use{c.Details[name].Contract, c.Details[name].Source}
+		if other, ok := byUse[u]; ok {
+			errs = append(errs, fmt.Errorf("details.%s: details.%s already serves %s for the same source", name, other, u.contract))
 		}
-		byContract[contract] = name
+		byUse[u] = name
 		errs = append(errs, c.validateDetail("details."+name, name, c.Details[name])...)
 	}
 	return errs
@@ -73,6 +75,9 @@ func (c Config) validateDetail(at, name string, d Detail) []error {
 	}
 	if !contractPattern.MatchString(d.Contract) {
 		errs = append(errs, fmt.Errorf("%s.contract: required, a contract such as homedash.bars", at))
+	}
+	if _, ok := c.Sources[d.Source]; d.Source != "" && !ok {
+		errs = append(errs, fmt.Errorf("%s.source: unknown source %q", at, d.Source))
 	}
 	errs = append(errs, c.validateMapping(at, d.Mapping)...)
 	if _, ok := c.Connections[d.Connection]; !ok {

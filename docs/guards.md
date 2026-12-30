@@ -30,7 +30,7 @@ Contracts, kinds and mappings:
 | `TestContractSuite` in `contracts` | Every contract directory is complete; valid samples pass and invalid ones fail where declared |
 | `TestExport` in `contracts` | The exported archive holds every contract file |
 | `TestExamplesPassContracts`, `TestRecipesPassContracts`, `TestPluginContractSuite` in `contracts` | Examples, mapping recipes and example plugins pass their contracts |
-| `TestValidateKinds`, `TestDetails` in `internal/config` | Every source's contract is a known kind; a contract has at most one detail |
+| `TestValidateKinds`, `TestDetails` in `internal/config` | Every source's contract is a known kind; a contract has at most one detail for each source, and one for the rest |
 | `scripts/gen-kinds.mjs --check`, first in `npm run check` | The generated kind types are current |
 | The `InputKinds` type in `web/src/widgets/types.ts` | A widget's input declares a generated kind id |
 | `WidgetHost.test.tsx` in `web/src/widgets` | A binding needs the declared kind and its untransformed root |

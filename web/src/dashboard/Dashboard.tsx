@@ -18,7 +18,7 @@ interface Props {
   serverNow: number;
   text: Catalog;
   detail: (name: string, key: string) => DetailState;
-  detailOf: (contract: string) => string | undefined;
+  detailOf: (contract: string, source?: string) => string | undefined;
 }
 
 // Place is where the reader is, kept when the layout changes between phone

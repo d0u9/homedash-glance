@@ -1,4 +1,4 @@
-import type { ErrorDTO, SampleDTO, SourceDTO } from "./protocol";
+import type { DetailDTO, ErrorDTO, SampleDTO, SourceDTO } from "./protocol";
 
 // DetailState is one detail resource as the browser has it: being fetched
 // the first time, a sample, or the error that kept it out.
@@ -10,6 +10,18 @@ export type DetailState =
 // detailURL is where the server answers a detail (architecture §4.5).
 export function detailURL(name: string, key: string): string {
   return `/api/v1/details/${encodeURIComponent(name)}/${encodeURIComponent(key)}`;
+}
+
+// detailFor names the detail that serves a contract for the items of a source: the source's
+// own, else the one that is for any.
+export function detailFor(
+  details: Readonly<Record<string, DetailDTO>>,
+  contract: string,
+  source?: string,
+): string | undefined {
+  const serving = Object.entries(details).filter(([, d]) => d.contract === contract);
+  const own = serving.find(([, d]) => source !== undefined && d.source === source);
+  return (own ?? serving.find(([, d]) => d.source === undefined))?.[0];
 }
 
 // retryMs is the longest wait before a failed request is tried again, for a

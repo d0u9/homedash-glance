@@ -1,4 +1,5 @@
-import { type ReactNode, useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
+import { Segmented } from "../components/Segmented";
 import { type Catalog, fill, lookup, nameOf } from "../i18n/catalog";
 import type { Measurement } from "../kinds/sensor";
 import { InputStatus } from "./InputStatus";
@@ -14,7 +15,8 @@ import {
   type Verdict,
   verdictOf,
 } from "./machines";
-import { readingFormat, SensorName, shortUnit, temperatureOf } from "./reading";
+import { type PastRead, Spark } from "./past";
+import { readingFormat, SensorName, scaled, shortUnit, temperatureOf } from "./reading";
 import { ListReset, ScrollList } from "./ScrollList";
 import { isFaulty, stateWord } from "./StateIcon";
 import { defineWidget, kindData, type Parsed, type WidgetProps } from "./types";
@@ -24,10 +26,11 @@ type Words = Readonly<Record<string, string>>;
 
 // columns are the quantities of homedash.sensor that have a column each. facts are the names
 // of a machine's parts, such as a fan: the first reading of each stands in a line of its own
-// under them, no more than there are columns. Whatever neither names is still among the machine's details, so
-// that a new reading never changes the card by itself. tags gives a machine, by its id, a
-// short mark before its name, such as the code of its country, and notes a line under the
-// name, such as who hosts it.
+// under them, no more than there are columns. A temperature that is a machine's only one is beside
+// the note, where it takes no line. Whatever neither names is still among the machine's
+// details, so that a new reading never changes the card by itself. tags gives a machine, by
+// its id, a short mark before its name, such as the code of its country, and notes a line
+// under the name, such as who hosts it.
 interface ServersOptions extends Judged {
   facts: readonly string[];
   tags: Words;
@@ -40,7 +43,11 @@ const labelOf = (quantity: string, text: Catalog) =>
 
 function written(m: Measurement, text: Catalog): string {
   if (m.value === null) return "–";
-  return readingFormat(text.locale, 0, 1).format(m.value) + shortUnit(m.unit, text);
+  const { value, unit, most } = scaled(m.value, m.unit);
+  const space = unit === m.unit ? "" : " ";
+  return (
+    readingFormat(text.locale, 0, Math.max(most, 1)).format(value) + space + shortUnit(unit, text)
+  );
 }
 
 function problemText(p: Problem, text: Catalog): string {
@@ -56,88 +63,89 @@ function problemText(p: Problem, text: Catalog): string {
   }
 }
 
-// Its mark tells a shield from the others without the colour.
-const marks: Readonly<Record<Verdict["is"], string>> = {
-  well: "M11 18l3.6 3.6L21.2 14.5",
-  wrong: "M16 12v7.5M16 23.5v.2",
-  unknown: "M13 14.2a3 3 0 1 1 4.6 2.5c-1 .65-1.600 1.2-1.6 2.6M16 23.5v.2",
-};
-
-function Shield({ is }: { is: Verdict["is"] }) {
-  return (
-    <svg className="server-shield" viewBox="0 0 32 36" aria-hidden="true">
-      <path
-        className="guard"
-        d="M16 1.5l14 5v10.5c0 8.5-5.8 14.6-14 17.5-8.2-2.9-14-9-14-17.5V6.5z"
-      />
-      <path
-        className="body"
-        d="M16 5l10.5 3.8v8.2c0 6.6-4.3 11.3-10.5 13.7-6.2-2.4-10.5-7.1-10.5-13.7V8.8z"
-      />
-      <path className="mark" pathLength="1" d={marks[is]} />
-    </svg>
-  );
-}
-
-// HealthBand says before all else what is wrong and with which machine, that nothing is, or
-// that nobody can tell.
-export function HealthBand({ verdict, text }: { verdict: Verdict; text: Catalog }) {
+// HealthLine says beside the card's title that nothing is wrong and of how much that is said,
+// how many machines something is wrong with, or that nobody can tell. What it is stands at
+// the machine.
+export function HealthLine({ verdict, text }: { verdict: Verdict; text: Catalog }) {
   const { is, problems, running, passed } = verdict;
+  if (is === "wrong") {
+    const machines = new Set(problems.filter((p) => p.is !== "unknown").map((p) => p.machine.id));
+    return <p className="wrong">{fill(text.server.troubled, { n: String(machines.size) })}</p>;
+  }
+  if (is === "unknown") return <p className="unknown">{text.server.unknown}</p>;
   const proof = [
     fill(text.server.online, { n: String(running) }),
     ...(passed > 0 ? [fill(text.server.passed, { n: String(passed) })] : []),
   ];
   return (
-    <div className={`server-health ${is}`}>
-      <Shield key={is} is={is} />
-      <div className="server-verdict">
-        {is !== "wrong" && <p>{is === "well" ? text.server.well : text.server.unknown}</p>}
-        {is === "well" && <p className="server-proof">{proof.join(" · ")}</p>}
-        {problems.map((p) => (
-          <p
-            key={`${p.machine.id} ${p.is} ${"state" in p ? p.state.id : "reading" in p ? p.reading.id : ""}`}
-            className={p.is === "unknown" ? "server-proof" : undefined}
-          >
-            {problemText(p, text)} <span className="muted">{nameOf(p.machine.name, text)}</span>
-          </p>
-        ))}
-      </div>
-    </div>
+    <p className="well">
+      {text.server.well} <small>{proof.join(" · ")}</small>
+    </p>
+  );
+}
+
+// Reason is the first thing that is wrong with a machine, or that nobody knows of it, and how
+// many more there are. The details have them all.
+function Reason({ problems, text }: { problems: Problem[]; text: Catalog }) {
+  const [first] = problems;
+  if (!first) return null;
+  return (
+    <p className={`server-reason${first.is === "unknown" ? " muted" : ""}`}>
+      {problemText(first, text)}
+      {problems.length > 1 && ` +${problems.length - 1}`}
+    </p>
   );
 }
 
 // partOf is a share as it can be drawn: no less than nothing and no more than all.
 const partOf = (m: Measurement) => Math.min(Math.max(m.value ?? 0, 0), 100);
 
-// Cell is what a machine has in a column. A part of a whole in percent, such as memory in
-// use, stands over a bar that fills with it. A glance needs no decimals.
+// leastOf is how much a measurement must move before its line does: ten points of a share,
+// and a fifth of anything else, so that what hardly changes looks as if it does not.
+const leastOf = (m: Measurement) => (isShare(m) ? 10 : (m.value ?? 0) / 5);
+
+// Bar is a part of a whole, such as memory in use: a line that fills with it.
+function Bar({ m }: { m: Measurement }) {
+  if (!isShare(m)) return <div className="server-bar none" />;
+  return (
+    <div className="server-bar">
+      <div style={{ clipPath: `inset(0 ${100 - partOf(m)}% 0 0 round var(--r-bar))` }} />
+    </div>
+  );
+}
+
+// Cell is what a machine has in a column: the number, and under it how it was, or without a
+// past how full it is. A glance needs no decimals.
 function Cell({
   m,
   limits,
+  past,
   text,
-  children,
 }: {
   m: Measurement | undefined;
   limits: Judged["limits"];
+  past: PastRead | undefined;
   text: Catalog;
-  children: ReactNode;
 }) {
-  if (!m) return <td>{children}</td>;
-  const whole = readingFormat(text.locale, 0);
-  const share = isShare(m);
+  if (!m) return <td />;
   const mark = markOf(m, limits);
+  const { value, unit, most } = scaled(m.value ?? 0, m.unit);
   return (
-    <td>
-      <p className={`server-share${mark ? ` ${mark}` : ""}`}>
-        {m.value === null ? "–" : whole.format(m.value)}
-        {m.value !== null && <small>{shortUnit(m.unit, text)}</small>}
-      </p>
-      <div className={`server-bar${share ? "" : " none"}`}>
-        {share && (
-          <div style={{ clipPath: `inset(0 ${100 - partOf(m)}% 0 0 round var(--r-bar))` }} />
+    <td className={mark}>
+      <p className="server-share">
+        {m.value === null ? "–" : readingFormat(text.locale, 0, most).format(value)}
+        {m.value !== null && (
+          <small>
+            {unit !== m.unit && " "}
+            {shortUnit(unit, text)}
+          </small>
         )}
-      </div>
-      {children}
+      </p>
+      {past ? (
+        <Spark m={m} past={past} least={leastOf(m)} filled className="server-spark" />
+      ) : (
+        <Bar m={m} />
+      )}
     </td>
   );
 }
@@ -155,17 +163,16 @@ function Pie({ m }: { m: Measurement }) {
   );
 }
 
-// Fact is a part's reading in the line under the columns. Its unit says how it is drawn: a temperature in a
-// frame, and a part of a whole as a pie.
-function Fact({ m, text }: { m: Measurement; text: Catalog }) {
+// Framed is a part's reading. Its unit says how it is drawn: a temperature in a frame,
+// and a part of a whole as a pie.
+function Framed({ m, text }: { m: Measurement; text: Catalog }) {
   return (
-    <p>
-      <span className="muted">{nameOf(m.name, text)}</span>{" "}
+    <>
       {isShare(m) && m.value !== null && <Pie m={m} />}
       <span className={temperatureOf(m) !== null ? "server-frame" : undefined}>
         {written(m, text)}
       </span>
-    </p>
+    </>
   );
 }
 
@@ -223,6 +230,8 @@ function Opener({ name, shown, text }: { name: string; shown: boolean; text: Cat
 interface ListProps {
   machines: Machine[];
   options: ServersOptions;
+  problems: readonly Problem[]; // of all machines
+  past: PastRead | undefined; // where to read how the columns were, when that is shown
   open: string | null; // the machine whose details show
   onOpen: (id: string | null) => void;
   text: Catalog;
@@ -230,59 +239,86 @@ interface ListProps {
 
 const wordOf = (words: Words, id: string) => (Object.hasOwn(words, id) ? words[id] : undefined);
 
-// Server is one machine: how it is, its name, and what it has in each column.
-function Server({ machine, options, open, onOpen, text }: ListProps & { machine: Machine }) {
+// factsOf are the readings that the options call facts, in their places. Only a machine that
+// runs has them.
+function factsOf(machine: Machine, options: ServersOptions) {
+  const health = healthOf(machine, options);
+  if (health !== "up" && health !== "trouble") return [];
+  return options.facts
+    .slice(0, options.columns.length)
+    .map((part) => machine.readings.find((m) => m.name === part));
+}
+
+// Server is one machine: its name, what it has in each column, and under the name what is
+// wrong with it, or else its note.
+function Server(props: ListProps & { machine: Machine }) {
+  const { machine, options, open, onOpen, text } = props;
   const { id, name, readings, states } = machine;
   const health = healthOf(machine, options);
+  const problems = props.problems.filter((p) => p.machine.id === id);
   const shares = options.columns.map((q) => readings.find((m) => m.quantity === q));
-  const facts = options.facts
-    .slice(0, options.columns.length)
-    .map((part) =>
-      health === "up" || health === "trouble" ? readings.find((m) => m.name === part) : undefined,
-    );
-  const rest = readings.filter((m) => !shares.includes(m) && !facts.includes(m));
+  const facts = factsOf(machine, options);
+  const [lone, ...others] = facts.filter((m) => m !== undefined);
+  // Without its name only a temperature is known for what it is. A reason leaves it no room:
+  // it is then among the details.
+  const line = others.length > 0 || (lone !== undefined && lone.quantity !== "temperature");
+  const beside = line || problems.length > 0 ? undefined : lone;
+  const told = [...shares, ...(line ? facts : [beside])];
+  const rest = readings.filter((m) => !told.includes(m));
   const more = rest.length + states.length > 0;
   const shown = more && open === id;
-  const tag = wordOf(options.tags, id);
-  const note = wordOf(options.notes, id);
-  // At the end of the line, where it takes no room from the name.
-  const opener = more && <Opener name={nameOf(name, text)} shown={shown} text={text} />;
+  const bad = health === "trouble" || health === "down";
+  const tag = wordOf(options.tags, id) ?? (bad ? "!" : undefined);
+  const note = health === "off" ? text.server.off : nameOf(wordOf(options.notes, id) ?? "", text);
   const onClick = more ? () => onOpen(shown ? null : id) : undefined;
   return (
     <tbody className={`server ${health}${more ? " more" : ""}`}>
       <tr onClick={onClick}>
         <th scope="row">
-          <span className="server-state" />
           <div className="server-name">
             {tag && <span className="server-tag">{tag}</span>}
             <div className="server-title">
               <SensorName room={null} name={name} text={text} />
-              {note && <p className="server-note">{nameOf(note, text)}</p>}
+              <Reason problems={problems} text={text} />
+              {problems.length === 0 && (note || beside) && (
+                <div className="server-under">
+                  {note && <p className="server-note">{note}</p>}
+                  {beside && (
+                    <span title={nameOf(beside.name, text)}>
+                      <Framed m={beside} text={text} />
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
-            {shares.length === 0 && opener}
           </div>
+          {more && <Opener name={nameOf(name, text)} shown={shown} text={text} />}
         </th>
         {shares.map((m, i) => (
-          <Cell key={options.columns[i]} m={m} limits={options.limits} text={text}>
-            {i === shares.length - 1 && opener}
-          </Cell>
+          <Cell
+            key={options.columns[i]}
+            m={m}
+            limits={options.limits}
+            past={props.past}
+            text={text}
+          />
         ))}
       </tr>
-      {facts.some(Boolean) && (
+      {line && (
         <tr className="server-facts" onClick={onClick}>
           <td colSpan={shares.length + 1}>
             <div className="server-line">
               {facts.map((m, i) => (
-                <div key={options.facts[i]}>{m && <Fact m={m} text={text} />}</div>
+                <div key={options.facts[i]}>
+                  {m && (
+                    <p>
+                      <span className="muted">{nameOf(m.name, text)}</span>{" "}
+                      <Framed m={m} text={text} />
+                    </p>
+                  )}
+                </div>
               ))}
             </div>
-          </td>
-        </tr>
-      )}
-      {health === "off" && (
-        <tr className="server-off" onClick={onClick}>
-          <td colSpan={shares.length + 1}>
-            <p className="sensor-rest">{text.server.off}</p>
           </td>
         </tr>
       )}
@@ -312,12 +348,17 @@ export function ServerList(props: ListProps) {
   );
 }
 
-function Servers({ inputs, options, text }: WidgetProps<ServersOptions>) {
+const views = ["past", "now"] as const;
+
+function Servers(props: WidgetProps<ServersOptions>) {
+  const { inputs, options, now, text, detail, detailOf } = props;
   const [open, setOpen] = useState<string | null>(null);
+  const [view, setView] = useState<(typeof views)[number]>("past");
   const reset = useContext(ListReset);
-  // An idle return closes it. reset is the trigger.
+  // An idle return closes it and shows the past again. reset is the trigger.
   useEffect(() => {
     setOpen(null);
+    setView("past");
   }, [reset]);
   const input = inputs.data;
   if (!input) return null;
@@ -329,14 +370,23 @@ function Servers({ inputs, options, text }: WidgetProps<ServersOptions>) {
     ({ hasValue, freshness, issue }) => hasValue && freshness !== "stale" && !issue,
   );
   const verdict = verdictOf(machines, options, sure);
+  const name = detailOf("homedash.past", "data");
+  const past = name ? { read: (id: string) => detail(name, id), now } : undefined;
   return (
-    <div className="sensors">
+    <div className="servers">
+      <div className="server-top">
+        {verdict && <HealthLine verdict={verdict} text={text} />}
+        {past && (
+          <Segmented options={views} value={view} onPick={setView} label={(v) => text.server[v]} />
+        )}
+      </div>
       <ScrollList text={text} className="server-list">
-        {verdict && <HealthBand verdict={verdict} text={text} />}
-        {data && (
+        {machines.length > 0 && (
           <ServerList
             machines={machines}
             options={options}
+            problems={verdict?.problems ?? []}
+            past={view === "past" ? past : undefined}
             open={open}
             onOpen={setOpen}
             text={text}

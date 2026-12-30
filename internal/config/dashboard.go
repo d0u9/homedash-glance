@@ -211,10 +211,12 @@ type PublicSource struct {
 	Contract string `json:"contract"`
 }
 
-// PublicDetail is what a browser may know about a detail: its kind and how
-// long an open page uses one before it asks again.
+// PublicDetail is what a browser may know about a detail: its kind, the one
+// source whose items it is for, if it names one, and how long an open page uses
+// one before it asks again.
 type PublicDetail struct {
 	Contract string  `json:"contract"`
+	Source   string  `json:"source,omitempty"`
 	Refresh  float64 `json:"refresh"` // seconds
 }
 
@@ -236,7 +238,7 @@ func (c Config) Public() Public {
 	}
 	details := make(map[string]PublicDetail, len(c.Details))
 	for name, d := range c.Details {
-		details[name] = PublicDetail{Contract: d.Contract, Refresh: d.RefreshOrDefault().Seconds()}
+		details[name] = PublicDetail{Contract: d.Contract, Source: d.Source, Refresh: d.RefreshOrDefault().Seconds()}
 	}
 	return Public{
 		Client: PublicClient{

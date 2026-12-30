@@ -7,7 +7,8 @@ import { type Catalog, fill, nameOf } from "../i18n/catalog";
 import type { WidgetRegistry } from "./registry";
 import type { RenderContext } from "./types";
 
-interface HostProps extends Omit<RenderContext, "size"> {
+interface HostProps extends Omit<RenderContext, "size" | "detailOf"> {
+  detailOf: (contract: string, source?: string) => string | undefined;
   registry: WidgetRegistry;
   spec: WidgetSpec;
   sources: Readonly<Record<string, SourceDTO>>;
@@ -84,7 +85,8 @@ function WidgetBody({
     text,
     size: spec.size,
     detail,
-    detailOf,
+    detailOf: (contract, input) =>
+      detailOf(contract, input === undefined ? undefined : spec.bindings?.[input]?.source),
   });
   return r.ok ? r.value : <ConfigError text={text} message={r.error} />;
 }

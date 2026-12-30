@@ -28,6 +28,7 @@ export interface LineChartProps {
   ticks?: readonly { x: number; text: string }[]; // labels under the plot
   colors?: readonly ColorStop[]; // the lines' colour by value, rising
   dot?: boolean; // marks where the first line ends
+  filled?: boolean; // tints what is under the first line
   most?: number; // how many points a line may have
   className?: string;
 }
@@ -45,7 +46,7 @@ const linePoints = 24;
 // Plain SVG: no chart library is needed for lines and bars.
 export function LineChart(props: LineChartProps) {
   const { lines, bars, band, spanX, leastY = 0, base, levels = [], className } = props;
-  const { values = [], ticks = [], colors, dot, most = linePoints } = props;
+  const { values = [], ticks = [], colors, dot, filled, most = linePoints } = props;
   const id = `scale${useId().replace(/\W/g, "")}`;
   const known: Domain | null = domain(
     [...lines.map((l) => l.points), ...(band ? [band.low, band.high] : [])],
@@ -75,6 +76,7 @@ export function LineChart(props: LineChartProps) {
             <line className="chart-base" x1="0" x2="100" y1={y(base)} y2={y(base)} />
           )}
           {band && <Band band={band} path={path} paint={paint} />}
+          {filled && <Under points={lines[0]?.points ?? []} path={path} x={x} paint={paint} />}
           {lines.map((l, i) =>
             segments(l.points).map((run) => (
               <path key={`${i}-${run[0]?.[0]}`} style={{ stroke: paint }} d={path(run)} />
@@ -172,6 +174,36 @@ function Band({
           d={`${path(high)} L${path([...(lows[i] ?? [])].reverse()).slice(1)} Z`}
         />
       ))}
+    </>
+  );
+}
+
+// Under fills from a line to the bottom of the plot, a gap left out.
+function Under({
+  points,
+  path,
+  x,
+  paint,
+}: {
+  points: readonly Point[];
+  path: (run: Run) => string;
+  x: Place;
+  paint: string | undefined;
+}) {
+  return (
+    <>
+      {segments(points).map((run) => {
+        const from = run[0]?.[0] ?? 0;
+        const to = run.at(-1)?.[0] ?? from;
+        return (
+          <path
+            key={from}
+            className="chart-band"
+            style={{ fill: paint }}
+            d={`${path(run)} L${x(to)} 100 L${x(from)} 100 Z`}
+          />
+        );
+      })}
     </>
   );
 }

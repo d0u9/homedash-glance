@@ -19,8 +19,9 @@ export interface RenderContext {
   // detail reads a detail resource, such as an instrument's bars; the
   // host fetches it and renders again when it arrives.
   detail: (name: string, key: string) => DetailState;
-  // detailOf names the detail that serves a contract, if one is configured.
-  detailOf: (contract: string) => string | undefined;
+  // detailOf names the detail that serves a contract, if one is configured: for the items of an
+  // input, when it is named.
+  detailOf: (contract: string, input?: string) => string | undefined;
 }
 
 export interface WidgetProps<TOptions> extends RenderContext {

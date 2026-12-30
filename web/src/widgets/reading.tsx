@@ -10,6 +10,21 @@ export const readingFormat = (locale: string, least = 1, most = least) =>
 // scale's letter, as the weather does: homedash.sensor fixes temperatures to °C.
 export const shortUnit = (unit: string, { units }: Catalog) => lookup(units, unit) ?? unit;
 
+const rates = ["B/s", "kB/s", "MB/s", "GB/s"];
+
+// scaled is a rate of bytes in the unit in which it is short, with a decimal while it is less
+// than ten. Any other measurement stays as it is.
+export function scaled(value: number, unit: string): { value: number; unit: string; most: number } {
+  if (unit !== "B/s") return { value, unit, most: 0 };
+  let step = 0;
+  let left = value;
+  while (Math.round(left) >= 1000 && step < rates.length - 1) {
+    left /= 1000;
+    step++;
+  }
+  return { value: left, unit: rates[step] ?? unit, most: step > 0 && left < 9.95 ? 1 : 0 };
+}
+
 // Figure is a value in two tiers: its whole number carries the meaning, so the decimal and
 // the unit stand back.
 export function Figure({ value, unit, text }: { value: number; unit: string; text: Catalog }) {

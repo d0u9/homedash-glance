@@ -10,11 +10,15 @@ import type { Measurement } from "../kinds/sensor";
 import { scrolling } from "./motion";
 import { Primary, readingFormat, SensorName, shortUnit } from "./reading";
 
-// PastOf is what a list needs to show how its temperatures were: where to read it, the
-// clock, the colours and which one is shown in full.
-export interface PastOf {
+// PastRead is where to read how a measurement was, and the clock.
+export interface PastRead {
   read: (id: string) => DetailState;
   now: number;
+}
+
+// PastOf is what a list needs to show how its temperatures were: besides, the
+// colours and which one is shown in full.
+export interface PastOf extends PastRead {
   colors: readonly ColorStop[] | undefined;
   picked: string | undefined;
   onPick: (id: string | undefined) => void;
@@ -70,17 +74,33 @@ export function curveOf(span: PastSpan, now: number, current: number | null): Cu
   return out;
 }
 
-// Spark is the shortest span of a temperature, small: which way it goes, not how high.
-export function Spark({ m, past }: { m: Measurement; past: PastOf }) {
+// Spark is the shortest span of a measurement, small: which way it goes, not how high. One
+// that moves by less than least looks nearly flat.
+export function Spark({
+  m,
+  past,
+  colors,
+  least = leastSpan,
+  filled,
+  className = "sensor-spark",
+}: {
+  m: Measurement;
+  past: PastRead;
+  colors?: readonly ColorStop[] | undefined;
+  least?: number;
+  filled?: boolean;
+  className?: string;
+}) {
   const span = spansOf(past.read(m.id), m)[0];
   const curve = span && curveOf(span, past.now, m.value);
   return (
     <LineChart
-      className="sensor-spark"
+      className={className}
       lines={[{ points: curve?.mean ?? [] }]}
       spanX={curve?.x}
-      leastY={leastSpan}
-      colors={past.colors}
+      leastY={least}
+      colors={colors}
+      filled={filled}
       dot={m.value !== null}
     />
   );

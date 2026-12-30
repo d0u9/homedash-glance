@@ -323,7 +323,7 @@ function FloorPlan(props: WidgetProps<Options>) {
   const pinList = layout ? pins(layout, readings, states) : [];
   const wide = size === "xlarge";
   const colors = options.warmth?.colors;
-  const name = detailOf("homedash.past");
+  const name = detailOf("homedash.past", "readings");
   const past: PastOf | undefined = name
     ? { read: (id) => detail(name, id), now, colors, picked, onPick: setPicked }
     : undefined;

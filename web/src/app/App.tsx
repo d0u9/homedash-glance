@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { LanguageSwitch } from "../components/LanguageSwitch";
 import type { DashboardSpec } from "../config/types";
 import { Dashboard } from "../dashboard/Dashboard";
-import type { DetailStore } from "../data/details";
+import { type DetailStore, detailFor } from "../data/details";
 import type { ConnectionStatus, Store } from "../data/store";
 import { useDash, useServerNow } from "../data/useDash";
 import { type Catalog, nameOf } from "../i18n/catalog";
@@ -68,8 +68,7 @@ export function App({ store, details, plugins }: AppProps) {
     () => Object.fromEntries(Object.entries(sources ?? {}).map(([id, s]) => [id, s.contract])),
     [sources],
   );
-  const detailOf = (contract: string) =>
-    Object.entries(served ?? {}).find(([, d]) => d.contract === contract)?.[0];
+  const detailOf = (contract: string, source?: string) => detailFor(served ?? {}, contract, source);
   const title = titleOf(dashboard?.title, text);
   useEffect(() => {
     if (title) document.title = title;

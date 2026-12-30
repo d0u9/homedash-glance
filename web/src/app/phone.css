@@ -115,6 +115,27 @@
   padding: 0 8px;
 }
 
+/* Room for larger type and for a finger. */
+.phone .server-top {
+  height: auto;
+}
+.phone .server-list thead th + th,
+.phone .server-list tbody tr:first-child td {
+  width: 53px;
+}
+.phone .server-list thead th:last-child {
+  width: 57px;
+}
+.phone .server-tag {
+  margin-right: 4px;
+}
+.phone .server-list .server-facts td {
+  padding-left: 26px;
+}
+.phone .server-note + * {
+  margin-left: 3px;
+}
+
 /* The switch has a line of its own: beside the name it fits in few languages. */
 .phone .past header {
   flex-wrap: wrap;

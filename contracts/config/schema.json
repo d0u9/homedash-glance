@@ -289,6 +289,11 @@
                 "type": "string",
                 "pattern": "^[a-z0-9-]+\\.[a-z0-9-]+$"
               },
+              "source": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The id of the one source whose items the keys are. Without it the detail is for the items of every source that has none of its own. One contract has at most one detail for each source, and one for the rest."
+              },
               "connection": {
                 "type": "string",
                 "minLength": 1

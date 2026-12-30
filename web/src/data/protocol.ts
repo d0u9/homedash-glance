@@ -27,6 +27,14 @@ export interface SourceDTO {
   error: ErrorDTO | null;
 }
 
+// DetailDTO is a detail the page may ask for. With a source its keys are that source's items;
+// without one it is for every source that has none of its own.
+export interface DetailDTO {
+  contract: string;
+  source?: string;
+  refresh: number; // seconds
+}
+
 export interface PublicConfig {
   client?: {
     hidden_disconnect: number; // seconds
@@ -35,7 +43,7 @@ export interface PublicConfig {
     up_color?: "green" | "red";
   };
   sources?: Record<string, { contract: string }>;
-  details?: Record<string, { contract: string; refresh: number }>; // refresh in seconds
+  details?: Record<string, DetailDTO>;
   markets?: MarketsSpec;
   dashboard?: DashboardSpec;
 }

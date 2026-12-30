@@ -110,8 +110,11 @@ export interface Catalog {
     well: string; // nothing is wrong with any
     unknown: string; // whether anything is
     unclear: string; // {name}
+    troubled: string; // {n} machines
     online: string; // {n} machines
     passed: string; // {n} checks
+    past: string; // the columns show how it was
+    now: string; // or only how it is
   };
   placeholder: { building: string };
   list: { more: string; start: string };

@@ -119,6 +119,8 @@ it("a machine's details show the names of parts and states through the table", (
     <ServerList
       machines={[machine]}
       options={{ columns: [], facts: [], limits: {}, tags: {}, notes: {} }}
+      problems={[]}
+      past={undefined}
       open={group.id}
       onOpen={() => undefined}
       text={text}

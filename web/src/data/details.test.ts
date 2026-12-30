@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { DetailStore, detailURL } from "./details";
+import { DetailStore, detailFor, detailURL } from "./details";
 
 const hour = 60 * 60 * 1000;
 const sample = { data: { items: [] }, received_at: "2030-01-01T00:00:00Z" };
@@ -78,4 +78,17 @@ test("each detail refreshes as configured; a failure is retried within the hour"
   fail = false;
   expect(await readAt(26.5 * hour)).toEqual([ticks, bars]);
   expect(await readAt(28 * hour)).toEqual([ticks]);
+});
+
+test("a source has its own detail of a contract, else the one that is for any", () => {
+  const details = {
+    rooms: { contract: "homedash.past", source: "sensors", refresh: 1 },
+    others: { contract: "homedash.past", refresh: 1 },
+    bars: { contract: "homedash.bars", source: "quotes", refresh: 1 },
+  };
+  expect(detailFor(details, "homedash.past", "sensors")).toBe("rooms");
+  expect(detailFor(details, "homedash.past", "machines")).toBe("others");
+  expect(detailFor(details, "homedash.past")).toBe("others");
+  expect(detailFor(details, "homedash.bars")).toBeUndefined();
+  expect(detailFor(details, "homedash.bars", "sensors")).toBeUndefined();
 });

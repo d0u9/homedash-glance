@@ -97,17 +97,6 @@
     opacity: 0;
   }
 }
-@keyframes guard {
-  from {
-    opacity: 0;
-    transform: scale(0.8);
-  }
-}
-@keyframes tick {
-  from {
-    stroke-dashoffset: 1;
-  }
-}
 @keyframes call {
   0% {
     box-shadow: 0 0 0 0 var(--off);
@@ -585,15 +574,10 @@ a.mk-name:hover {
   border: 1px solid var(--muted);
   border-radius: 50%;
 }
-.mk-open,
-.server-state {
+.mk-open {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--idle);
-}
-.mk-open,
-.server.up .server-state {
   background: var(--up);
 }
 .mk-noprice {
@@ -807,78 +791,72 @@ main[data-up="red"] {
    top; a share is a number over a bar that fills with it. */
 .server-list table {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
 }
-/* What is wrong, before all else: a shield over all machines, on a tint of its colour. */
-.server-health {
-  --tone: var(--up);
+/* The title's line also says how all are, and picks what the columns show. */
+.card[data-widget="servers"] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.card[data-widget="servers"] > h2 {
+  align-self: center;
+  margin: 0;
+}
+.servers {
+  display: contents;
+}
+.server-top {
   display: flex;
+  grid-column: 2;
   align-items: center;
-  margin-bottom: 8px;
-  padding: 8px 12px;
-  border-radius: var(--r-panel);
-  background: var(--well);
+  height: 20px;
 }
-.server-health.wrong {
-  --tone: var(--off);
+.servers > .scroll-list {
+  margin-top: 4px;
 }
-.server-health.unknown {
-  --tone: var(--muted);
-}
-.server-health.well,
-.server-health.wrong {
-  background: color-mix(in srgb, var(--tone) 12%, transparent);
-}
-.server-shield {
-  flex: none;
-  width: 32px;
-  height: 36px;
-  margin-right: 12px;
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.server-shield .guard {
-  stroke: var(--tone);
-  stroke-opacity: 0.4;
-  transform-origin: 50% 50%;
-  animation: guard var(--slow) var(--ease);
-}
-.server-shield .body {
-  fill: var(--tone);
-}
-.server-shield .mark {
-  stroke: var(--card);
-  stroke-width: 2.6;
-}
-/* Ticked off once, when all is well. */
-.server-health.well .mark {
-  stroke-dasharray: 1;
-  animation: tick var(--slow) var(--ease);
-}
-.server-verdict {
+.server-top p {
+  flex: 1;
   min-width: 0;
+  margin: 0 0 0 10px;
+  overflow: hidden;
+  font-size: var(--fs-m);
+  font-weight: 500;
+  color: var(--up);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
-.server-list .server-verdict p {
-  font-size: var(--fs-l);
-  font-weight: 600;
-  line-height: 1.5;
-  color: var(--tone);
+.server-top .wrong {
+  color: var(--off);
 }
-.server-list .server-verdict .server-proof {
+.server-top .unknown {
+  color: var(--muted);
+}
+.server-top small {
+  margin-left: 2px;
   font-size: var(--fs-s);
   font-weight: 400;
   color: var(--muted);
 }
-.server-verdict .muted {
-  margin-left: 2px;
-  font-weight: 400;
+/* As above the markets: only the choice made has a plate. Its word ends where the card does. */
+.server-top .segmented {
+  margin: 0 -8px 0 auto;
+  padding: 0;
+  background: none;
 }
-/* Nearer to the text's colour, to be read on the tint. An old browser has neither. */
-@supports (color: color-mix(in srgb, red, blue)) {
-  .server-list .server-verdict p:not(.server-proof) {
-    color: color-mix(in srgb, var(--tone) 65%, var(--text));
-  }
+.server-top .segmented button.on {
+  background: var(--well);
+  box-shadow: none;
+}
+.servers > .scroll-list,
+.servers > .status {
+  grid-column: 1 / -1;
+}
+/* Fixed, so that a long name never moves the columns. A large card holds seven machines, two
+   of them with a line of facts: every height here counts. */
+.server-list p {
+  margin: 0;
 }
 .server-list th {
   padding: 0;
@@ -895,29 +873,172 @@ main[data-up="red"] {
   background: var(--card);
 }
 .server-list thead th + th,
-.server-list td {
-  width: 40px;
-  padding: 0 0 0 12px;
+.server-list tbody tr:first-child td {
+  width: 48px;
+  padding: 0 0 0 6px;
 }
-.server-list tbody + tbody {
+/* Three digits and the unit of a rate. */
+.server-list thead th:last-child {
+  width: 52px;
+}
+.server-list tbody {
   border-top: 1px solid var(--line);
 }
-.server-list tbody th {
+.server-list tbody th,
+.server-list tbody tr:first-child td {
   position: relative;
-  padding: 7px 0 7px 14px;
+  padding-top: 2px;
+  padding-bottom: 2px;
   vertical-align: top;
 }
-.server-list tbody td {
-  position: relative;
-  padding-top: 7px;
-  padding-bottom: 7px;
-  vertical-align: top;
+.server.more {
+  cursor: pointer;
+}
+.server-name {
+  display: flex;
+  transition: color var(--quick);
+}
+/* All as wide, so that the names begin in one line. Level with the name. */
+.server-tag {
+  flex: none;
+  width: 22px;
+  height: 14px;
+  margin-top: calc((var(--fs-lead) * 1.15 - 14px) / 2);
+  margin-right: 6px;
+  font-size: var(--fs-s);
+  font-weight: 500;
+  line-height: 14px;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: var(--well);
+  border-radius: var(--r-chip);
+}
+/* Something is wrong with it. Under the name it says what. */
+.server.trouble .server-tag,
+.server.down .server-tag {
+  color: var(--card);
+  background: var(--off);
+}
+.server.down .server-tag {
+  animation: call var(--slow) ease-out 3;
+}
+.server-title {
+  flex: 1;
+  min-width: 0;
+}
+/* A long name takes two lines rather than lose its end. */
+.server-list .server-name .sensor-name {
+  overflow: visible;
+  font-size: var(--fs-lead);
+  font-weight: 500;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.server-under {
+  display: flex;
+  align-items: center;
+  height: calc(var(--fs-s) * 1.5);
+  font-size: var(--fs-s);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.server-note {
+  overflow: hidden;
+  font-size: var(--fs-fine);
+  color: var(--muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.server-note + * {
+  flex: none;
+  margin-left: 5px;
+}
+/* Never cut off: a long one takes another line. */
+.server-reason {
+  font-size: var(--fs-s);
+  padding-top: 1px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--off);
+}
+.server-reason.muted {
+  font-weight: 400;
+  color: var(--muted);
+}
+.server-share {
+  font-size: var(--fs-l);
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.server-share small {
+  font-size: var(--fs-s);
+  font-weight: 400;
+  color: var(--muted);
+}
+.server.down .server-share,
+.server.off .sensor-name,
+.server.off .server-share {
+  color: var(--muted);
+}
+/* Its end is marked by a dot, which needs a little room. */
+.chart.server-spark {
+  height: calc(var(--fs-s) * 1.5);
+  margin-right: 3px;
+  color: var(--share);
+}
+.server-spark path {
+  stroke-width: 1.2;
+}
+.server-spark .chart-dot {
+  width: 4px;
+  height: 4px;
+  margin: -2px;
+}
+.server-bar {
+  height: 3px;
+  margin: 6px 0;
+  border-radius: var(--r-bar);
+  background: var(--well);
+}
+/* Keeps the number level with those over a bar. */
+.server-bar.none {
+  background: none;
+}
+/* A full bar, cut off where the share ends. */
+.server-bar > div {
+  height: 100%;
+  background: var(--share);
+  transition: clip-path var(--slow) var(--ease);
+}
+.server-list .high .server-share,
+.server-list .full .server-share {
+  font-weight: 600;
+}
+.server-list .high .server-share {
+  color: var(--warn);
+}
+.server-list .full .server-share {
+  color: var(--off);
+}
+.server-list .high .server-spark {
+  color: var(--caution);
+}
+.server-list .full .server-spark {
+  color: var(--off);
+}
+.server-list .high .server-bar > div {
+  background: var(--caution);
+}
+.server-list .full .server-bar > div {
+  background: var(--off);
 }
 /* Over the whole line, for the columns are too narrow for as many. It never widens them. */
 .server-list .server-facts td {
-  max-width: 0;
-  padding-top: 0;
-  padding-left: 14px;
+  padding: 0 0 2px 28px;
   font-size: var(--fs-s);
   line-height: 1.4;
   font-variant-numeric: tabular-nums;
@@ -931,7 +1052,7 @@ main[data-up="red"] {
 .server-list .server-facts p {
   display: flex;
   align-items: center;
-  overflow: visible;
+  white-space: nowrap;
 }
 .server-facts .muted {
   margin-right: 4px;
@@ -957,133 +1078,33 @@ main[data-up="red"] {
   stroke-width: 4;
   transition: stroke-dasharray var(--slow) var(--ease);
 }
-/* Under the whole line, for a name leaves it little room. */
-.server-list .server-off td {
-  padding: 0 0 7px 14px;
-}
-.server-list p {
-  margin: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.server-state {
-  position: absolute;
-  top: calc(4px + var(--fs-l) * 0.7); /* level with the name */
-  left: 0;
-}
-.server-share {
-  font-size: var(--fs-l);
-  font-weight: 500;
-  line-height: 1.5;
-}
-.server-share small {
-  font-size: var(--fs-s);
-  font-weight: 400;
-  color: var(--muted);
-}
-.server-bar {
-  height: 3px;
-  margin-top: 4px;
-  border-radius: var(--r-bar);
-  background: var(--well);
-}
-/* Keeps the number level with those over a bar. */
-.server-bar.none {
-  background: none;
-}
-/* A full bar, cut off where the share ends. */
-.server-bar > div {
-  height: 100%;
-  background: var(--share);
-  transition: clip-path var(--slow) var(--ease);
-}
-.server-share.high,
-.server-share.full {
-  font-weight: 600;
-}
-.server-share.high {
-  color: var(--warn);
-}
-.server-share.full {
-  color: var(--off);
-}
-.server-share.high + .server-bar > div {
-  background: var(--caution);
-}
-.server-share.full + .server-bar > div {
-  background: var(--off);
-}
-.server.trouble .server-state {
-  background: var(--caution);
-}
-.server.down .server-state {
-  background: var(--off);
-  animation: call var(--slow) ease-out 3;
-}
-.server.down .server-share,
-.server.off .sensor-name,
-.server.off .server-share {
-  color: var(--muted);
-}
-.server.more {
-  cursor: pointer;
-}
-.server-name {
-  display: flex;
-  align-items: center;
-  transition: color var(--quick);
-}
-/* All as wide, so that the names begin in one line. Level with the name, whatever is under it. */
-.server-tag {
-  flex: none;
-  align-self: flex-start;
-  width: 22px;
-  margin-top: calc((var(--fs-lead) * 1.25 - 14px) / 2);
-  margin-right: 6px;
-  font-size: var(--fs-s);
-  font-weight: 500;
-  line-height: 14px;
-  text-align: center;
-  text-transform: uppercase;
-  color: var(--muted);
-  background: var(--well);
-  border-radius: var(--r-chip);
-}
-.server-title {
-  min-width: 0;
-}
-.server-note {
-  font-size: var(--fs-fine);
-  line-height: 1.4;
-  color: var(--muted);
-}
-/* A name of two words may take two lines, for the columns leave it little room. Its longest
-   word is as narrow as its column gets. */
-.server-list .server-name .sensor-name {
-  font-size: var(--fs-lead);
-  font-weight: 500;
-  line-height: 1.25;
-  white-space: normal;
-}
 .server.more:hover .server-name,
 .server.more:hover .server-more {
   color: var(--accent);
 }
+/* At the end of the name's line, shown when a hand or the keyboard is there. */
 .server-more {
-  flex: none;
+  position: absolute;
+  top: 4px;
+  right: -4px;
   width: 12px;
   height: 12px;
   padding: 0;
   color: var(--muted);
   background: none;
   border: 0;
+  opacity: 0;
   cursor: pointer;
 }
-.server-list td > .server-more {
-  position: absolute;
-  top: calc(7px + var(--fs-l) * 0.75 - 6px); /* level with the number */
-  right: 0;
+.server.more:hover .server-more,
+.server-more:focus,
+.server-more[aria-expanded="true"] {
+  opacity: 1;
+}
+@media (hover: none) {
+  .server-more {
+    opacity: 1;
+  }
 }
 .server-more svg {
   display: block;
@@ -1104,7 +1125,7 @@ main[data-up="red"] {
   cursor: auto;
 }
 .server-list .server-details td {
-  padding: 0 0 10px 14px;
+  padding: 0 0 10px 28px;
 }
 .server-details dl {
   display: grid;

@@ -74,7 +74,7 @@ function Row({
         />
       )}
       <SensorName room={room} name={first.name} text={text} />
-      {drawn && <Spark m={first} past={drawn} />}
+      {drawn && <Spark m={first} past={drawn} colors={drawn.colors} />}
       <Primary m={first} text={text} />
       {(offline || rest.length > 0) && (
         <p className="sensor-rest">
