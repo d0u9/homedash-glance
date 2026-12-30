@@ -16,7 +16,7 @@ import {
   verdictOf,
 } from "./machines";
 import { type PastRead, Spark, spanName, spanOf } from "./past";
-import { readingFormat, SensorName, scaled, shortUnit, temperatureOf } from "./reading";
+import { readingFormat, SensorName, scaled, shortUnit } from "./reading";
 import { ListReset, ScrollList } from "./ScrollList";
 import { isFaulty, stateWord } from "./StateIcon";
 import { defineWidget, kindData, type Parsed, type WidgetProps } from "./types";
@@ -178,15 +178,13 @@ function Pie({ m }: { m: Measurement }) {
   );
 }
 
-// Framed is a part's reading. Its unit says how it is drawn: a temperature in a frame,
-// and a part of a whole as a pie.
+// Framed is a part's reading: its value in a frame, and before it a pie when it is a part
+// of a whole.
 function Framed({ m, text }: { m: Measurement; text: Catalog }) {
   return (
     <>
       {isShare(m) && m.value !== null && <Pie m={m} />}
-      <span className={temperatureOf(m) !== null ? "server-frame" : undefined}>
-        {written(m, text)}
-      </span>
+      <span className={m.value !== null ? "server-frame" : undefined}>{written(m, text)}</span>
     </>
   );
 }

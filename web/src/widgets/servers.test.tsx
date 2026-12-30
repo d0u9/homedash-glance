@@ -339,15 +339,15 @@ it("keeps a machine's tag when what is wrong takes the place of its note", () =>
   expect(html).not.toContain("Example Cloud");
 });
 
-it("draws a fact by its unit: a temperature in a frame, a share as a pie", () => {
-  const facts = (value: number | null) =>
+it("draws every fact that has a value in a frame, and a share with a pie before it", () => {
+  const facts = (value: number | null, unit = "%") =>
     list({
       machines: machinesOf({
         groups,
         items: [
           reading("host-a", "Attic", "cpu", "%", 7),
           reading("host-a", "Case", "temperature", "°C", 45),
-          reading("host-a", "Fan 1", "fan", "%", value),
+          reading("host-a", "Fan 1", "fan", unit, value),
         ],
       }),
       options: options,
@@ -357,6 +357,10 @@ it("draws a fact by its unit: a temperature in a frame, a share as a pie", () =>
   expect(facts(25)).toContain('<span class="server-frame">45°</span>');
   const [, part, whole] = facts(25).match(/stroke-dasharray="([\d.]+) ([\d.]+)"/) ?? [];
   expect(Number(part) / Number(whole)).toBeCloseTo(0.25);
+  expect(facts(25)).toContain('</svg><span class="server-frame">25%</span>');
+  expect(facts(2272, "rpm")).toContain('<span class="server-frame">2,272rpm</span>');
+  expect(facts(2272, "rpm")).not.toContain("server-pie");
+  expect(facts(null)).toContain("<span>–</span>");
   expect(facts(null)).not.toContain("server-pie");
 });
 
