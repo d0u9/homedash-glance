@@ -52,8 +52,7 @@ it("shows each sensor's first reading before the others, by group", () => {
       item("loose-humidity", "Loose", null, 40),
     ]),
   ).toEqual([
-    ["Hall Desk", "21.5°", "52.0%"],
-    // One called like its room says so once.
+    ["Desk", "21.5°", "52.0%"],
     ["Attic", "18.0°"],
     ["Loose", "40.0%"],
   ]);
@@ -67,10 +66,31 @@ it("keeps different sensors of a group, and same names in different groups, apar
       item("c-humidity", "Desk", "attic", 40),
     ]),
   ).toEqual([
-    ["Hall Desk", "20.0°"],
+    ["Desk", "20.0°"],
     ["Door", "-0.5°"],
-    ["Attic Desk", "40.0%"],
+    ["Desk", "40.0%"],
   ]);
+});
+
+it("puts a room's name over its sensors, once when its only sensor is called like it", () => {
+  const html = renderToStaticMarkup(
+    <SensorList
+      data={{
+        groups: [
+          { id: "hall", name: "Hall" },
+          { id: "attic", name: "Attic" },
+        ],
+        items: [
+          item("a-temperature", "Desk", "hall", 20),
+          item("b-temperature", "Attic", "attic", 18),
+          item("c-temperature", "Loose", null, 19),
+        ],
+      }}
+      text={catalogFor("en")}
+    />,
+  );
+  expect([...html.matchAll(/<h3>(.*?)<\/h3>/g)].map(([, name]) => name)).toEqual(["Hall"]);
+  expect(html.split("Attic")).toHaveLength(2);
 });
 
 it("marks a missing reading, and says offline when all are missing", () => {
@@ -82,7 +102,7 @@ it("marks a missing reading, and says offline when all are missing", () => {
       item("b-humidity", "Door", "hall", null),
     ]),
   ).toEqual([
-    ["Hall Desk", "–", "52.0%"],
+    ["Desk", "–", "52.0%"],
     ["Door", "–", "offline"],
   ]);
 });
@@ -108,7 +128,7 @@ it("colours a group's line by its temperatures, and leaves it plain without one 
 const state = (id: string, group: string | null, on: boolean | null, what = "switch") =>
   ({ id, name: id, group, what, on, updated_at: null, ref: null }) satisfies BinaryState;
 
-it("lists what is on or off after its room's sensors, and rooms that only have such", () => {
+it("lists what is on or off beside its room's name, apart from the sensors, and rooms that only have such", () => {
   const html = renderToStaticMarkup(
     <SensorList
       data={{
@@ -129,10 +149,19 @@ it("lists what is on or off after its room's sensors, and rooms that only have s
       text={catalogFor("en")}
     />,
   );
-  const names = [...html.matchAll(/<p class="sensor-name">(.*?)<\/p>/g)].map(([, p]) =>
-    (p ?? "").replace(/<[^>]+>/g, ""),
-  );
-  expect(names).toEqual(["Hall Desk", "fan", "Attic lamp", "leak", "Loose"]);
+  const heads = html
+    .split('<div class="room-head">')
+    .slice(1)
+    .map((head) => head.split("</div>")[0]?.replace(/<title>.*?<\/title>/g, ""))
+    .map((head) => [...(head ?? "").matchAll(/>([^<]+)</g)].map(([, word]) => word));
+  expect(heads).toEqual([
+    ["Hall", "fan"],
+    ["Attic", "lamp", "leak"],
+  ]);
+  const names = [...html.matchAll(/<p class="sensor-name">(.*?)<\/p>/g)].map(([, p]) => p);
+  expect(names).toEqual(["Desk", "Loose"]);
+  // A line is for sensors: the room without any has none.
+  expect(html.split("sensor-spine")).toHaveLength(3);
   const titles = [...html.matchAll(/<title>(.*?)<\/title>/g)].map(([, t]) => t);
   expect(titles).toEqual(["fan · off", "lamp · on", "leak · not known"]);
 });

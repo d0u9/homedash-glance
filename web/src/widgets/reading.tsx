@@ -52,6 +52,11 @@ export function Primary({ m, text }: { m: Measurement; text: Catalog }) {
   );
 }
 
+// calledLike tells whether a sensor and its room have one name on the page, which is then
+// said once.
+export const calledLike = (name: string, room: string, text: Catalog) =>
+  nameOf(name, text) === nameOf(room, text);
+
 // SensorName is a sensor's name, after its room's; one called like its room says so once.
 export function SensorName({
   room,
@@ -62,12 +67,11 @@ export function SensorName({
   name: string;
   text: Catalog;
 }) {
-  const own = nameOf(name, text);
-  const place = room === null ? own : nameOf(room, text);
+  const apart = room !== null && !calledLike(name, room, text);
   return (
     <p className="sensor-name">
-      {place !== own && <span className="muted">{place} </span>}
-      {own}
+      {apart && <span className="muted">{nameOf(room, text)} </span>}
+      {nameOf(name, text)}
     </p>
   );
 }

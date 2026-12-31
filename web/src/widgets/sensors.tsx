@@ -4,7 +4,14 @@ import type { BinaryState, HomedashBinary } from "../kinds/binary";
 import type { HomedashSensor, Measurement } from "../kinds/sensor";
 import { InputStatus } from "./InputStatus";
 import { type PastOf, Spark } from "./past";
-import { Primary, readingFormat, SensorName, shortUnit, temperatureOf } from "./reading";
+import {
+  calledLike,
+  Primary,
+  readingFormat,
+  SensorName,
+  shortUnit,
+  temperatureOf,
+} from "./reading";
 import { ScrollList } from "./ScrollList";
 import { StateIcon } from "./StateIcon";
 import { defineWidget, kindData, type WidgetProps } from "./types";
@@ -46,12 +53,10 @@ export function sensorsOf(items: readonly Measurement[]): Measurement[][] {
 // large at the end. A temperature whose past can be had shows the last day between them,
 // and is picked by a press.
 function Row({
-  room,
   readings,
   past,
   text,
 }: {
-  room: string | null;
   readings: Measurement[];
   past: PastOf | undefined;
   text: Catalog;
@@ -73,7 +78,7 @@ function Row({
           onClick={() => drawn.onPick(picked ? undefined : first.id)}
         />
       )}
-      <SensorName room={room} name={first.name} text={text} />
+      <SensorName room={null} name={first.name} text={text} />
       {drawn && <Spark m={first} past={drawn} colors={drawn.colors} />}
       <Primary m={first} text={text} />
       {(offline || rest.length > 0) && (
@@ -92,23 +97,41 @@ function Row({
   );
 }
 
-// StateRow is one thing that is on or off: its name, and an icon where a sensor has its
-// number.
-function StateRow({
-  room,
-  state,
+// RoomHead is a group's own line: its name, and what is on or off there. That has no
+// temperature, so it stands apart from the sensors and their coloured line.
+function RoomHead({
+  name,
+  states,
   text,
 }: {
-  room: string | null;
-  state: BinaryState;
+  name: string | null;
+  states: readonly BinaryState[];
   text: Catalog;
 }) {
   return (
-    <li className="sensor-row state">
-      <SensorName room={room} name={state.name} text={text} />
-      <StateIcon state={state} text={text} />
-    </li>
+    <div className="room-head">
+      {name !== null && <h3>{nameOf(name, text)}</h3>}
+      {states.length > 0 && (
+        <ul className="room-states">
+          {states.map((state) => (
+            <li key={state.id} className={state.on ? "on" : undefined}>
+              <StateIcon state={state} text={text} />
+              {nameOf(state.name, text)}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
+}
+
+// needsHead tells whether a group has a line of its own: not when it has no name and
+// nothing on or off, nor when its one sensor is called like it and says so already.
+function needsHead(s: Section, list: readonly Measurement[][], text: Catalog): boolean {
+  if (s.states.length > 0) return true;
+  if (s.name === null) return false;
+  const [first] = s.items;
+  return !(list.length === 1 && first && calledLike(first.name, s.name, text));
 }
 
 // spineOf is a group's line: how warm its sensors are, from the first to the last, in the
@@ -125,9 +148,8 @@ export function spineOf(
   return `linear-gradient(${[...spine, ...spine.slice(-1)].join(", ")})`;
 }
 
-// SensorList shows the sensors of each group beside one line, then the ungrouped ones. The
-// group's name stands before its first sensor's. The floor plan lists its readings with
-// it too.
+// SensorList shows each group under its name, its sensors beside one line, then what has no
+// group. The floor plan lists its readings with it too.
 export function SensorList({
   data,
   states,
@@ -147,26 +169,17 @@ export function SensorList({
         const list = sensorsOf(s.items);
         return (
           <div key={s.id} className="sensor-group">
-            <span className="sensor-spine" style={{ background: spineOf(list, colors) }} />
-            <ul>
-              {list.map((readings, i) => (
-                <Row
-                  key={readings[0]?.id}
-                  room={i === 0 ? s.name : null}
-                  readings={readings}
-                  past={past}
-                  text={text}
-                />
-              ))}
-              {s.states.map((state, i) => (
-                <StateRow
-                  key={state.id}
-                  room={i === 0 && list.length === 0 ? s.name : null}
-                  state={state}
-                  text={text}
-                />
-              ))}
-            </ul>
+            {needsHead(s, list, text) && <RoomHead name={s.name} states={s.states} text={text} />}
+            {list.length > 0 && (
+              <>
+                <span className="sensor-spine" style={{ background: spineOf(list, colors) }} />
+                <ul>
+                  {list.map((readings) => (
+                    <Row key={readings[0]?.id} readings={readings} past={past} text={text} />
+                  ))}
+                </ul>
+              </>
+            )}
           </div>
         );
       })}

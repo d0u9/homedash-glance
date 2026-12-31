@@ -8,17 +8,19 @@ export const ListReset = createContext(0);
 
 type At = "fits" | "start" | "middle" | "end";
 
-// where tells where a list is scrolled to, with a small tolerance.
-export function where(el: HTMLElement): At {
-  if (el.scrollHeight <= el.clientHeight + 2) return "fits";
+// where tells where a list is scrolled to, with a small tolerance. foot is the height its
+// button takes from it now, which the list has back when it fits.
+export function where(el: HTMLElement, foot = 0): At {
+  if (el.scrollHeight <= el.clientHeight + foot + 2) return "fits";
   if (el.scrollTop + el.clientHeight >= el.scrollHeight - 2) return "end";
   return el.scrollTop > 0 ? "middle" : "start";
 }
 
 // ScrollList is a list that may not fit its card. It scrolls by wheel and
 // touch, fades its last row while more rows are below, and offers one
-// button: more while rows are below, back to the start at the end. On a
-// phone its card grows instead (phone.css), so it always fits.
+// button under the rows, never over them: more while rows are below, back to
+// the start at the end. On a phone its card grows instead (phone.css), so it
+// always fits.
 export function ScrollList({
   text,
   className,
@@ -29,10 +31,11 @@ export function ScrollList({
   children: ReactNode;
 }) {
   const list = useRef<HTMLDivElement>(null);
+  const foot = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState<At>("fits");
   const reset = useContext(ListReset);
   const measure = () => {
-    if (list.current) setAt(where(list.current));
+    if (list.current) setAt(where(list.current, foot.current?.offsetHeight));
   };
   useEffect(() => {
     measure();
@@ -56,17 +59,17 @@ export function ScrollList({
     <div className="scroll-list">
       <div
         ref={list}
-        className={[className, "scroll-body", below && "below", scrolls && "scrolls"]
-          .filter(Boolean)
-          .join(" ")}
+        className={`${className} scroll-body${below ? " below" : ""}`}
         onScroll={measure}
       >
         {children}
       </div>
       {scrolls && (
-        <button type="button" className="scroll-button" onClick={step}>
-          {at === "end" ? text.list.start : text.list.more}
-        </button>
+        <div ref={foot} className="scroll-foot">
+          <button type="button" className="scroll-button" onClick={step}>
+            {at === "end" ? text.list.start : text.list.more}
+          </button>
+        </div>
       )}
     </div>
   );

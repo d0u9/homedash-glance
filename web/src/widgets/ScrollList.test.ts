@@ -11,3 +11,9 @@ it("tells where a list is scrolled to", () => {
   expect(at(198)).toBe("end");
   expect(at(200)).toBe("end");
 });
+
+it("fits again once the rows need no more than the list and its button's line", () => {
+  const list = { scrollTop: 0, scrollHeight: 120, clientHeight: 100 } as HTMLElement;
+  expect(where(list)).toBe("start");
+  expect(where(list, 24)).toBe("fits");
+});

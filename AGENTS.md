@@ -471,7 +471,8 @@ something without a row adds the row and its owner in the same change.
 | Colour a temperature | `warmthOf`, or `colorAt` for a style; for a line, `colors` of `LineChart` with the same settings | another scale of colours, or one in code |
 | Check a scale of colours from the settings | `isScale` | a second check of its stops |
 | Format a measurement and its unit | `readingFormat`, with its number of decimals, `shortUnit`; in two tiers, `Figure` | `Intl.NumberFormat` for readings elsewhere |
-| Name a sensor after its room | `SensorName` | the room and the name written out |
+| Name a sensor, after its room where no heading says it | `SensorName` | the room and the name written out |
+| Tell whether a sensor is called like its room | `calledLike` | a comparison of the two names |
 | Scroll when something is pressed | `scrolling` | `behavior: "smooth"`, which ignores who asks for less motion |
 | Leave the gaps out of a line | `knownOf` | a filter of its own |
 | Draw how a measurement was | `curveOf` with `LineChart` | a second reading of `homedash.past` |
